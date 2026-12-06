@@ -1,114 +1,126 @@
 ---
 // section-case-studies, first two blocks: cover image (530:79853) and case body (530:79854).
-// Only case 01 (Velora) has content. Cases 02-04 are listed in the sidebar and stay inactive
-// until their copy exists. The cover and the case photo are real images (/images/case-cover.png, /images/case-photo.png).
+// Everything that changes per case (menu, summary, photo, headline, KPIs, charts, table) comes from
+// src/data/cases.ts. Only case 01 (Velora) has content; a case without content stays in the menu,
+// greyed out, and the auto-play skips it. The cover is a real image (/images/case-cover.png).
+//
+// Menu behaviour (src/scripts/case-autoplay.ts): the menu stays pinned while the case is read, the
+// line under the open case fills for 20 seconds, then the next case with content opens.
 import AnswerStems from './charts/AnswerStems.astro';
 import SourceRadial from './charts/SourceRadial.astro';
-import { caseCharts } from '../data/case-charts';
+import { cases, CASE_DURATION } from '../data/cases';
 
-// Charts of the active case. Only case 01 has data (src/data/case-charts.ts); when the tabs
-// switch, pass the data of the picked case to the two chart components.
-const charts = caseCharts.velora;
-
-const cases = ['velora', 'meridian air', 'sahra air', 'kestrel air'];
-
-const kpis = [
-  ['Time to answer', '−99%', 'Questions that took hours of exports now take seconds'],
-  ['People asking daily', '1,200+', 'Operations, commercial and finance staff'],
-  ['Reports retired', '140', 'Duplicate exports no longer needed'],
-  ['Access checks', '100%', "strata checks every answer against the asker's access rules"],
-];
-
-const questions = [
-  ['Turnaround delays at gate B today?', 'Ops control', 'Ops systems + SAP', '2 hrs', '8 sec'],
-  ['Which handling contracts renew in Q3?', 'Commercial', 'SharePoint', '1 day', '5 sec'],
-  ['Staff hours vs flights handled', 'Finance', 'SAP', '3 hrs', '12 sec'],
-  ['Ground equipment out of service', 'Station mgmt', 'Ops systems', '45 min', '6 sec'],
-  ['Payroll by station', 'Ground crew', 'SAP', '—', 'Restricted'],
-];
+const total = String(cases.length).padStart(3, '0');
+const items = cases.map((c, i) => ({
+  ...c,
+  num: String(i + 1).padStart(2, '0'),
+  doc: `Doc. ${String(i + 1).padStart(3, '0')} / ${total}`,
+}));
+const ready = items.filter((c) => c.content);
+const first = ready[0];
 ---
 
-<section class="cases" id="case-studies" aria-label="Case studies">
+<section class="cases" id="case-studies" aria-label="Case studies" data-cases data-duration={CASE_DURATION}>
   <img class="cases__cover" src="/images/case-cover.png" alt="" width="1512" height="800" />
 
   <div class="cases__body">
     <aside class="cases__sidebar">
-      <ol class="cases__list">
-        {cases.map((name, i) => (
-          <li class:list={['cases__item', { 'is-active': i === 0 }]}>
-            <a class="mono-16" href="#case-studies" aria-current={i === 0 ? 'true' : undefined}>
-              <span class="cases__name">{name}</span>
-              <span class="cases__num">{String(i + 1).padStart(2, '0')}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-
-      <div class="cases__context">
-        <p class="cases__summary body-18-medium">
-          Velora runs ground handling at 14 airports. Its data was split across SAP, SharePoint and its operations systems, and Copilot had no single source to answer from. strata connected them into one layer that Copilot now uses for every answer.
-        </p>
-        <img class="cases__photo" src="/images/case-photo.png" alt="" width="334" height="360" loading="lazy" />
+      <div class="cases__menu">
+        <ol class="cases__list">
+          {items.map((c) => (
+            <li class:list={['cases__item', { 'is-active': c.id === first.id }]}>
+              <button
+                class="cases__link mono-16"
+                type="button"
+                data-case-id={c.id}
+                aria-current={c.id === first.id ? 'true' : undefined}
+                disabled={!c.content}
+              >
+                <span class="cases__name">{c.name}</span>
+                <span class="cases__num">{c.num}</span>
+                <span class="cases__bar" aria-hidden="true"></span>
+              </button>
+            </li>
+          ))}
+        </ol>
       </div>
+
+      {ready.map((c) => (
+        <div class="cases__context" data-case-panel={c.id} hidden={c.id !== first.id}>
+          <p class="cases__summary body-18-medium">{c.content.summary}</p>
+          <img class="cases__photo" src={c.content.photo} alt="" width="334" height="360" loading="lazy" />
+        </div>
+      ))}
     </aside>
 
-    <div class="cases__main">
-      <h2 class="cases__headline display-64">Velora's teams get answers in seconds instead of hours.</h2>
+    {ready.map((c) => (
+      <div class="cases__main" data-case-panel={c.id} hidden={c.id !== first.id}>
+        <h2 class="cases__headline display-64">{c.content.headline}</h2>
 
-      <div class="ccard">
-        <div class="ccard__rail">
-          <div class="ccard__rail-top">
-            <span class="ccard__icon" aria-hidden="true">
-              <i style="left:3px;top:0"></i><i style="left:10px;top:0"></i><i style="left:3px;top:7px"></i><i style="left:10px;top:7px"></i>
-            </span>
-            <span class="ccard__rail-label mono-14">Case 01 / Velora</span>
-          </div>
-          <span class="ccard__rail-label mono-14">Doc. 001 / 004</span>
-        </div>
-
-        <div class="ccard__body">
-          <ul class="kpis">
-            {kpis.map(([label, value, text]) => (
-              <li class="kpi">
-                <p class="kpi__label mono-12">{label}</p>
-                <div class="kpi__body">
-                  <p class="kpi__value display-48">{value}</p>
-                  <p class="kpi__text body-16">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <div class="ccard__charts" data-case="velora">
-            <div class="chart">
-              <h3 class="chart__title body-24">{charts.answers.title}</h3>
-              <AnswerStems chart={charts.answers} />
+        <div class="ccard">
+          <div class="ccard__rail">
+            <div class="ccard__rail-top">
+              <span class="ccard__icon" aria-hidden="true">
+                <i style="left:3px;top:0"></i><i style="left:10px;top:0"></i><i style="left:3px;top:7px"></i><i style="left:10px;top:7px"></i>
+              </span>
+              <span class="ccard__rail-label mono-14">Case {c.num} / {c.content.label}</span>
             </div>
-            <span class="ccard__vline" aria-hidden="true"></span>
-            <SourceRadial chart={charts.sources} />
+            <span class="ccard__rail-label mono-14">{c.doc}</span>
           </div>
 
-          <div class="qtable mono-12">
-            <div class="qtable__row qtable__row--head">
-              <span>Question</span><span>Team</span><span>Answered from</span><span>Before</span><span>Now</span>
-            </div>
-            {questions.map(([q, team, source, before, now]) => (
-              <div class="qtable__row">
-                <span>{q}</span><span>{team}</span><span>{source}</span><span class="is-dim">{before}</span><span class:list={{ 'is-hot': now === 'Restricted' }}>{now}</span>
+          <div class="ccard__body">
+            <ul class="kpis">
+              {c.content.kpis.map(([label, value, text]) => (
+                <li class="kpi">
+                  <p class="kpi__label mono-12">{label}</p>
+                  <div class="kpi__body">
+                    <p class="kpi__value display-48">{value}</p>
+                    <p class="kpi__text body-16">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div class="ccard__charts" data-case={c.id}>
+              <div class="chart">
+                <h3 class="chart__title body-24">{c.content.charts.answers.title}</h3>
+                <AnswerStems chart={c.content.charts.answers} />
               </div>
-            ))}
+              <span class="ccard__vline" aria-hidden="true"></span>
+              <SourceRadial chart={c.content.charts.sources} />
+            </div>
+
+            <div class="qtable mono-12">
+              <div class="qtable__row qtable__row--head">
+                <span>Question</span><span>Team</span><span>Answered from</span><span>Before</span><span>Now</span>
+              </div>
+              {c.content.questions.map(([q, team, source, before, now]) => (
+                <div class="qtable__row">
+                  <span>{q}</span><span>{team}</span><span>{source}</span><span class="is-dim">{before}</span><span class:list={{ 'is-hot': now === 'Restricted' }}>{now}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    ))}
   </div>
 </section>
+
+<script>
+  import { initCaseAutoplay } from '../scripts/case-autoplay';
+  document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => initCaseAutoplay(el));
+</script>
 
 <style>
   .cases {
     --focus: var(--cream);
     background: var(--ink);
     color: var(--cream);
+  }
+  /* a case that is not open: the hidden attribute must win over the display of its box */
+  .cases [hidden] {
+    display: none;
   }
   .cases__cover {
     width: 100%;
@@ -127,32 +139,47 @@ const questions = [
   .cases__sidebar {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     min-height: 109.3rem;
     padding: 8.4rem var(--grid-gutter) 2rem var(--grid-margin);
     border-right: 1px solid var(--cream-20);
     border-bottom: 1px solid var(--cream-20);
   }
-  .cases__item a {
+
+  /*
+    The menu is pinned while the case is read. It sits in a slot that grows from the top of the
+    sidebar down to the summary, so the pinned menu stops 40px above the summary and never
+    overlaps it (a sticky box can only move inside its parent).
+  */
+  .cases__menu {
+    flex: 1 1 auto;
+    padding-bottom: 4rem;
+  }
+  .cases__list {
+    position: sticky;
+    top: 2rem;
+  }
+
+  .cases__link {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    width: 100%;
     padding: 1rem 0;
+    border: 0;
     border-bottom: 1px solid var(--cream-20);
     color: var(--cream-a40);
+    text-align: left;
+    cursor: pointer;
   }
-  .cases__item.is-active a {
+  .cases__link:disabled {
+    cursor: default;
+  }
+  .cases__link:focus-visible {
+    outline-offset: -2px;
+  }
+  .cases__item.is-active .cases__link {
     color: var(--cream);
-  }
-  .cases__item.is-active a::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -1px;
-    width: 17.2rem;
-    height: 1px;
-    background: var(--cream);
   }
   .cases__item.is-active .cases__name {
     display: flex;
@@ -164,6 +191,29 @@ const questions = [
     width: 5px;
     height: 5px;
     background: var(--orange);
+  }
+
+  /*
+    The line under the open case. Figma shows it as a short line, 172px (17.2rem), and that is
+    what stays when nothing plays (reduced motion, no script). While the auto-play runs
+    (.is-playing on the section) it is the full width of the row and the script fills it from
+    the left over 20 seconds.
+  */
+  .cases__bar {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 0;
+    height: 1px;
+    background: var(--cream);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  .cases__item.is-active .cases__bar {
+    width: 17.2rem;
+  }
+  .cases.is-playing .cases__item.is-active .cases__bar {
+    width: 100%;
   }
 
   .cases__context {

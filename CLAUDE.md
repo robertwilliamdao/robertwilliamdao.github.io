@@ -75,6 +75,8 @@ Default stack if the user names none: Next.js (or Astro) + CSS variables + GSAP/
 - **How it works:** 5 steps scroll-pinned. The isometric field tilts and boxes snap onto lattice dots. The step list on the side updates Done / Active / Queued, and the readout numbers count up.
 - **Industries:** 4 cards stick with stacked top offsets (0 / 30 / 60 / 90px: the first card sits flush at the top of the screen, the 30px step comes from the layer names), and every card must be fully visible when it is pinned.
 - **Spec-table leaders and dividers:** can draw in left to right on enter.
+- **Hero reveal (done):** the airport section waits pinned under the hero and the hero scrolls away like a curtain. The page length stays hero + airport.
+- **Case studies menu (done):** the menu is sticky; the line under the open case fills left to right in 20 seconds, then the next case with content opens.
 
 ## Copy rules
 Copy on the page is final unless the user changes it. If you must write new text: plain, specific, active voice. No em dashes, no adverbs, no "not X but Y" lines, no punchy pull-quote headlines. Every number on the page is invented for the concept. Keep the numbers consistent with each other.
@@ -92,18 +94,20 @@ Things the user decided or asked for in the first sessions (2026-12-05 and 2026-
 - The 4 What we do cards, Four products one layer, and use cases: the graphic is an image in Figma, so each is an `<img>` of the SVG export in `public/graphics`.
 - How it works ("the solution"): the scroll scene comes from the user's Claude chat demo, kept in `reference/howitworks-scroll-demo.html` and ported into `src/scripts/how-it-works.ts` (`@ts-nocheck`). The canvas fills its frame; two black side bands were rejected as a bug.
 - Industries: the first card sticks flush to the top with no padding, every card is fully visible while pinned, the section was cut 10% shorter, and the last card must not overlap the case study image.
-- Case studies: the table and the round chart change with the case that is picked. The data lives in `src/data/case-charts.ts`; only case 01 (Velora) exists.
+- Case studies: the menu, summary, photo, headline, KPIs, table and charts change with the case that is open. The content lives in `src/data/cases.ts` and the chart data in `src/data/case-charts.ts`; only case 01 (Velora) has content.
 - Footer: laid out on the grid after "the footer is off" feedback.
 - Hero intro, in the user's order: preload; the picture opens full screen with all 3 tiers; it moves to the right column; the rules draw top to bottom and left to right; logo, nav, headline, body, chart, table and CTA appear in sequence; text effects follow `reference/strata-text-animation-reference.html` (headline: data-dot reveal, body: pixel cursor A); then slow data dots move on the picture for as long as the page is open. How it is built is in the Stack section.
+- 2026-12-06 requests: the use-case cards take their own color on hover (Figma 551:119526); the section under the hero is revealed as the hero scrolls away (the user said "sticky bottom"; built as the airport pinned to the top of the screen under the hero); the case study menu is sticky and its line fills for 20 seconds per case before the next case opens; the What we do body text is 520px wide (5 lines) as in Figma.
 
 ## Open items (ask before inventing)
 - FAQ answers and the FAQ open-state design
-- Case studies 02–04 content (and the data for their charts)
+- Case studies 02–04 content and chart data: add `content` to the entry in `src/data/cases.ts` and the chart data in `case-charts.ts` under the same id. Until then the menu item is greyed out and the 20 s auto-play skips it
 - Final team photos (placeholders now)
 - Footer photo: the user's `footer-image.png` sits in the project root and is not wired; the page still uses `public/images/placeholder-footer.svg`
 - Request-demo form fields
 - Mobile and tablet designs (coming from the user)
-- Hover states: not audited against Figma yet; none invented beyond the global focus ring
+- Hover states: only the use-case cards follow Figma (551:119526); the rest are not audited yet, and none are invented beyond the global focus ring
+- Use-case hover icons: Figma shows ink icons on hover. The page turns the cream SVG exports to ink with a CSS filter (`brightness(0) invert(0.118)`), so the 5 small dots of the Finance icon have no brown tone. Swap in exported hover SVGs when the user sends them
 - Monark web-embedding license is unchecked
 
 
@@ -112,6 +116,8 @@ Things the user decided or asked for in the first sessions (2026-12-05 and 2026-
 - Motion: GSAP (ScrollTrigger, plus DrawSVG / SplitText / Flip when needed) and Lenis smooth scroll wired to ScrollTrigger.
 - Smooth scroll: `src/scripts/smooth-scroll.ts` (Lenis, loaded from `Base.astro`). The native scrollbar and scroll position stay, so sticky sections and scripts that read `scroll` keep working. The feel is one number, `LERP` (0.085 now; lower = longer glide, 0.1 is the Lenis default). It is off under `prefers-reduced-motion` and the instance is `window.lenis`. When ScrollTrigger is added, call `ScrollTrigger.update` from `lenis.on('scroll', ...)`.
 - Hero intro (phase 3, hero only): `src/scripts/hero-intro.ts` builds one GSAP timeline (preload line, picture opens full screen, moves to the right column, rules draw, then logo, nav, headline, body, chart, table, CTA). Text effects are in `src/scripts/text-fx.ts` (headline data-dot reveal, body pixel cursor, ported from `strata-text-animation-reference.html`; they are functions of time, so the timeline drives and scrubs them). After the intro, `src/scripts/ambient-dots.ts` runs slow data dots on the picture's lattice, drawn on a canvas between the two layers of the hero graphic (`hero-graphic-bg.svg`, `hero-graphic-tiers.svg`, derived from `hero-graphic.svg` by `scripts/split-hero-svg.mjs` because the export has no ids). `<html>` gets `.is-intro` before first paint (`Base.astro`): it holds every part in its start state (see the end of `Hero.astro`, written as `:global(.is-intro) ...`) and locks scroll while keeping the scrollbar, so the rem scale does not jump when it ends. No `.is-intro` with reduced motion. Dot and cursor color is `--hero-dot`, the mask behind the headline dots is `--hero-mask`. In `astro dev`, `window.__heroIntro` (the timeline) and `window.__gsap` let a test page pause and seek the intro, or tick GSAP by hand when the browser pane does not run animation frames.
+- Hero reveal (`index.astro`): the hero and the airport sit in `.reveal`. `.reveal__under` is pulled up under the hero by `-100svh`, the airport is `position: sticky; top: 0` inside it, and `.reveal__hold` (100svh) is the extra scroll the airport stays pinned for. The page length is hero + airport, as before. It relies on the hero being exactly `100svh`. Reduced motion turns the pinning off.
+- Case studies menu: the content of each case is in `src/data/cases.ts` (a case without `content` is greyed out and skipped); chart data stays in `case-charts.ts` under the same id. `src/scripts/case-autoplay.ts` fills the line under the open case (`.cases__bar`, Web Animations, `CASE_DURATION` = 20 s), then opens the next case with content (with one case it starts again on the same one). It runs only while the menu is on screen, and stops while the pointer is over the menu, while a menu button has keyboard focus and while the tab is hidden. A click on a case opens it and restarts its line. The menu (`.cases__list`) is sticky inside `.cases__menu`, which ends where the summary starts, so it never overlaps the summary. With reduced motion the line keeps its Figma length (17.2rem) and nothing switches by itself.
 - 12-column grid (from Figma): margin 20px, gutter 20px, columns stretch. At 1512 a column is 104.33px: column N starts at `20 + (N-1) * 124.33` and ends at `N * 124.33`. Margin and gutter are fixed px (`--grid-margin`, `--grid-gutter` in `tokens.css`); everything else scales with rem. Anything Figma snaps to a grid line must sit on that line at every width, so it is built from the grid and not from design-pixel fractions or fixed rem:
   - Row of 12 tracks: `grid-template-columns: repeat(12, minmax(0, 1fr))`, `column-gap: var(--grid-gutter)`, `padding-inline: var(--grid-margin)`, then `grid-column: 7 / span 6` (what we do, FAQ).
   - A split at a column end in a full-width box uses `--grid-col` (one column, measured against that box): hero `calc(var(--grid-margin) + 5 * var(--grid-col) + 4 * var(--grid-gutter))`; footer, how it works and case studies add the 1px hairline that sits at the start of the gutter (`+ 1px`). Content right of a hairline starts at `var(--grid-gutter) - 1px`.
@@ -157,6 +163,7 @@ These rules exist because the same corrections came back more than once: type si
 - Taglines, labels and nav scale with headlines and body. Resize 1512 → 1280: a `mono/14`, a nav item and a `display` text all change by the same factor.
 - No section has its own text scale or floor. `--ts` stays `.1rem`, and text has no `max(`, `clamp(` or px font size (Known exceptions aside).
 - Line breaks match Figma: headlines keep their set breaks and body blocks keep their line count, at 1512 and at the narrowest checked viewport.
+- A text block that has a set width in Figma gets that width in rem (a 520px frame is `52rem`). Without it the text runs the full width of its column and breaks into fewer lines. At 1512 the live line count equals the Figma line count (Figma height ÷ line height). Measure the paragraph itself, not a box that holds padding or an image.
 - Rows and cells that hold small text use `min-height`, not `height`. Spec-table leaders are sized in `em`.
 - Preload Monark and 42dot Sans, with `font-display: swap`. Check for no visible font flash on load.
 
@@ -189,7 +196,7 @@ These rules exist because the same corrections came back more than once: type si
 - Text on orange and on images meets WCAG AA contrast. List any miss in the report; do not change the design color.
 
 ### Motion
-- Add no animation, transition or scroll-triggered motion until the user asks for phase 3. Until then, the only motion in the build is Lenis smooth scroll, the how-it-works scene and the hero intro (asked for by the user).
+- Add no animation, transition or scroll-triggered motion until the user asks for phase 3. Until then, the only motion in the build is Lenis smooth scroll, the how-it-works scene, the hero intro, the hero reveal (the airport waits pinned under the hero while the hero scrolls away) and the case study menu line (fills in 20 seconds, then the next case opens), all asked for by the user. The hover colors of the use-case cards are instant, with no transition.
 - Smooth-scroll feel changes only through `LERP` in `smooth-scroll.ts`. Add no other scroll easing.
 - The native scroll position stays intact. After any change, one sticky section (what we do or industries) still pins and releases correctly.
 - `prefers-reduced-motion: reduce` turns off Lenis and any later motion.
@@ -260,8 +267,8 @@ shots/                  screenshot output, git-ignored
 src/pages/index.astro   the one page, sections in order
 src/layouts/Base.astro  head, font preloads, --vw script, .is-intro, dev grid overlay (press G)
 src/components/         one file per section, plus charts/ (answer stems, source radial)
-src/data/               data that changes per case (case-charts.ts)
-src/scripts/            vanilla TS: smooth-scroll, hero-intro, text-fx, ambient-dots, how-it-works
+src/data/               data that changes per case (cases.ts, case-charts.ts)
+src/scripts/            vanilla TS: smooth-scroll, hero-intro, text-fx, ambient-dots, how-it-works, case-autoplay
 src/styles/             tokens.css, fonts.css, typography.css, global.css
 ```
 
@@ -272,26 +279,27 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 
 ### Where the build is
 - Phase 1, static skeleton: every section is built from Figma with its real copy (hero, airport, What we do, How it works, Four products one layer with industries, case studies, use cases, team, FAQ, footer).
-- Phase 2, interactions: the products accordion, the use-cases carousel and the How it works scroll scene work. FAQ items are closed and not interactive (no answers yet). Case study tabs do not switch (only case 01 has data). Figma hover states have not been audited; the global focus ring is the only state rule built.
-- Phase 3, animation: only the hero intro and the ambient dots are done (see Stack). The other motion notes are still to do.
+- Phase 2, interactions: the products accordion, the use-cases carousel (its cards take the Figma hover colors) and the How it works scroll scene work. FAQ items are closed and not interactive (no answers yet). The case study menu buttons switch cases, but only case 01 has content, so 02–04 are greyed out. The other Figma hover states have not been audited; the global focus ring is the only other state rule built.
+- Phase 3, animation: the hero intro, the ambient dots, the hero reveal and the case study menu line are done (see Stack and Motion notes). The other motion notes are still to do.
 - Phase 4, functional states: the preloader is part of the hero intro, and `prefers-reduced-motion` turns off Lenis and the hero intro. Not started: request-demo form overlay, 404, cookie banner, OG image, favicon.
 
 ### What has been checked
 - No section has been through the full "Before reporting a section done" list. The Playwright setup arrived on 2026-12-06, after the sections were built; each section was measured by hand while it was built.
 - `npm run check` passes at 1512x920, 1280x720 and 1920x950: no console errors or failed requests, type-scale ratio 1.0000, 0.7826 and 1.0326 times N (the hero spec table and chart are 1.1x of that), the four one-screen panels fit, no sideways scroll, images carry `width`, `height` and `alt`.
 - The hero intro ran in real time in Playwright at 1512x920: it ends after about 7.1 s, scroll unlocks, `scrollY` stays 0, no console errors, and the layout does not jump when the lock is released.
+- 2026-12-06 additions, measured in the browser pane at 1512x920, 1280x720 and 1920x950 (and `npm run check` passes with them): the What we do body text (52rem, 5 lines; the panel keeps 19.5% and 19.6% free height at 1280x720 and 1920x950, Figma has 24.9%), the hero reveal (airport pinned at `top: 0` for one screen, page length unchanged), the case menu (pins 2rem from the top, stops 4rem above the summary, the 20 s line fills and the cycle switches and skips greyed items, tested by enabling items in the console), the use-case hover colors (all 5 match Figma), and a line-count audit of 36 multi-line text blocks against Figma (all match). Not tested: the new motion with reduced motion on, the keyboard pause of the case menu, a Playwright side-by-side.
 - Not done yet for any section: the side-by-side against the Figma screenshot and the state frames, the 1440x790 and 2560x1300 pass, the grid-edge measurement against `20 + N * col + (N-1) * 20`, and WCAG AA contrast on orange.
 
 ### Section by section
 | Section | State | Left to do |
 |---|---|---|
-| Hero | built, intro and ambient dots done, measured checks pass | the user has not yet reviewed the intro in a real browser; side-by-side with Figma after the intro work |
+| Hero | built, intro and ambient dots done, the airport is revealed under it as it scrolls away, measured checks pass | the user has not yet reviewed the intro in a real browser; side-by-side with Figma after the intro work |
 | Airport | built with the photo, no graphics on top | side-by-side |
-| What we do | built, left panel sticky and fits | side-by-side; the 4 card graphics are the user's SVG exports |
+| What we do | built, left panel sticky and fits, body text 520px wide (5 lines as in Figma) | side-by-side; the 4 card graphics are the user's SVG exports |
 | How it works | built, scroll scene from the demo | side-by-side with state frames 02–05; the scene file is `@ts-nocheck` |
 | Four products + industries | built, accordion works, industries cut 10% and the last card clears the case image | side-by-side with tab frames 02–04; no layered-graphic motion yet |
-| Case studies | case 01 only, table and round chart from `src/data/case-charts.ts` | cases 02–04 data and tab switching |
-| Use cases, team | built, carousel works | side-by-side; final team photos |
+| Case studies | case 01 only, content from `src/data/cases.ts`, sticky menu with the 20 s line and auto-switch | cases 02–04 content and chart data (the switching itself is built); side-by-side |
+| Use cases, team | built, carousel works, card hover colors from Figma 551:119526 | side-by-side; exported hover icons; final team photos |
 | FAQ | closed list of 8 questions | answers, open-state design, accordion |
 | Footer | built on the grid | the real footer photo (see Open items) |
 
@@ -306,7 +314,7 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 1. The user reviews the hero intro in a real browser. The timing lives in `hero-intro.ts` (timeline labels and durations), `text-fx.ts` (`IN`, `HOLD`, `OUT`, `D`) and `ambient-dots.ts` (dot count, `size`, hop speed).
 2. Run the full "Before reporting a section done" pass, hero first, with `npm run shot` against the Figma screenshots, then the 1440x790 and 2560x1300 pass.
 3. Wire the footer photo. Ask the user for the FAQ answers, the case studies 02–04 data and the final team photos.
-4. Finish phase 2: FAQ accordion with `aria-expanded`, case study tab switching, hover states from Figma.
+4. Finish phase 2: FAQ accordion with `aria-expanded`, and the other hover states from Figma (the use-case cards are done).
 5. Phase 3 for the other sections, in this order: products layered graphic, How it works polish, industries, spec-table leaders drawing in, section reveals.
 6. Phase 4: request-demo form overlay (the user supplies the fields), 404, cookie banner, OG image, favicon.
 7. Mobile and tablet when the user sends the frames; re-base the root size as in the Scale bullet.

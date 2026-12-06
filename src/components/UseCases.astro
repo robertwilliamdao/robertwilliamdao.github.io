@@ -1,12 +1,13 @@
 ---
 // "In practice" use-case carousel (Figma 530:80258, 1512x1084). Five cards, three in view.
 // Icons are the exported SVGs in /graphics/icons. Prev/next scroll the track by one card.
+// The last value is the hover color of the card (Figma state frame 551:119526), a color token name.
 const cards = [
-  ['Operations', 'Ask about gates, crews and equipment in plain words, and get the answer before the next turnaround.', '/graphics/icons/icon-ops.svg'],
-  ['Finance', "Pull hours, costs and margins from SAP without waiting for an analyst's export.", '/graphics/icons/icon-finance.svg'],
-  ['IT & security', 'Set access rules once. strata applies them to every person and every agent.', '/graphics/icons/icon-security.svg'],
-  ['Data teams', 'Publish a data product once and let every team reuse it, instead of rebuilding the same pipeline.', '/graphics/icons/icon-data.svg'],
-  ['AI teams', 'Give your agents one governed source with clear definitions, so they stop guessing.', '/graphics/icons/icon-ai.svg'],
+  ['Operations', 'Ask about gates, crews and equipment in plain words, and get the answer before the next turnaround.', '/graphics/icons/icon-ops.svg', 'orange'],
+  ['Finance', "Pull hours, costs and margins from SAP without waiting for an analyst's export.", '/graphics/icons/icon-finance.svg', 'kraft'],
+  ['IT & security', 'Set access rules once. strata applies them to every person and every agent.', '/graphics/icons/icon-security.svg', 'steel'],
+  ['Data teams', 'Publish a data product once and let every team reuse it, instead of rebuilding the same pipeline.', '/graphics/icons/icon-data.svg', 'sage'],
+  ['AI teams', 'Give your agents one governed source with clear definitions, so they stop guessing.', '/graphics/icons/icon-ai.svg', 'green'],
 ];
 ---
 
@@ -27,8 +28,8 @@ const cards = [
   </div>
 
   <ul class="uc__track" data-track>
-    {cards.map(([title, desc, icon], i) => (
-      <li class="uc__card">
+    {cards.map(([title, desc, icon, hover], i) => (
+      <li class="uc__card" style={`--hover: var(--${hover})`}>
         <p class="uc__index mono-14">{String(i + 1).padStart(2, '0')}</p>
         <img class="uc__icon" src={icon} alt="" width="244" height="244" loading="lazy" />
         <div class="uc__copy">
@@ -121,11 +122,29 @@ const cards = [
     justify-content: flex-end;
     height: 59.8rem;
     padding: 2rem;
-    border-left: 1px solid var(--cream-a20);
+    /* Figma puts the 1px line on the right side of every card, as a solid color */
+    border-right: 1px solid var(--cream-20);
     scroll-snap-align: start;
   }
-  .uc__card:first-child {
-    border-left: 0;
+
+  /*
+    Hover (Figma 551:119526): the card fills with its own color, and the index, title, text and
+    icon turn ink. Touch screens have no hover, so this only runs where hover exists.
+    The icon is the same exported SVG, turned from cream to ink with a filter, because Figma has
+    no separate hover export yet. Swap it for an exported hover icon when one exists.
+  */
+  @media (hover: hover) {
+    .uc__card:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+    .uc__card:hover .uc__index,
+    .uc__card:hover .uc__desc {
+      color: var(--ink);
+    }
+    .uc__card:hover .uc__icon {
+      filter: brightness(0) invert(0.118);
+    }
   }
   .uc__index {
     position: absolute;
