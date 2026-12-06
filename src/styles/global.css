@@ -1,0 +1,215 @@
+@import './fonts.css';
+@import './tokens.css';
+@import './typography.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/*
+  The hero intro runs with scrolling locked (hero-intro.ts removes the class when it is done).
+  The scrollbar stays in place, with nothing to scroll, so the usable width (and with it the whole
+  rem scale, see --vw in Base.astro) does not change when the lock is released.
+*/
+html.is-intro {
+  overflow-y: scroll;
+}
+html.is-intro body {
+  height: 100svh;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 130%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/*
+  Focus state: a 2px ring, shown for keyboard focus only. --focus is the ring colour and has to
+  contrast with the surface the ring sits on: ink by default, cream inside the dark sections
+  (set --focus on the section). Full-width bars (nav cells, CTAs, accordion triggers) pull the
+  ring inside the box with a negative outline-offset, so overflow: hidden cannot clip it.
+*/
+:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+
+/*
+  Spec table row with a dotted leader between label and value. Give the row (or a parent) a
+  text style class such as .mono-14.
+  Leader: 1px line, dash 1 / gap 3, ink token. In Figma the box is 12px high, centred in a
+  14px row, with the line 8px from its top. Both are written in em of the row text (12/14 and
+  8/14), so the line stays on the text baseline whatever size the text ends up at.
+  A table can override --leader-h / --leader-y (how it works and industries use 1em / 10/14 em).
+*/
+.spec-row {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--ts, .1rem));
+}
+.spec-row__leader {
+  flex: 1 1 0;
+  min-width: 1px;
+  height: var(--leader-h, calc(12em / 14));
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--leader-color, var(--ink)) 0,
+    var(--leader-color, var(--ink)) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: 0 var(--leader-y, round(calc(8em / 14), 1px));
+}
+
+/*
+  Corner brackets: 12px arms, 2px thick, drawn on the box edge.
+  Colour: --corner-color (default ink).
+*/
+.corners {
+  position: relative;
+}
+.corners::after {
+  --c: var(--corner-color, var(--ink));
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c));
+  background-position:
+    0 0, 0 0,
+    100% 0, 100% 0,
+    0 100%, 0 100%,
+    100% 100%, 100% 100%;
+  background-size:
+    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px),
+    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px),
+    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px),
+    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px);
+}
+
+/* Section label: orange 5px square + text. Add .mono-14 next to .section-label. */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--ts, .1rem));
+}
+.section-label::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  background: var(--orange);
+}
+.section-label__text {
+  white-space: nowrap;
+}
+
+/* CTA: 1px ink frame, label left, four-dot icon right. Width via --cta-w. Add .button-14. */
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--cta-w, 29rem);
+  padding: 1.8rem 1.8rem 1.8rem 2rem;
+  border: 1px solid var(--ink);
+}
+.cta__icon {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.cta__icon b {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: var(--ink);
+}
+.cta__icon b:nth-child(1) { top: 0; left: 0; }
+.cta__icon b:nth-child(2) { top: 0; right: 0; }
+.cta__icon b:nth-child(3) { bottom: 0; right: 0; }
+.cta__icon b:nth-child(4) { bottom: 0; left: 0; }
+
+/* Dev only (Base.astro): press G to show the 12-column grid, margin and gutter 20px. */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+  padding: 0 var(--grid-margin);
+  pointer-events: none;
+}
+.grid-overlay.is-on {
+  display: grid;
+}
+.grid-overlay i {
+  background: rgba(255, 0, 60, 0.12);
+  border-inline: 1px solid rgba(255, 0, 60, 0.35);
+}

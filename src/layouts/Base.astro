@@ -1,0 +1,76 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title = 'strata',
+  description = 'strata connects the systems you already run into one layer your AI can answer from.',
+} = Astro.props;
+import '../styles/global.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      /*
+        --vw = 1% of the usable page width (the scrollbar is not counted, unlike 100vw).
+        tokens.css builds the root font-size from it, so 1rem is 10 Figma pixels at 1512 wide.
+        Set before first paint, then kept in sync (the scrollbar appearing also resizes <html>).
+      */
+      (function () {
+        var root = document.documentElement;
+        /*
+          Hero intro (src/scripts/hero-intro.ts): .is-intro holds the hero in its start state
+          until the intro has run, and locks scrolling. Not set with reduced motion. The
+          failsafe lets the page through if the script never starts.
+        */
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+          root.classList.add('is-intro');
+          setTimeout(function () {
+            if (!window.__introStarted) root.classList.remove('is-intro');
+          }, 8000);
+        }
+        function sync() {
+          // fractional width of <html>, which excludes the scrollbar (clientWidth would round it)
+          root.style.setProperty('--vw', root.getBoundingClientRect().width / 100 + 'px');
+        }
+        sync();
+        if ('ResizeObserver' in window) new ResizeObserver(sync).observe(root);
+        else window.addEventListener('resize', sync);
+      })();
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="preload" href="/fonts/MonarkRegular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/42dotSans-Variable.ttf" as="font" type="font/ttf" crossorigin />
+  </head>
+  <body>
+    <slot />
+    {import.meta.env.DEV && (
+      <div class="grid-overlay" aria-hidden="true">
+        {Array.from({ length: 12 }, () => <i />)}
+      </div>
+    )}
+    <script>
+      import '../scripts/smooth-scroll';
+    </script>
+    {import.meta.env.DEV && (
+      <script is:inline>
+        /* dev only: press G to show the 12-column grid over the page */
+        document.addEventListener('keydown', function (e) {
+          if (e.key !== 'g' && e.key !== 'G') return;
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          var t = e.target;
+          if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+          var o = document.querySelector('.grid-overlay');
+          if (o) o.classList.toggle('is-on');
+        });
+      </script>
+    )}
+  </body>
+</html>

@@ -1,0 +1,229 @@
+---
+// section-footer. Figma node 530:81464, 1512x993, orange field with ink hairlines.
+// Footer photo is a placeholder (swap /images/placeholder-footer.svg).
+const nav = [
+  ['Products', ['Foundation', 'Marketplace', 'Governance', 'AI Agents']],
+  ['Solutions', ['Aviation', 'Cargo', 'Transport', 'Energy']],
+  ['Success stories', ['Velora', 'Kestrel Air', 'Meridian Air', 'Sahra Air']],
+];
+const contact = [
+  [['head office', 'address', '48 Lattice Street,<br />Docklands VIC 3008, Australia.'], ['email', 'email', 'hello@strata.example']],
+  [['office hours', 'hours', 'Monday - Friday / 8:30AM - 5PM'], ['hotline', 'hotline', '1300 555 010']],
+];
+---
+
+<footer class="foot" id="contact">
+  <div class="foot__cta-row">
+    <img class="foot__image" src="/images/placeholder-footer.svg" alt="" width="870" height="502" loading="lazy" />
+    <div class="foot__cta">
+      <h2 class="foot__headline display-80">See strata on your<br />own data</h2>
+      <a class="foot__demo" href="#request-demo" data-demo-trigger>
+        <span class="button-28">request a demo</span>
+        <i class="foot__demo-icon" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="foot__strip" aria-hidden="true">
+    <span class="foot__strip-sage"></span><span class="foot__strip-steel"></span><span class="foot__strip-kraft"></span>
+  </div>
+
+  <div class="foot__info">
+    <nav class="foot__nav" aria-label="Footer">
+      {nav.map(([heading, links]) => (
+        <div class="foot__col">
+          <h3 class="foot__col-title mono-14">{heading}</h3>
+          <ul class="foot__links">
+            {(links as string[]).map((l) => <li><a class="body-24" href="#">{l}</a></li>)}
+          </ul>
+        </div>
+      ))}
+    </nav>
+
+    <div class="foot__contact">
+      {contact.map((row) => (
+        <div class="foot__contact-row">
+          {row.map(([label, kind, value]) => (
+            <div class={`foot__item foot__item--${kind}`}>
+              <p class="foot__item-label mono-14">{label}</p>
+              {kind === 'email' || kind === 'hotline'
+                ? <a class="foot__item-value body-24" href={kind === 'email' ? `mailto:${value}` : `tel:${value.replace(/\s/g, '')}`}>{value}</a>
+                : <p class="foot__item-value body-24" set:html={value} />}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div class="foot__legal mono-12">
+    <p>2026 STRATA SYSTEMS PTY LTD</p>
+    <ul class="foot__legal-links">
+      <li><a href="#">privacy policy</a></li>
+      <li><a href="#">Terms &amp; conditions</a></li>
+      <li><a href="#">Cookie policy</a></li>
+    </ul>
+    <p>imaginary concept by moew studio</p>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    background: var(--orange);
+    color: var(--ink);
+  }
+
+  /*
+    Two-column rows on the 12-column grid: the left block ends on the end of column 7, then comes
+    the 1px hairline (the first child's border), then the right block. The content of the right
+    block starts on column 8, one pixel before the block's own padding edge, so its left padding
+    is the gutter minus that hairline pixel.
+  */
+  .foot {
+    --foot-split: calc(var(--grid-margin) + 7 * var(--grid-col) + 6 * var(--grid-gutter));
+    --foot-pad: calc(var(--grid-gutter) - 1px);
+  }
+  .foot__cta-row,
+  .foot__info {
+    display: grid;
+    grid-template-columns: calc(var(--foot-split) + 1px) minmax(0, 1fr);
+    border-bottom: 1px solid var(--ink);
+  }
+  .foot__cta-row > :first-child,
+  .foot__info > :first-child {
+    border-right: 1px solid var(--ink);
+  }
+
+  /* ---------- CTA row ---------- */
+  .foot__cta-row {
+    /*
+      The row is exactly 503 design px high. The track is pinned to it: with the default auto
+      track, the photo's own aspect ratio (870x502) sets the row height, and when the page
+      scale follows the screen height (see tokens.css) the row grows past 50.3rem and the
+      photo and the demo bar spill over the rows below.
+    */
+    grid-template-rows: minmax(0, 1fr);
+    height: 50.3rem;
+  }
+  .foot__image {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+  }
+  .foot__cta {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 16rem;
+  }
+  .foot__headline {
+    width: calc(51.3rem + var(--foot-pad));
+    padding: 0 0 0 var(--foot-pad);
+  }
+  .foot__demo {
+    --focus: var(--cream);
+    outline-offset: -4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2.4rem var(--grid-margin) 2.4rem var(--foot-pad);
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .foot__demo > span:first-child {
+    display: flex;
+    align-items: center;
+    height: 3rem;
+  }
+  .foot__demo-icon {
+    position: relative;
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .foot__demo-icon b {
+    position: absolute;
+    width: 0.6rem;
+    height: 0.6rem;
+    background: var(--orange);
+  }
+  .foot__demo-icon b:nth-child(1) { top: 0; left: 0; }
+  .foot__demo-icon b:nth-child(2) { top: 0; right: 0; }
+  .foot__demo-icon b:nth-child(3) { bottom: 0; right: 0; }
+  .foot__demo-icon b:nth-child(4) { bottom: 0; left: 0; }
+
+  /* ---------- colour strip ---------- */
+  .foot__strip {
+    display: grid;
+    grid-template-columns: calc(var(--foot-split) / 2) calc(var(--foot-split) / 2) 1px minmax(0, 1fr);
+    height: 2.4rem;
+    border-bottom: 1px solid var(--ink);
+  }
+  .foot__strip-sage { background: var(--sage); }
+  .foot__strip-steel { background: var(--steel); }
+  .foot__strip-kraft {
+    grid-column: 4;
+    background: var(--kraft);
+  }
+  .foot__strip::before {
+    content: '';
+    grid-column: 3;
+    grid-row: 1;
+    background: var(--ink);
+  }
+
+  /* ---------- nav + contact ---------- */
+  .foot__info {
+    height: 42.1rem;
+  }
+  .foot__nav {
+    display: flex;
+    gap: 14rem;
+    padding: 2.8rem 0 0 var(--grid-margin);
+  }
+  .foot__col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+  .foot__links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .foot__contact {
+    display: flex;
+    flex-direction: column;
+    gap: 6.5rem;
+    padding: 2.8rem var(--grid-margin) 0 var(--foot-pad);
+  }
+  /*
+    The second contact column starts on column 11. The row spans columns 8 to 12 (width W), so
+    columns 8 to 10 are (W + gutter) * 3/5 wide, counting the gutter that follows them.
+  */
+  .foot__contact-row {
+    display: grid;
+    grid-template-columns: calc((100% + var(--grid-gutter)) * 0.6) minmax(0, 1fr);
+  }
+  .foot__item {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+
+  /* ---------- legal ---------- */
+  .foot__legal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 4.4rem;
+    padding: 0 var(--page-pad);
+    color: var(--ink-a60);
+  }
+  .foot__legal-links {
+    display: flex;
+    gap: 4rem;
+  }
+</style>

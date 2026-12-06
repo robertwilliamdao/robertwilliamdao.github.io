@@ -1,0 +1,280 @@
+---
+// Industries intro + four stacked industry cards (second half of section-products-industries).
+// Figma: intro 530:79474, cards 530:79483 / 530:79547 / 530:79608 / 530:79669.
+// Photos: /images/industries/<slug>.png, 676x759 each.
+// Each card sticks with a stacked top offset (0 / 30 / 60 / 90 design pixels): the first card sits
+// flush against the top of the screen. Every card is 738 high (10% shorter than the Figma 820), so
+// the last one ends at 828 design pixels; the page scale is capped by the screen height
+// (tokens.css), so every card is fully visible when it is pinned.
+const industries = [
+  {
+    tag: 'IND-01',
+    fig: 'Fig. 08.1',
+    index: '01 / 04',
+    heading: 'Airports & aviation',
+    body: 'Airlines, ground handlers and the airport each keep their own record of the same flight. strata joins them into one layer, so a delay at gate B reaches ops, crew planning and finance at the same moment.',
+    rows: [['Flight schedule', 'All partners'], ['Gate & stand ops', 'Ops control'], ['Ground equipment', 'Station mgmt'], ['Crew rosters', 'Restricted', true]],
+    bar: 'kraft',
+    img: 'airports-aviation',
+    top: 0,
+  },
+  {
+    tag: 'IND-02',
+    fig: 'Fig. 08.2',
+    index: '02 / 04',
+    heading: 'Logistics & cargo',
+    body: 'One shipment touches the airline, the forwarder, the warehouse and customs, and each tracks it in its own system. strata lines those records up, so your team can find a pallet without calling three companies.',
+    rows: [['Air waybills', 'Forwarders'], ['Warehouse scans', 'Warehouse team'], ['Customs status', 'Brokers'], ['Rates & contracts', 'Finance only']],
+    bar: 'steel',
+    img: 'logistics-cargo',
+    top: 30,
+  },
+  {
+    tag: 'IND-03',
+    fig: 'Fig. 08.3',
+    index: '03 / 04',
+    heading: 'Transport & smart cities',
+    body: 'Rail, bus and road operators run on separate timetables and sensors. strata connects them for planners and control rooms, and keeps rider data behind the right permissions.',
+    rows: [['Timetables', 'Public'], ['Vehicle telemetry', 'Control room'], ['Ridership', 'Planners'], ['Incident reports', 'Restricted']],
+    bar: 'orange',
+    img: 'transport-smart-cities',
+    top: 60,
+  },
+  {
+    tag: 'IND-04',
+    fig: 'Fig. 08.4',
+    index: '04 / 04',
+    heading: 'Energy & utilities',
+    body: 'Meters, grid sensors and maintenance logs describe the same assets from different systems. strata gives each team one view with clear owners, so engineers catch a failing transformer before customers lose power.',
+    rows: [['Meter readings', 'Billing team'], ['Grid sensors', 'Operators', true], ['Asset records', 'Engineering'], ['Outage reports', 'All teams']],
+    bar: 'ink',
+    img: 'energy-utilities',
+    top: 90,
+  },
+];
+---
+
+<div class="ind" id="industries">
+  <div class="ind__intro">
+    <div class="ind__copy">
+      <div class="section-label mono-14"><span class="section-label__text">Industries</span></div>
+      <p class="ind__lede body-32">
+        strata started in aviation, where airlines, handlers and airports share every flight but not their data. Cargo, transport and energy run into the same problem.
+      </p>
+    </div>
+    <div class="ind__intro-right" aria-hidden="true"></div>
+  </div>
+
+  <div class="ind__stack">
+    {industries.map((c) => (
+      <article class="card" data-bar={c.bar} style={`--top: ${c.top}`}>
+        <div class="card__media">
+          <img class="card__img" src={`/images/industries/${c.img}.png`} alt="" width="676" height="759" loading="lazy" />
+          <div class="card__focus">
+            <p class="card__tag mono-12"><span>{c.tag}</span><span>{c.fig}</span></p>
+            <div class="card__box"></div>
+          </div>
+        </div>
+
+        <div class="card__text">
+          <p class="card__bar mono-12">{c.heading}</p>
+
+          <div class="card__inner">
+            <div class="card__heading">
+              <p class="card__index mono-14"><span>{c.tag}</span><span>{c.index}</span></p>
+              <h3 class="card__title display-64">{c.heading}</h3>
+            </div>
+
+            <div class="card__detail">
+              <p class="card__body body-20">{c.body}</p>
+
+              <div class="table mono-14 corners">
+                <p class="table__head"><span>Source</span><span>Access</span></p>
+                <ul class="table__rows">
+                  {c.rows.map(([a, b, hot]) => (
+                    <li class="spec-row">
+                      <span>{a}</span>
+                      <span class="spec-row__leader" aria-hidden="true"></span>
+                      <span class:list={{ 'is-hot': hot }}>{b}</span>
+                    </li>
+                  ))}
+                  <li class="spec-row table__foot">
+                    <span>4 sources</span>
+                    <span class="spec-row__leader" aria-hidden="true"></span>
+                    <span>1 layer</span>
+                  </li>
+                </ul>
+              </div>
+
+              <a class="cta button-14 card__cta" href="#">
+                <span>learn more</span>
+                <i class="cta__icon" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+</div>
+
+<style>
+  .ind {
+    background: var(--cream);
+    color: var(--ink);
+  }
+
+  /* ---------- intro ---------- */
+  .ind__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: 29.7rem;
+    padding: 0 var(--page-pad);
+  }
+  .ind__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    width: 58rem;
+    padding: 6rem 0 6rem 3rem;
+  }
+  .ind__intro-right {
+    border-left: 1px solid var(--ink-20);
+  }
+
+  /* ---------- stacked cards ---------- */
+  .card {
+    --bar-bg: var(--kraft);
+    --bar-fg: var(--ink);
+    position: sticky;
+    top: calc(var(--top) * 0.1rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /*
+      Pin the row to the card height. With the default auto row, the photo's own aspect ratio
+      sets the row height, and when the page scale follows the screen height (tokens.css) the
+      photo grows past the card and spills over the next section.
+    */
+    grid-template-rows: minmax(0, 1fr);
+    /* 738 design px: 10% shorter than the 820 in Figma */
+    height: 73.8rem;
+    padding: 0 var(--page-pad);
+    background: var(--cream);
+    border-top: 1px solid var(--ink-20);
+  }
+  .card[data-bar='steel'] { --bar-bg: var(--steel); }
+  .card[data-bar='orange'] { --bar-bg: var(--orange); }
+  .card[data-bar='ink'] { --bar-bg: var(--ink); --bar-fg: var(--cream); }
+
+  .card__media {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 3rem;
+  }
+  .card__img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+  }
+  /* orange focus frame + tag over the photo (offset from the photo's top-left) */
+  .card__focus {
+    position: absolute;
+    top: 16rem;
+    left: 12.8rem;
+    width: 48rem;
+  }
+  .card__tag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 20rem;
+    height: 2rem;
+    padding: 0 0.8rem;
+    background: var(--orange);
+    white-space: nowrap;
+  }
+  .card__box {
+    height: 48rem;
+    border: 1px solid var(--orange);
+  }
+
+  .card__text {
+    position: relative;
+    min-width: 0;
+    padding: 6rem;
+    border-left: 1px solid var(--ink-20);
+  }
+  .card__bar {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3rem;
+    padding: 0.9rem 1.6rem 0;
+    background: var(--bar-bg);
+    color: var(--bar-fg);
+    text-align: right;
+  }
+
+  .card__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 10rem;
+    width: 61.5rem;
+  }
+  .card__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .card__index {
+    display: flex;
+    gap: 1.2rem;
+  }
+  .card__index span:first-child {
+    color: var(--ink-a60);
+  }
+
+  .card__detail {
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+    padding-left: 8rem;
+  }
+  .card__body {
+    width: 48rem;
+  }
+
+  .table {
+    --corner-color: var(--orange);
+    --corner-size: 10px;
+    --leader-color: var(--ink-a60);
+    /* in Figma the leader box is the full row (14px) with the line 10px from its top */
+    --leader-h: 1em;
+    --leader-y: round(calc(10em / 14), 1px);
+    width: 36rem;
+    padding: 1.6rem;
+    border: 1px solid var(--ink-20);
+    white-space: nowrap;
+  }
+  .table__head {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 0.6rem;
+    color: var(--ink-a60);
+  }
+  .table .spec-row > span:last-child {
+    text-align: right;
+  }
+  .table .is-hot {
+    color: var(--orange);
+  }
+  .table__foot > span:first-child {
+    color: var(--ink-a60);
+  }
+
+  .card__cta {
+    --cta-w: 21.2rem;
+    margin-top: 2rem;
+  }
+</style>

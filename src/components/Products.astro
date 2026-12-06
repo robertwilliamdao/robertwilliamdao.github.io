@@ -1,0 +1,389 @@
+---
+// Products header + accordion (first half of section-products-industries, Figma 530:79287).
+// Node 530:79288 header, 530:79293 body. The accordion shows one item open at a time and swaps
+// the layered graphic (states: 530:79311, 540:77931, 540:87452, 540:87834).
+const items = [
+  {
+    name: 'strata Foundation',
+    meta: 'ST-01',
+    title: 'the base layer',
+    body: 'The layer every other product sits on. strata connects your sources, turns raw tables into data products and maps how it all fits together, so every team and agent reads from the same version.',
+    serial: 'ST-01-FDN',
+    lot: 'Lot 0214',
+    chart: ['Sources connected', '214'],
+    rows: [['CRM', '48', 113], ['ERP', '36', 84], ['Billing', '22', 52], ['Support', '18', 42], ['Docs', '64', 150], ['Warehouse', '26', 61]],
+    graphic: '/graphics/products/product-layers.svg',
+  },
+  {
+    name: 'Marketplace',
+    meta: 'ST-02',
+    title: 'the data shelf',
+    body: 'Teams publish data products to one catalog and other teams pick them up. Each product shows its owner, its sources and its last change, so nobody rebuilds a table that already exists.',
+    serial: 'ST-02-MKT',
+    lot: 'Lot 0036',
+    chart: ['Data products', '36'],
+    rows: [['Operations', '12', 150], ['Finance', '8', 100], ['Cargo', '6', 75], ['Safety', '4', 50], ['Commercial', '4', 50], ['HR', '2', 25]],
+    graphic: '/graphics/products/data-shelf.svg',
+  },
+  {
+    name: 'Governance',
+    meta: 'ST-03',
+    title: 'the rule book',
+    body: 'Set who sees what once, by team, role or field. strata checks those rules on every question and logs each answer, so an audit takes one afternoon, not a whole quarter.',
+    serial: 'ST-03-GOV',
+    lot: 'Lot 0046',
+    chart: ['Policies set', '46'],
+    rows: [['Finance', '12', 150], ['HR', '9', 113], ['Operations', '8', 100], ['Security', '7', 88], ['Cargo', '6', 75], ['Legal', '4', 50]],
+    graphic: '/graphics/products/rule-book.svg',
+  },
+  {
+    name: 'AI Agents',
+    meta: 'ST-04',
+    title: 'the ai layer',
+    body: 'Connect your assistants and in-house agents to strata through one API. Each agent answers from the same layer as your people and sees only what its owner can see.',
+    serial: 'ST-04-AGT',
+    lot: 'Lot 0026',
+    chart: ['Agents connected', '26'],
+    rows: [['Assistants', '9', 150], ['Ops bots', '6', 100], ['Search', '5', 83], ['Reporting', '3', 50], ['Support', '2', 33], ['Other', '1', 17]],
+    graphic: '/graphics/products/ai-layer.svg',
+  },
+];
+---
+
+<div class="products" id="products">
+  <header class="products__header">
+    <div class="section-label mono-14"><span class="section-label__text">Products</span></div>
+    <h2 class="products__headline display-80">Four products.<br />One layer.</h2>
+  </header>
+
+  <div class="products__body" data-products>
+    <div class="fig">
+      {items.map((it, i) => (
+        <img class="fig__img" src={it.graphic} alt="" width="369" height="531" data-graphic hidden={i !== 0} loading={i === 0 ? 'eager' : 'lazy'} />
+      ))}
+      <span class="fig__cross fig__cross--tl" aria-hidden="true"></span>
+      <span class="fig__cross fig__cross--tr" aria-hidden="true"></span>
+      <span class="fig__cross fig__cross--bl" aria-hidden="true"></span>
+      <span class="fig__cross fig__cross--br" aria-hidden="true"></span>
+    </div>
+
+    <div class="acc">
+      {items.map((it, i) => (
+        <section class:list={['acc__item', { 'is-open': i === 0 }]} data-item>
+          <h3 class="acc__head">
+            <button class="acc__trigger" type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`}>
+              <span class="acc__name button-16">{it.name}</span>
+              <span class="acc__meta mono-14">
+                <span>{it.meta}</span>
+                <i class="acc__icon" aria-hidden="true"></i>
+              </span>
+            </button>
+          </h3>
+
+          <div class="acc__content" id={`product-${i + 1}`} hidden={i !== 0}>
+            <div class="acc__top">
+              <div class="acc__intro">
+                <p class="acc__title display-56">{it.title}</p>
+                <div class="acc__layer">
+                  <p class="acc__layer-label mono-12">Layer {String(i + 1).padStart(2, '0')} / 04</p>
+                  <div class="acc__dots" aria-hidden="true">
+                    {items.map((_, d) => <i class:list={{ 'is-on': d === i }}></i>)}
+                  </div>
+                </div>
+              </div>
+
+              <div class="acc__details">
+                <p class="acc__box body-16-medium corners">{it.body}</p>
+                <div class="acc__spec mono-14">
+                  <div class="acc__code">
+                    <img src="/graphics/deco/barcode.svg" alt="" width="177" height="28" />
+                    <p class="acc__serial"><span>{it.serial}</span><span>{it.lot}</span></p>
+                  </div>
+                  <p class="acc__status"><span>Status</span><span class="acc__status-v">Live</span></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="acc__bottom">
+              <div class="acc__chart mono-14">
+                <p class="acc__chart-head"><span>{it.chart[0]}</span><span class="acc__chart-v">{it.chart[1]}</span></p>
+                <ul class="acc__rows">
+                  {it.rows.map(([label, value, w]) => (
+                    <li class="acc__row">
+                      <span>{label}</span>
+                      <span class:list={['acc__meter', { 'is-hot': w === 150 }]}><i style={`width:${((w as number) / 150) * 100}%`}></i></span>
+                      <span class="acc__row-v">{value}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <a class="cta button-14" href="#">
+                <span>learn more</span>
+                <i class="cta__icon" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+              </a>
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+</div>
+
+<script>
+  // One item open at a time; the graphic follows the open item. No transitions yet (phase 3).
+  document.querySelectorAll<HTMLElement>('[data-products]').forEach((root) => {
+    const items = [...root.querySelectorAll<HTMLElement>('[data-item]')];
+    const graphics = [...root.querySelectorAll<HTMLElement>('[data-graphic]')];
+    const open = (index: number) => {
+      items.forEach((item, i) => {
+        const on = i === index;
+        item.classList.toggle('is-open', on);
+        item.querySelector('.acc__trigger')?.setAttribute('aria-expanded', String(on));
+        item.querySelector<HTMLElement>('.acc__content')!.hidden = !on;
+        graphics[i].hidden = !on;
+      });
+    };
+    items.forEach((item, i) => item.querySelector('.acc__trigger')?.addEventListener('click', () => open(i)));
+  });
+</script>
+
+<style>
+  .products {
+    padding-top: 18.2rem;
+    background: var(--cream);
+    color: var(--ink);
+  }
+
+  /* ---------- header ---------- */
+  .products__header {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    width: 63rem;
+    padding: 0 var(--page-pad);
+    margin-bottom: 6rem;
+  }
+  /* ---------- body: graphic + accordion ---------- */
+  .products__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: 70.2rem;
+    padding: 0 var(--page-pad);
+    border-top: 1px solid var(--ink-20);
+    border-bottom: 1px solid var(--ink-20);
+  }
+
+  .fig {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+  }
+  .fig__img {
+    grid-area: 1 / 1;
+    width: 36.9rem;
+    height: 53.1rem;
+  }
+  .fig__img[hidden] {
+    display: none;
+  }
+  /* "+" registration marks, 14px, 2px bars */
+  .fig__cross {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background:
+      linear-gradient(var(--ink), var(--ink)) 0 6px / 14px 2px no-repeat,
+      linear-gradient(var(--ink), var(--ink)) 6px 0 / 2px 14px no-repeat;
+  }
+  .fig__cross--tl { top: 1.6rem; left: 1.6rem; }
+  .fig__cross--tr { top: 1.6rem; right: 1.6rem; }
+  .fig__cross--bl { bottom: 1.6rem; left: 1.6rem; }
+  .fig__cross--br { bottom: 1.6rem; right: 1.6rem; }
+
+  .acc {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-left: 1px solid var(--ink-20);
+  }
+  .acc__item + .acc__item {
+    border-top: 1px solid var(--ink-20);
+  }
+
+  .acc__trigger {
+    outline-offset: -4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 2rem 3rem;
+    text-align: left;
+  }
+  .acc__meta {
+    display: flex;
+    align-items: center;
+    gap: 2.4rem;
+    color: var(--ink-a60);
+  }
+  .acc__item.is-open .acc__trigger {
+    background: var(--orange);
+  }
+  .acc__item.is-open .acc__meta {
+    color: var(--ink);
+  }
+
+  /* plus / minus, 14px, 2px bars */
+  .acc__icon {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    background: linear-gradient(var(--ink), var(--ink)) 0 6px / 14px 2px no-repeat;
+  }
+  .acc__icon::after {
+    content: '';
+    position: absolute;
+    inset: 0 6px;
+    background: var(--ink);
+  }
+  .acc__item.is-open .acc__icon::after {
+    display: none;
+  }
+
+  .acc__content {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 47.3rem;
+    padding: 3rem;
+  }
+  .acc__content[hidden] {
+    display: none;
+  }
+
+  .acc__top,
+  .acc__bottom {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .acc__bottom {
+    align-items: flex-end;
+  }
+
+  .acc__intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 30rem;
+    height: 20.5rem;
+  }
+  .acc__layer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  .acc__layer-label {
+    color: var(--ink-a60);
+  }
+  .acc__dots {
+    display: flex;
+    gap: 0.8rem;
+  }
+  .acc__dots i {
+    position: relative;
+    width: 1.8rem;
+    height: 1.8rem;
+    border: 1px solid var(--ink-20);
+  }
+  .acc__dots i.is-on {
+    border-color: var(--ink);
+  }
+  .acc__dots i.is-on::after {
+    content: '';
+    position: absolute;
+    inset: 0.3rem;
+    background: var(--orange);
+  }
+
+  .acc__details {
+    display: flex;
+    flex-direction: column;
+    gap: 3.2rem;
+    width: 29rem;
+  }
+  .acc__box {
+    --corner-size: 10px;
+    padding: 1.2rem 1.6rem;
+  }
+  .acc__spec {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .acc__code {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .acc__code img {
+    width: 17.7rem;
+    height: 2.8rem;
+  }
+  .acc__serial {
+    display: flex;
+    flex-direction: column;
+    width: 9.8rem;
+  }
+  .acc__serial span + span {
+    color: var(--ink-a60);
+  }
+  .acc__status {
+    display: flex;
+    gap: 1.6rem;
+  }
+  .acc__status span:first-child {
+    color: var(--ink-a60);
+  }
+
+  .acc__chart {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+    width: 30rem;
+  }
+  .acc__chart-head {
+    display: flex;
+    justify-content: space-between;
+    color: var(--ink-a60);
+  }
+  .acc__chart-v {
+    color: var(--ink);
+  }
+  .acc__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .acc__row {
+    display: grid;
+    grid-template-columns: 10rem 15rem minmax(0, 1fr);
+    align-items: center;
+  }
+  .acc__row-v {
+    text-align: right;
+  }
+  .acc__meter {
+    display: block;
+    height: 0.4rem;
+    background: var(--ink-20);
+  }
+  .acc__meter i {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+  }
+  .acc__meter.is-hot i {
+    background: var(--orange);
+  }
+</style>

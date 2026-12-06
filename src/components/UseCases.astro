@@ -1,0 +1,153 @@
+---
+// "In practice" use-case carousel (Figma 530:80258, 1512x1084). Five cards, three in view.
+// Icons are the exported SVGs in /graphics/icons. Prev/next scroll the track by one card.
+const cards = [
+  ['Operations', 'Ask about gates, crews and equipment in plain words, and get the answer before the next turnaround.', '/graphics/icons/icon-ops.svg'],
+  ['Finance', "Pull hours, costs and margins from SAP without waiting for an analyst's export.", '/graphics/icons/icon-finance.svg'],
+  ['IT & security', 'Set access rules once. strata applies them to every person and every agent.', '/graphics/icons/icon-security.svg'],
+  ['Data teams', 'Publish a data product once and let every team reuse it, instead of rebuilding the same pipeline.', '/graphics/icons/icon-data.svg'],
+  ['AI teams', 'Give your agents one governed source with clear definitions, so they stop guessing.', '/graphics/icons/icon-ai.svg'],
+];
+---
+
+<section class="uc" id="use-cases" aria-labelledby="uc-headline" data-carousel>
+  <div class="uc__header">
+    <div class="uc__heading">
+      <div class="section-label mono-14"><span class="section-label__text">In practice</span></div>
+      <h2 class="uc__headline display-80" id="uc-headline">What your teams ask strata</h2>
+    </div>
+    <div class="uc__arrows">
+      <button class="uc__arrow" type="button" aria-label="Previous" data-prev disabled>
+        <svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M17 7H1M7 1L1 7l6 6" stroke="currentColor" /></svg>
+      </button>
+      <button class="uc__arrow" type="button" aria-label="Next" data-next>
+        <svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M0 7h16M10 1l6 6-6 6" stroke="currentColor" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <ul class="uc__track" data-track>
+    {cards.map(([title, desc, icon], i) => (
+      <li class="uc__card">
+        <p class="uc__index mono-14">{String(i + 1).padStart(2, '0')}</p>
+        <img class="uc__icon" src={icon} alt="" width="244" height="244" loading="lazy" />
+        <div class="uc__copy">
+          <h3 class="uc__title body-32">{title}</h3>
+          <p class="uc__desc body-18">{desc}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('[data-track]')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+    const step = () => track.querySelector<HTMLElement>('li')!.offsetWidth;
+    const sync = () => {
+      prev.disabled = track.scrollLeft <= 1;
+      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+    };
+    prev.addEventListener('click', () => track.scrollBy({ left: -step() }));
+    next.addEventListener('click', () => track.scrollBy({ left: step() }));
+    track.addEventListener('scroll', sync, { passive: true });
+    sync();
+  });
+</script>
+
+<style>
+  .uc {
+    --focus: var(--cream);
+    padding-top: 12rem;
+    padding-bottom: 12rem;
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .uc__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 var(--page-pad);
+    margin-bottom: 6rem;
+  }
+  .uc__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2.7rem;
+    width: 68.4rem;
+  }
+  .uc__arrows {
+    display: flex;
+    gap: 8px;
+  }
+  .uc__arrow {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    background: var(--cream);
+    border: 1px solid var(--cream);
+    color: var(--ink);
+  }
+  .uc__arrow:disabled {
+    cursor: default;
+  }
+  .uc__arrow:disabled svg {
+    opacity: 0.4;
+  }
+
+  .uc__track {
+    display: grid;
+    grid-auto-flow: column;
+    /* three cards in view: each is a third of the page width (504 at 1512), at any width */
+    grid-auto-columns: calc(100% / 3);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-top: 1px solid var(--cream-a20);
+    border-bottom: 1px solid var(--cream-a20);
+  }
+  .uc__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .uc__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 59.8rem;
+    padding: 2rem;
+    border-left: 1px solid var(--cream-a20);
+    scroll-snap-align: start;
+  }
+  .uc__card:first-child {
+    border-left: 0;
+  }
+  .uc__index {
+    position: absolute;
+    top: 2rem;
+    left: 2rem;
+    color: var(--cream-a60);
+  }
+  .uc__icon {
+    position: absolute;
+    top: 12.4rem;
+    left: 50%;
+    width: 24.4rem;
+    height: 24.4rem;
+    transform: translateX(-50%);
+  }
+  .uc__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+  .uc__desc {
+    max-width: 36rem;
+    color: var(--cream-a80);
+  }
+</style>

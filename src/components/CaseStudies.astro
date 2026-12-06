@@ -1,0 +1,337 @@
+---
+// section-case-studies, first two blocks: cover image (530:79853) and case body (530:79854).
+// Only case 01 (Velora) has content. Cases 02-04 are listed in the sidebar and stay inactive
+// until their copy exists. The cover and the case photo are real images (/images/case-cover.png, /images/case-photo.png).
+import AnswerStems from './charts/AnswerStems.astro';
+import SourceRadial from './charts/SourceRadial.astro';
+import { caseCharts } from '../data/case-charts';
+
+// Charts of the active case. Only case 01 has data (src/data/case-charts.ts); when the tabs
+// switch, pass the data of the picked case to the two chart components.
+const charts = caseCharts.velora;
+
+const cases = ['velora', 'meridian air', 'sahra air', 'kestrel air'];
+
+const kpis = [
+  ['Time to answer', '−99%', 'Questions that took hours of exports now take seconds'],
+  ['People asking daily', '1,200+', 'Operations, commercial and finance staff'],
+  ['Reports retired', '140', 'Duplicate exports no longer needed'],
+  ['Access checks', '100%', "strata checks every answer against the asker's access rules"],
+];
+
+const questions = [
+  ['Turnaround delays at gate B today?', 'Ops control', 'Ops systems + SAP', '2 hrs', '8 sec'],
+  ['Which handling contracts renew in Q3?', 'Commercial', 'SharePoint', '1 day', '5 sec'],
+  ['Staff hours vs flights handled', 'Finance', 'SAP', '3 hrs', '12 sec'],
+  ['Ground equipment out of service', 'Station mgmt', 'Ops systems', '45 min', '6 sec'],
+  ['Payroll by station', 'Ground crew', 'SAP', '—', 'Restricted'],
+];
+---
+
+<section class="cases" id="case-studies" aria-label="Case studies">
+  <img class="cases__cover" src="/images/case-cover.png" alt="" width="1512" height="800" />
+
+  <div class="cases__body">
+    <aside class="cases__sidebar">
+      <ol class="cases__list">
+        {cases.map((name, i) => (
+          <li class:list={['cases__item', { 'is-active': i === 0 }]}>
+            <a class="mono-16" href="#case-studies" aria-current={i === 0 ? 'true' : undefined}>
+              <span class="cases__name">{name}</span>
+              <span class="cases__num">{String(i + 1).padStart(2, '0')}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+
+      <div class="cases__context">
+        <p class="cases__summary body-18-medium">
+          Velora runs ground handling at 14 airports. Its data was split across SAP, SharePoint and its operations systems, and Copilot had no single source to answer from. strata connected them into one layer that Copilot now uses for every answer.
+        </p>
+        <img class="cases__photo" src="/images/case-photo.png" alt="" width="334" height="360" loading="lazy" />
+      </div>
+    </aside>
+
+    <div class="cases__main">
+      <h2 class="cases__headline display-64">Velora's teams get answers in seconds instead of hours.</h2>
+
+      <div class="ccard">
+        <div class="ccard__rail">
+          <div class="ccard__rail-top">
+            <span class="ccard__icon" aria-hidden="true">
+              <i style="left:3px;top:0"></i><i style="left:10px;top:0"></i><i style="left:3px;top:7px"></i><i style="left:10px;top:7px"></i>
+            </span>
+            <span class="ccard__rail-label mono-14">Case 01 / Velora</span>
+          </div>
+          <span class="ccard__rail-label mono-14">Doc. 001 / 004</span>
+        </div>
+
+        <div class="ccard__body">
+          <ul class="kpis">
+            {kpis.map(([label, value, text]) => (
+              <li class="kpi">
+                <p class="kpi__label mono-12">{label}</p>
+                <div class="kpi__body">
+                  <p class="kpi__value display-48">{value}</p>
+                  <p class="kpi__text body-16">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div class="ccard__charts" data-case="velora">
+            <div class="chart">
+              <h3 class="chart__title body-24">{charts.answers.title}</h3>
+              <AnswerStems chart={charts.answers} />
+            </div>
+            <span class="ccard__vline" aria-hidden="true"></span>
+            <SourceRadial chart={charts.sources} />
+          </div>
+
+          <div class="qtable mono-12">
+            <div class="qtable__row qtable__row--head">
+              <span>Question</span><span>Team</span><span>Answered from</span><span>Before</span><span>Now</span>
+            </div>
+            {questions.map(([q, team, source, before, now]) => (
+              <div class="qtable__row">
+                <span>{q}</span><span>{team}</span><span>{source}</span><span class="is-dim">{before}</span><span class:list={{ 'is-hot': now === 'Restricted' }}>{now}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cases {
+    --focus: var(--cream);
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .cases__cover {
+    width: 100%;
+    height: 80rem;
+    object-fit: cover;
+  }
+
+  .cases__body {
+    /* 12-column grid: the sidebar ends on the end of column 3, plus its 1px rule */
+    display: grid;
+    grid-template-columns: calc(var(--grid-margin) + 3 * var(--grid-col) + 2 * var(--grid-gutter) + 1px) minmax(0, 1fr);
+    padding-bottom: 12rem;
+  }
+
+  /* ---------- sidebar ---------- */
+  .cases__sidebar {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 109.3rem;
+    padding: 8.4rem var(--grid-gutter) 2rem var(--grid-margin);
+    border-right: 1px solid var(--cream-20);
+    border-bottom: 1px solid var(--cream-20);
+  }
+  .cases__item a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--cream-20);
+    color: var(--cream-a40);
+  }
+  .cases__item.is-active a {
+    color: var(--cream);
+  }
+  .cases__item.is-active a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 17.2rem;
+    height: 1px;
+    background: var(--cream);
+  }
+  .cases__item.is-active .cases__name {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .cases__item.is-active .cases__name::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    background: var(--orange);
+  }
+
+  .cases__context {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .cases__summary {
+    width: 29.6rem;
+  }
+  .cases__photo {
+    width: 100%;
+    height: 36rem;
+    object-fit: cover;
+  }
+
+  /* ---------- main ---------- */
+  .cases__main {
+    display: flex;
+    flex-direction: column;
+    gap: 6rem;
+    min-width: 0;
+    padding-top: 8rem;
+  }
+  .cases__headline {
+    width: 92.7rem;
+    padding: 0 3.3rem;
+  }
+
+  .ccard {
+    display: flex;
+    min-height: 77.9rem;
+  }
+  .ccard__rail {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 3.3rem;
+    padding: 1.2rem 0.8rem;
+    background: var(--orange);
+  }
+  .ccard__rail-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+  }
+  .ccard__icon {
+    position: relative;
+    width: 17px;
+    height: 10px;
+  }
+  .ccard__icon i {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--cream);
+  }
+  .ccard__rail-label {
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
+  .ccard__body {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 6rem; /* 30 + hairline + 30 in Figma */
+    min-width: 0;
+    padding: 3rem;
+    border-top: 1px solid var(--cream-20);
+    border-bottom: 1px solid var(--cream-20);
+  }
+  .ccard__body > * + * {
+    position: relative;
+  }
+  /* hairlines between the three blocks */
+  .ccard__charts::before,
+  .ccard__charts::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--cream-a8);
+  }
+  .ccard__charts::before {
+    top: -3rem;
+  }
+  .ccard__charts::after {
+    bottom: -3rem;
+  }
+
+  /* KPIs */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3.9rem;
+    align-items: start;
+  }
+  .kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 3.2rem;
+  }
+  .kpi__label {
+    color: var(--cream-a60);
+  }
+  .kpi__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .kpi__text {
+    color: var(--cream-a80);
+  }
+
+  /* charts */
+  .ccard__charts {
+    display: grid;
+    /*
+      Left chart fills the card, the round chart keeps its 281px and sits at the right edge, the
+      divider takes no room (in Figma it is a zero-width line, 30px from both charts). At 1512
+      the left chart is 704 wide, as in Figma.
+    */
+    grid-template-columns: minmax(0, 1fr) 0 28.1rem;
+    gap: 3rem;
+    height: 33.8rem;
+  }
+  .ccard__vline {
+    width: 1px;
+    background: var(--cream-a8);
+  }
+  .chart {
+    display: flex;
+    flex-direction: column;
+    gap: 3.2rem;
+    min-width: 0;
+  }
+  /* questions table */
+  .qtable__row {
+    display: grid;
+    /* 380 | 190 | 230 | 120 | 125 design px; the columns share the card width in that ratio */
+    grid-template-columns: 380fr 190fr 230fr 120fr 125fr;
+    /* min-height: the text may be larger than its design size on a small screen */
+    min-height: 2.1rem;
+    padding-top: 0.4rem;
+    white-space: nowrap;
+  }
+  .qtable__row > span:last-child {
+    text-align: right;
+  }
+  /* the last row has no bottom space in Figma (17px), which keeps the card at 779px */
+  .qtable__row:last-child {
+    min-height: 1.7rem;
+  }
+  .qtable__row--head {
+    min-height: 2.4rem;
+    padding-top: 0;
+    color: var(--cream-a60);
+  }
+  .qtable__row .is-dim {
+    color: var(--cream-a60);
+  }
+  .qtable__row .is-hot {
+    color: var(--orange);
+  }
+</style>

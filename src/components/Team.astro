@@ -1,0 +1,128 @@
+---
+// "People" grid (Figma 530:81353, 1512x982). Nine people, three per row.
+// Portraits: /images/people/<slug>.png, 240x240 (shown at 120x120 for sharp screens).
+const people = [
+  ['Mara Lindqvist', 'Co-founder, CEO'],
+  ['Tomás Reyes', 'Co-founder, CTO'],
+  ['Priya Natarajan', 'Head of Product'],
+  ['Kenji Ota', 'Head of Aviation'],
+  ['Amara Okafor', 'Head of Data'],
+  ['Lukas Brandt', 'Head of Security'],
+  ['Sofia Marchetti', 'Design Lead'],
+  ['Daniel Asante', 'Field Engineer'],
+  ['Lena Varga', 'Account Lead'],
+];
+const slug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
+---
+
+<section class="team" id="team" aria-labelledby="team-headline">
+  <header class="team__header">
+    <div class="team__label mono-16"><i aria-hidden="true"></i><span>People</span></div>
+    <h2 class="team__headline display-80" id="team-headline">The team<br />behind strata</h2>
+  </header>
+
+  <div class="team__grid">
+    {rows.map((row) => (
+      <ul class="team__row">
+        {row.map(([name, role]) => (
+          <li class="person">
+            <img class="person__photo" src={`/images/people/${slug(name)}.png`} alt="" width="120" height="120" loading="lazy" />
+            <p class="person__text mono-14"><span class="person__name">{name}</span><span class="person__role">{role}</span></p>
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+</section>
+
+<style>
+  .team {
+    --focus: var(--cream);
+    padding-top: 12rem;
+    overflow-x: clip; /* the row hairlines run 1 design pixel past the frame, as in Figma */
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .team__header {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    /* column 4 start, minus the 5px Figma sets the header to the left of it (388 at 1512) */
+    padding-left: calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter) - 5px);
+    margin-bottom: 6rem;
+  }
+  .team__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .team__label i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--orange);
+  }
+
+  /*
+    12-column grid: the grid starts on column 4 with its 1px rule, the people start 20px after
+    it and the last column ends on column 12. Three equal people columns, 20px apart.
+  */
+  .team__grid {
+    --grid-left: calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter));
+    position: relative;
+    height: 62rem;
+    padding: 2rem var(--grid-margin) 0 calc(var(--grid-left) + 1px + var(--grid-gutter));
+  }
+  /* full-width hairline above the grid, and the 1px rule on the start of column 4 */
+  .team__grid::before,
+  .team__grid::after {
+    content: '';
+    position: absolute;
+    background: var(--cream-a20);
+  }
+  .team__grid::before {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+  .team__grid::after {
+    top: 0;
+    bottom: 0;
+    left: var(--grid-left);
+    width: 1px;
+  }
+
+  .team__row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--grid-gutter);
+  }
+  .team__row:not(:last-child) {
+    padding-bottom: 2rem;
+    margin-bottom: calc(2rem - 1px);
+    border-bottom: 1px solid var(--cream-a20);
+  }
+
+  .person {
+    display: flex;
+    gap: 1.2rem;
+    height: 12rem;
+  }
+  .person__photo {
+    flex: none;
+    width: 12rem;
+    height: 12rem;
+    object-fit: cover;
+  }
+  .person__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .person__role {
+    color: var(--cream-a40);
+  }
+</style>

@@ -1,0 +1,350 @@
+---
+// section-problem. Figma node 530:77533, 1512x2392.
+// Left column is sticky (problem-left), right column is the four spec cards.
+const times = [
+  ['Find the owner', '7 days'],
+  ['Wait for exports', '3 days'],
+  ['Merge versions', '2 days'],
+  ['With strata', '5 sec'],
+];
+
+// squares: [left, top] of the 3px squares in the 17x10 rail icon
+const cards = [
+  {
+    rail: 'P-01 / DEPLOYMENT',
+    doc: 'DOC. 001 / 004',
+    squares: [[7, 3]],
+    body: 'strata sits on top of the systems you already run. You move no data and rebuild nothing, and most teams see a first result within 30 days of kickoff.',
+    rows: [
+      ['Setup', 'On existing stack'],
+      ['Migration', 'None required'],
+      ['Governance', 'Built-in'],
+      ['Status', 'Active', 'status'],
+    ],
+    statLabel: 'From kickoff to first result',
+    statLabelWidth: 157,
+    stat: '30',
+    statUnit: ' days',
+    graphic: '/graphics/problem/card-p01-deployment.svg',
+  },
+  {
+    rail: 'P-02 / BUILD',
+    doc: 'DOC. 002 / 004',
+    squares: [[3, 0], [10, 7]],
+    body: 'A new data product used to take months of back and forth between teams. strata has already mapped your sources and owners, so your team starts from working data.',
+    rows: [
+      ['Data products', 'Ready-to-use'],
+      ['Reuse', 'Across teams'],
+      ['Ownership', 'Clear'],
+      ['Status', 'Active', 'status'],
+    ],
+    statLabel: 'Faster to build a new data product',
+    statLabelWidth: 163,
+    stat: '10x',
+    graphic: '/graphics/problem/card-p02-build.svg',
+  },
+  {
+    rail: 'P-03 / CONNECT',
+    doc: 'DOC. 003 / 004',
+    squares: [[3, 0], [3, 7], [10, 0]],
+    body: 'Your data lives in CRMs, warehouses, spreadsheets and internal tools. strata connects to each one where it sits, so you skip building a pipeline for every source.',
+    rows: [
+      ['CRM', 'Connected'],
+      ['Warehouse', 'Connected'],
+      ['Spreadsheets', 'Connected'],
+      ['Internal tools', 'Connected'],
+    ],
+    statLabel: 'Ready<br />made connectors included',
+    statLabelWidth: 237,
+    stat: '240+',
+    graphic: '/graphics/problem/card-p03-connect.svg',
+  },
+  {
+    rail: 'P-04 / TRUST',
+    doc: 'DOC. 004 / 004',
+    squares: [[3, 0], [3, 7], [10, 0], [10, 7]],
+    body: "Domain experts sign off every definition, and each answer follows the asker's access rules. People and AI agents read from the same verified source.",
+    rows: [
+      ['Verified by', 'Domain experts'],
+      ['Source of truth', '1'],
+      ['Access', 'People + agents'],
+      ['Security', 'From day one'],
+    ],
+    statLabel: 'Less time cleaning & preparing data',
+    statLabelWidth: 197,
+    stat: '70%',
+    graphic: '/graphics/problem/card-p04-trust.svg',
+  },
+];
+---
+
+<section class="problem" aria-labelledby="problem-headline">
+  <div class="problem__left">
+    <div class="problem__intro">
+      <div class="problem__copy">
+        <div class="section-label mono-14"><span class="section-label__text">What we do</span></div>
+        <p class="problem__body body-32">
+          strata turns the systems your teams already run into one layer that people and AI can ask. A question that waited twelve days for an export now gets a current answer in seconds.
+        </p>
+      </div>
+
+      <ul class="problem__times corners">
+        {times.map(([label, value], i) => (
+          <li class:list={['problem__time', 'mono-14', { 'is-strata': i === times.length - 1 }]}>
+            <span>{label}</span>
+            <span class="spec-row__leader" aria-hidden="true"></span>
+            <span>{value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <h2 class="problem__headline display-90" id="problem-headline">
+      <span>Your data exists. </span><span class="is-strong">Now it answers.</span>
+    </h2>
+  </div>
+
+  <ol class="problem__cards">
+    {cards.map((c, i) => (
+      <>
+        {i > 0 && <li class="problem__divider" aria-hidden="true"></li>}
+        <li class="card corners">
+          <div class="card__rail">
+            <div class="card__rail-labels">
+              <div class="card__rail-top">
+                <span class="card__icon" aria-hidden="true">
+                  {c.squares.map(([l, t]) => (
+                    <i style={`left:${l}px;top:${t}px`}></i>
+                  ))}
+                </span>
+                <span class="card__rail-label mono-14">{c.rail}</span>
+              </div>
+              <span class="card__rail-label mono-14">{c.doc}</span>
+            </div>
+            <span class="card__rail-divider" aria-hidden="true"></span>
+          </div>
+
+          <div class="card__body">
+            <div class="card__top">
+              <div class="card__info">
+                <p class="card__text body-16-medium">{c.body}</p>
+                <ul class="card__specs">
+                  {c.rows.map(([label, value, kind]) => (
+                    <li class="spec-row mono-14">
+                      <span class="card__label">{label}</span>
+                      <span class="spec-row__leader" aria-hidden="true"></span>
+                      <span class:list={['card__value', { 'is-status': kind === 'status' }]}>
+                        {kind === 'status' && <i aria-hidden="true"></i>}{value}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <img class="card__graphic" src={c.graphic} alt="" width="244" height="244" />
+            </div>
+
+            <div class="card__stat">
+              <p class="card__stat-label display-30" style={`width: ${c.statLabelWidth / 10}rem`} set:html={c.statLabel} />
+              <p class="card__stat-value display-140">{c.stat}{c.statUnit && <span class="display-48">{c.statUnit}</span>}</p>
+            </div>
+          </div>
+        </li>
+      </>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .problem {
+    /* 12-column grid: the sticky panel starts on column 1, the cards fill columns 7 to 12 */
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--grid-gutter);
+    padding: 0 var(--grid-margin) 7.6rem;
+    background: var(--cream);
+    color: var(--ink);
+
+    --leader-color: var(--ink-a60);
+  }
+
+  /* ---------- left, sticky ---------- */
+  /*
+    The left panel is exactly one screen tall and pinned to the top while the cards slide past
+    on the right. Copy and table stay at the top, the headline at the bottom. The page scale is
+    capped by the screen height (tokens.css), so the content always fits.
+  */
+  .problem__left {
+    grid-column: 1 / span 6;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4rem;
+    height: 100vh;
+    height: 100svh;
+    padding: 2rem 0;
+  }
+
+  .problem__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 6rem;
+  }
+  .problem__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+  .problem__times {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    width: 42rem;
+    padding: 1.6rem;
+    border: 1px solid var(--ink-20);
+    --corner-color: var(--orange);
+  }
+  .problem__time {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    white-space: nowrap;
+    color: var(--ink-a60);
+  }
+  .problem__time.is-strata {
+    --leader-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .problem__headline {
+    width: 44.4rem;
+    color: var(--ink-40);
+  }
+  .problem__headline .is-strong {
+    color: var(--ink);
+  }
+
+  /* ---------- right, cards ---------- */
+  .problem__cards {
+    grid-column: 7 / span 6;
+    padding-top: 3.6rem;
+  }
+  .problem__divider {
+    height: 1px;
+    margin: 6rem 0 5.9rem;
+    background: var(--ink-20);
+  }
+
+  .card {
+    display: flex;
+    gap: 4rem;
+    height: 48rem;
+    padding: 2rem 2rem 2rem 1.6rem;
+    border: 1px solid var(--ink-20);
+  }
+
+  .card__rail {
+    display: flex;
+    flex: none;
+    gap: 1rem;
+  }
+  .card__rail-labels {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 17px;
+  }
+  .card__rail-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+  }
+  .card__icon {
+    position: relative;
+    width: 17px;
+    height: 10px;
+  }
+  .card__icon i {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--ink);
+  }
+  .card__rail-label {
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+  .card__rail-divider {
+    width: 1px;
+    margin-right: -1px;
+    background: var(--ink);
+  }
+
+  .card__body {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .card__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .card__info {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 30rem;
+    height: 24.4rem;
+  }
+  .card__specs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .card__label,
+  .card__value {
+    white-space: nowrap;
+  }
+  .card__label {
+    color: var(--ink-a60);
+  }
+  .card__value {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-align: right;
+  }
+  .card__value.is-status {
+    min-height: 1.7rem; /* the status row is 17px high in Figma */
+    color: var(--green);
+  }
+  .card__value.is-status i {
+    width: 4px;
+    height: 4px;
+    background: var(--green);
+  }
+
+  .card__graphic {
+    flex: none;
+    width: 24.4rem;
+    height: 24.4rem;
+  }
+
+  .card__stat {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .card__stat-value {
+    white-space: nowrap;
+  }
+</style>

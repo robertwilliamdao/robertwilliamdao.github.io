@@ -1,0 +1,99 @@
+---
+// section-airport. Figma node 530:77500, 1512x1045.
+// Photo: /images/airport.png (the dot pattern on the aircraft is part of the image).
+// The dot overlay on the aircraft is a graphic and is left out on purpose.
+const rows = [
+  ['Station', 'Gate B'],
+  ['Flights today', '412'],
+  ['Sources live', '18'],
+  ['Questions / hr', '96'],
+  ['Median answer', '6 sec'],
+  ['Access checks', '100%'],
+];
+---
+
+<section class="airport" aria-label="Airport 2103 live view">
+  <img class="airport__image" src="/images/airport.png" alt="" width="1512" height="1045" />
+
+  <div class="airport__box">
+    <div class="airport__tag mono-14">
+      <span>Airport 2103</span>
+      <span>Live</span>
+    </div>
+    <div class="airport__frame"></div>
+  </div>
+
+  <ul class="airport__specs">
+    {rows.map(([label, value]) => (
+      <li class="spec-row mono-16">
+        <span class="airport__label">{label}</span>
+        <span class="spec-row__leader" aria-hidden="true"></span>
+        <span class="airport__value">{value}</span>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .airport {
+    position: relative;
+    height: 104.5rem;
+    overflow: hidden;
+    background: var(--ink);
+    color: var(--cream);
+
+    --leader-color: var(--cream);
+  }
+
+  .airport__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .airport__box {
+    position: absolute;
+    top: 14.3rem;
+    left: 27.7rem;
+    width: 73.9rem;
+  }
+
+  .airport__tag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 23.4rem;
+    height: 2.4rem;
+    padding: 0 1.2rem;
+    background: var(--orange);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .airport__frame {
+    height: 73.9rem;
+    border: 1px solid var(--orange);
+  }
+
+  .airport__specs {
+    position: absolute;
+    top: 80rem;
+    left: 104.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 30rem;
+  }
+  .airport__label,
+  .airport__value {
+    white-space: nowrap;
+  }
+  .airport__label {
+    opacity: 0.8;
+  }
+  .airport__value {
+    text-align: right;
+  }
+</style>

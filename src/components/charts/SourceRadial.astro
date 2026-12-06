@@ -1,0 +1,110 @@
+---
+// "Sources by domain": every source is a node around the strata hub, placed by how long its
+// answers take (rings at 5s / 10s / 15s). A restricted source is drawn in orange.
+// Figma node 530:80174 (281 x 338). Data from src/data/case-charts.ts.
+//
+// The SVG is drawn in design pixels and scaled with the page. Its text is HTML (the chart/10
+// style), so it follows the same scale as every other text on the page.
+import type { RadialChart } from '../../data/case-charts';
+
+interface Props {
+  chart: RadialChart;
+  label?: string;
+}
+const { chart, label = 'Sources by domain' } = Astro.props;
+
+const [bx, by, bw, bh] = chart.box;
+const [hx, hy] = chart.hub;
+const f = (n: number) => +n.toFixed(2);
+
+// ring labels sit just above each ring, 4.33 right of the hub
+const ringLabels = chart.rings.map(([r, text]) => ({ text, x: hx + 4.33, y: hy - r - 15.17 }));
+---
+
+<div class="radial" role="img" aria-label={label} style={`width: ${bw / 10}rem; height: ${bh / 10}rem`}>
+  <svg class="radial__svg" viewBox={chart.box.join(' ')} preserveAspectRatio="none" aria-hidden="true">
+    <g class="radial__rings">
+      {chart.rings.map(([r]) => <circle cx={hx} cy={hy} r={r} />)}
+    </g>
+
+    <g class="radial__links">
+      {chart.nodes.map((n) => <line class:list={{ 'is-hot': n.hot }} x1={hx} y1={hy} x2={n.cx} y2={n.cy} />)}
+    </g>
+    <g class="radial__leaders">
+      {chart.nodes.map((n) => <line class:list={{ 'is-hot': n.hot }} x1={n.x1} y1={n.cy} x2={n.x2} y2={n.cy} />)}
+    </g>
+    <g class="radial__nodes">
+      {chart.nodes.map((n) => <circle class:list={{ 'is-hot': n.hot }} cx={n.cx} cy={n.cy} r={n.r} />)}
+    </g>
+    <circle class="radial__hub" cx={hx} cy={hy} r={chart.hubR} />
+  </svg>
+
+  {ringLabels.map((l) => (
+    <span class="radial__label radial__label--ring chart-10" style={`left: ${f(l.x / 10)}rem; top: ${f((l.y - by) / 10)}rem`}>{l.text}</span>
+  ))}
+  {chart.nodes.map((n) => (
+    <span class:list={['radial__label', 'chart-10', { 'is-hot': n.hot }]} style={`left: ${f(n.lx / 10)}rem; top: ${f((n.ly - by) / 10)}rem`}>{n.label}</span>
+  ))}
+</div>
+
+<style>
+  .radial {
+    position: relative;
+    flex: none;
+  }
+  .radial__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* strokes stay 1px at any page scale */
+  .radial__svg :is(circle, line) {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 1px;
+  }
+
+  /* graphic colours, as in Figma */
+  .radial__rings circle {
+    fill: none;
+    stroke: rgba(232, 230, 224, 0.15);
+    stroke-dasharray: 2 3;
+  }
+  .radial__links line {
+    stroke: rgba(232, 230, 224, 0.2);
+  }
+  .radial__links line.is-hot {
+    stroke: #e2572b;
+    stroke-dasharray: 2 3;
+  }
+  .radial__leaders line {
+    stroke: rgba(232, 230, 224, 0.3);
+  }
+  .radial__leaders line.is-hot {
+    stroke: #e2572b;
+  }
+  .radial__nodes circle {
+    fill: #141413;
+    stroke: rgba(232, 230, 224, 0.6);
+  }
+  .radial__nodes circle.is-hot {
+    stroke: #e2572b;
+  }
+  .radial__hub {
+    fill: #e2572b;
+    stroke: #e2572b;
+  }
+
+  .radial__label {
+    position: absolute;
+    color: rgba(232, 230, 224, 0.6);
+    white-space: nowrap;
+  }
+  .radial__label--ring {
+    color: rgba(232, 230, 224, 0.5);
+  }
+  .radial__label.is-hot {
+    color: var(--orange);
+  }
+</style>

@@ -1,0 +1,129 @@
+/*
+  Text styles. One class per Figma text style, same name with "/" written as "-":
+  display/80 -> .display-80, body/18-medium -> .body-18-medium, mono/14 -> .mono-14.
+  Never set font family, size, weight, line height, letter spacing or case by hand in a
+  component. Put the class on the element (or on a parent when all children share it).
+  Text colour is not part of a style; it comes from the colour tokens.
+
+  Sizes are Figma pixels scaled to the page: calc(N * var(--ts, .1rem)), which is N / 10 rem.
+  Every section uses this one scale (see the root size in tokens.css), so two styles that share
+  a size in Figma share it on the page. Do not give a section its own scale or its own floor for
+  small text. The one deliberate exception is documented where it is used (hero spec table).
+*/
+
+/* ---------- display: Monark, LH 90%, LS -2%, uppercase ---------- */
+.display-140,
+.display-100,
+.display-90,
+.display-80,
+.display-64,
+.display-56,
+.display-48,
+.display-36,
+.display-30 {
+  font-family: var(--font-display);
+  line-height: 90%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.display-140 { font-size: calc(140 * var(--ts, .1rem)); }
+.display-100 { font-size: calc(100 * var(--ts, .1rem)); }
+.display-90 { font-size: calc(90 * var(--ts, .1rem)); }
+.display-80 { font-size: calc(80 * var(--ts, .1rem)); }
+.display-64 { font-size: calc(64 * var(--ts, .1rem)); }
+.display-56 { font-size: calc(56 * var(--ts, .1rem)); }
+.display-48 { font-size: calc(48 * var(--ts, .1rem)); }
+.display-36 { font-size: calc(36 * var(--ts, .1rem)); }
+.display-30 { font-size: calc(30 * var(--ts, .1rem)); }
+
+/* ---------- button: Monark, LS -2%, uppercase. 28 = LH 90%, 16 / 14 = LH 100% ---------- */
+.button-28,
+.button-16,
+.button-14 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.button-28 {
+  font-size: calc(28 * var(--ts, .1rem));
+  line-height: 90%;
+}
+.button-16,
+.button-14 {
+  line-height: 100%;
+}
+.button-16 { font-size: calc(16 * var(--ts, .1rem)); }
+.button-14 { font-size: calc(14 * var(--ts, .1rem)); }
+
+/* ---------- mono: Monark, LH 100%, LS 2%, uppercase (taglines, labels, tables, nav) ---------- */
+.mono-16,
+.mono-14,
+.mono-12 {
+  font-family: var(--font-display);
+  line-height: 100%;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.mono-16 { font-size: calc(16 * var(--ts, .1rem)); }
+.mono-14 { font-size: calc(14 * var(--ts, .1rem)); }
+.mono-12 { font-size: calc(12 * var(--ts, .1rem)); }
+
+/* ---------- chart: Monark, LH 100%, LS 0. 12 = lowercase, 10 = uppercase ---------- */
+.chart-12,
+.chart-10 {
+  font-family: var(--font-display);
+  line-height: 100%;
+  letter-spacing: 0;
+}
+.chart-12 {
+  font-size: calc(12 * var(--ts, .1rem));
+  text-transform: lowercase;
+}
+.chart-10 {
+  font-size: calc(10 * var(--ts, .1rem));
+  text-transform: uppercase;
+}
+
+/* ---------- body: 42dot Sans, LS -5% ---------- */
+.body-32,
+.body-28,
+.body-24,
+.body-20,
+.body-18,
+.body-18-medium,
+.body-16,
+.body-16-medium {
+  font-family: var(--font-body);
+  letter-spacing: -0.05em;
+}
+/* Medium, LH 110% */
+.body-32,
+.body-28,
+.body-24 {
+  font-weight: 500;
+  line-height: 110%;
+}
+/* Medium, LH 116% */
+.body-20,
+.body-18-medium,
+.body-16-medium {
+  font-weight: 500;
+  line-height: 116%;
+}
+/* Regular */
+.body-18 {
+  font-weight: 400;
+  line-height: 116%;
+}
+.body-16 {
+  font-weight: 400;
+  line-height: 110%;
+}
+.body-32 { font-size: calc(32 * var(--ts, .1rem)); }
+.body-28 { font-size: calc(28 * var(--ts, .1rem)); }
+.body-24 { font-size: calc(24 * var(--ts, .1rem)); }
+.body-20 { font-size: calc(20 * var(--ts, .1rem)); }
+.body-18,
+.body-18-medium { font-size: calc(18 * var(--ts, .1rem)); }
+.body-16,
+.body-16-medium { font-size: calc(16 * var(--ts, .1rem)); }

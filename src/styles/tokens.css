@@ -1,0 +1,74 @@
+/*
+  Color tokens: Figma variable collection "meshX / color"
+  (file bGMjOug1bNT9MqdGCYwUnM). UI only: text, backgrounds, lines.
+  Graphics are SVG assets with their own colors.
+*/
+:root {
+  /* ink */
+  --ink: #1e1e1e;
+  --ink-a92: #1e1e1eeb;
+  --ink-a60: #1e1e1e99;
+  --ink-40: #979692;
+  --ink-20: #c0beb9;
+
+  /* cream (page background) */
+  --cream: #e8e6e0;
+  --cream-a80: #e8e6e0cc;
+  --cream-a60: #e8e6e099;
+  --cream-a40: #e8e6e066;
+  --cream-a20: #e8e6e033;
+  --cream-a15: #e8e6e026;
+  --cream-a8: #e8e6e014;
+  --cream-20: #464645;
+
+  /* accents */
+  --orange: #e2572b;
+  --kraft: #c7ae90;
+  --kraft-a70: #c7ae90b2;
+  --sage: #9c9f86;
+  --steel: #a9b0b4;
+  --green: #3e8960;
+
+  /*
+    layout: the 12-column grid of the Figma frame. Margin and gutter stay 20px at every width,
+    the 12 columns stretch. At 1512 a column is 104.33px (see the grid rule in CLAUDE.md).
+    --grid-col is one column, measured against the width of the box it is used in, so use it
+    in a track list or a width of a full-width box: the 5th column line is
+    calc(var(--grid-margin) + 5 * var(--grid-col) + 4 * var(--grid-gutter)).
+  */
+  --grid-margin: 20px;
+  --grid-gutter: 20px;
+  --grid-col: calc((100% - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  --page-pad: var(--grid-margin);
+
+  /* type (the text styles themselves are in typography.css) */
+  --font-display: 'Monark', 'Arial Narrow', sans-serif;
+  --font-body: '42dot Sans', system-ui, sans-serif;
+}
+
+/*
+  Scale. The page is built on a 1512px Figma frame, and 1rem is 10 Figma pixels at that width:
+  a 80px headline is 8rem, a 374px column is 37.4rem. Every size that scales with the page is
+  written in rem. The root font-size follows the page width, so the whole layout scales as one.
+
+  --vw (set by the inline script in Base.astro) is 1% of the usable width, so a scrollbar does
+  not push the page 1% wider than the screen. 1vw is the fallback before the script runs.
+
+  Fixed sizes stay in px: 1px lines, 2px corner brackets, the 20px page padding.
+  Tablet and mobile: re-base the root size at the breakpoint, e.g. 100 / 991 * 10 for a 991 frame.
+
+  ONE scale for the whole page. Two text styles that share a size in Figma share it on the live
+  page too, in every section and at every screen size. That is why the hero and how it works use
+  rem like everything else and have no scale of their own.
+
+  The scale follows the width, with one cap: the hero, how it works, the sticky "what we do"
+  panel and the stacked industry cards are all about one screen tall, so on a wide, short window
+  the scale also follows the height. The cap is 920 Figma pixels: the root size never exceeds
+  100svh / 92, which is 10 * (screen height / 920). That is enough for the last industry card
+  (910 tall with its stack offset) to be fully visible, and it leaves the hero and the "what we
+  do" panel about 15% of free height, close to the airy Figma frame (a lower number means more
+  air and smaller text on wide, short windows).
+*/
+html {
+  font-size: min(calc(var(--vw, 1vw) * 100 / 151.2), calc(100svh / 92));
+}

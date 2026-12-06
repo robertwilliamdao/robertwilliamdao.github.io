@@ -1,0 +1,121 @@
+---
+// section-faq. Figma node 530:81409 (closed state, 1512x880) and state frame 551:120352 (item 01 open).
+// The answers are not written yet, and the open-state frame carries text copied from another section,
+// so every item renders closed and is not interactive. Add `answer` to an item to switch it on
+// (wire the toggle in the interaction phase).
+const faqs = [
+  { q: 'What does strata do?' },
+  { q: 'Which industries do you work with?' },
+  { q: 'Do we have to move our data?' },
+  { q: 'Which systems can strata connect to?' },
+  { q: 'How do you control who sees what?' },
+  { q: 'How long does setup take?' },
+  { q: 'Can our AI agents use strata?' },
+  { q: 'What does strata cost?' },
+];
+---
+
+<section class="faq" id="faq" aria-labelledby="faq-headline">
+  <div class="faq__intro">
+    <header class="faq__header">
+      <div class="faq__label mono-16"><i aria-hidden="true"></i><span>FAQ</span></div>
+      <h2 class="faq__headline display-80" id="faq-headline">Questions we hear</h2>
+    </header>
+    <p class="faq__note body-18-medium">Can't find your question here? Write to us at <a href="mailto:support@strata.example">support@strata.example</a>.</p>
+  </div>
+
+  <ol class="faq__list">
+    {faqs.map((f, i) => (
+      <li class="faq__item">
+        <div class="faq__row">
+          <span class="faq__index mono-14">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="faq__question body-24">{f.q}</h3>
+          <i class="faq__icon" aria-hidden="true"></i>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .faq {
+    /* 12-column grid: the intro fills columns 1 to 6, the list columns 7 to 12 */
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--grid-gutter);
+    padding: 12rem var(--grid-margin);
+    background: var(--cream);
+    color: var(--ink);
+  }
+
+  .faq__intro {
+    grid-column: 1 / span 6;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 64rem;
+  }
+  .faq__header {
+    display: flex;
+    flex-direction: column;
+    gap: 2.7rem;
+    width: 56.4rem;
+  }
+  .faq__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .faq__label i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--orange);
+  }
+  .faq__headline {
+    width: 48.2rem;
+  }
+  .faq__note {
+    width: 35.3rem;
+  }
+
+  .faq__list {
+    grid-column: 7 / span 6;
+    display: flex;
+    flex-direction: column;
+    padding-top: 4rem;
+  }
+  .faq__item {
+    padding: 2.8rem 0;
+  }
+  .faq__item:first-child {
+    padding-top: 0;
+  }
+  .faq__item:last-child {
+    padding-bottom: 0;
+  }
+  /* the divider sits inside the 28px gap, so one item is 82px (28 + 26 + 28) */
+  .faq__item:not(:last-child) {
+    padding-bottom: calc(2.8rem - 1px);
+    border-bottom: 1px solid var(--ink-20);
+  }
+  .faq__row {
+    display: flex;
+    align-items: center;
+    gap: 4rem;
+    height: 2.6rem;
+  }
+  .faq__index {
+    width: 2rem;
+    color: var(--ink-a60);
+  }
+  .faq__question {
+    flex: 1 1 0;
+  }
+  .faq__icon {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    background: var(--ink);
+  }
+</style>

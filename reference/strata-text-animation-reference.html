@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>strata · text animation reference (headline: data-dot reveal, body: pixel cursor A)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<style>
+  :root{--ink:#1E1E1E;--cream:#E8E6E0;--orange:#E2572B}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--cream);color:var(--ink);font-family:'Inter Tight',sans-serif;padding:20px}
+  .panel{border-top:1px solid var(--ink);padding:28px 0 64px}
+  .meta{display:flex;justify-content:space-between;gap:20px;font:12px/100% 'JetBrains Mono',monospace;letter-spacing:.02em;text-transform:uppercase;margin-bottom:40px}
+  .meta button{all:unset;cursor:pointer;border:1px solid var(--ink);padding:8px 12px;flex:none}
+  .meta button:hover{background:var(--ink);color:var(--cream)}
+  .head{font-weight:600;font-size:clamp(44px,7.4vw,100px);line-height:.9;letter-spacing:-.02em;text-transform:uppercase}
+  .line{position:relative;display:block;width:max-content;max-width:100%}
+  .line .txt{display:block;clip-path:inset(0 100% 0 0)}
+  .line canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .controls{display:flex;gap:8px}
+  .body{font-weight:400;font-size:20px;line-height:1.16;letter-spacing:-.05em;max-width:520px;margin-top:40px}
+  .body .bl{display:block;position:relative;width:max-content;max-width:100%}
+  .body .bl .t{display:block;clip-path:inset(0 100% 0 0)}
+  .body .bl .cur{position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;background:var(--orange);left:0;opacity:0}
+  .body.rise .bl{overflow:hidden}
+  .body.rise .bl .t{clip-path:none;transform:translateY(105%)}
+</style>
+</head>
+<body>
+
+<section class="panel" id="p1">
+  <div class="meta"><span>Data-dot reveal · 2 rows of square dots sweep in, then clear left to right and the text appears where they leave</span>
+    <span class="controls"><button data-play>Replay</button></span></div>
+  <div class="head" id="wrap">
+    <span class="line"><span class="txt">Your data</span><canvas></canvas></span>
+    <span class="line"><span class="txt">exists. Now</span><canvas></canvas></span>
+    <span class="line"><span class="txt">it answers.</span><canvas></canvas></span>
+  </div>
+  <p class="body cursor"><span class="bl"><span class="t">strata turns the systems your teams already</span><span class="cur"></span></span><span class="bl"><span class="t">run into one layer that people and AI can ask.</span><span class="cur"></span></span><span class="bl"><span class="t">A question that waited twelve days for an export</span><span class="cur"></span></span><span class="bl"><span class="t">now gets a current answer in seconds.</span><span class="cur"></span></span></p>
+  <p class="meta" style="margin:16px 0 0">Body A · a 3-square pixel cursor steps along each line, then switches off square by square</p>
+  <p class="body rise"><span class="bl"><span class="t">strata turns the systems your teams already</span><span class="cur"></span></span><span class="bl"><span class="t">run into one layer that people and AI can ask.</span><span class="cur"></span></span><span class="bl"><span class="t">A question that waited twelve days for an export</span><span class="cur"></span></span><span class="bl"><span class="t">now gets a current answer in seconds.</span><span class="cur"></span></span></p>
+  <p class="meta" style="margin:16px 0 0">Body B · each line rises out of its own mask</p>
+</section>
+
+<section class="panel" id="p2">
+  <div class="meta"><span>Same, on a smaller headline</span><span class="controls"><button data-play>Replay</button></span></div>
+  <div class="head" style="font-size:clamp(32px,4.4vw,64px)">
+    <span class="line"><span class="txt">Airports &amp; aviation</span><canvas></canvas></span>
+  </div>
+</section>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ORANGE = '#E2572B', CREAM = '#E8E6E0';
+const ease = t => 1 - Math.pow(1 - t, 3);
+
+function runLine(line, delay) {
+  const txt = line.querySelector('.txt'), cv = line.querySelector('canvas');
+  const r = line.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  const W = Math.round(r.width), H = Math.round(r.height);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  txt.style.clipPath = 'inset(0 100% 0 0)';
+  if (reduce) { txt.style.clipPath = 'none'; ctx.clearRect(0, 0, W, H); return; }
+
+  // dot grid scaled to the type size: 3 rows across the cap height
+  const GAP = 2;                                   // tiny gap between dots
+  const ROWS = 2;
+  const S = Math.max(4, Math.floor((H * .86 - (ROWS - 1) * GAP) / ROWS));   // rows nearly fill the line
+  const STEP = S + GAP;                            // column pitch
+  const top = Math.round((H - (ROWS * S + (ROWS - 1) * GAP)) / 2);
+  const rows = [...Array(ROWS).keys()].map(i => top + i * STEP);
+  const cols = Math.floor(W / STEP);
+  const dots = [];
+  for (let c = 0; c <= cols; c++) for (const y of rows) {
+    if (Math.random() < .05) continue;             // a few gaps so it reads as data
+    dots.push({ x: c * STEP, y, a: c / cols * .82 + Math.random() * .18, b: c / cols * .6 + Math.random() * .4 });   // in: ragged front. out: looser, more scattered
+  }
+  const IN = 520, HOLD = 60, OUT = 560;           // same rhythm as the original bar
+  const t0 = performance.now() + delay;
+  const frame = now => {
+    const e = now - t0;
+    if (e < 0) return requestAnimationFrame(frame);
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = ORANGE;
+    const pin = ease(Math.min(1, e / IN));                         // sweep in
+    const pout = e > IN + HOLD ? ease(Math.min(1, (e - IN - HOLD) / OUT)) : 0;   // clear out
+    txt.style.clipPath = e > IN ? "none" : "inset(0 100% 0 0)";   // text sits under the dots and shows through as they clear
+    for (const d of dots) if (pin >= d.a && pout < d.b) {
+      ctx.fillStyle = CREAM; ctx.fillRect(d.x, d.y - (d.y === top ? top : 0), STEP, STEP + (d.y === top ? top : 0) + (d.y === rows[ROWS - 1] ? top : 0));   // mask the gap so no text peeks through
+      ctx.fillStyle = ORANGE; ctx.fillRect(d.x, d.y, S, S);
+    }
+    if (e < IN + HOLD + OUT + 200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+  };
+  requestAnimationFrame(frame);
+}
+
+
+const TRAIL = ['none', '-7px 0 0 0 #E2572B', '-7px 0 0 0 #E2572B', '-7px 0 0 0 #E2572B, -14px 0 0 0 #E2572B'];
+TRAIL[2] = '-7px 0 0 0 #E2572B'; TRAIL[1] = 'none';
+function playBody(panel, startDelay) {
+  panel.querySelectorAll('.body.cursor .bl').forEach((bl, i) => {
+    const t = bl.querySelector('.t'), c = bl.querySelector('.cur');
+    t.style.clipPath = 'inset(0 100% 0 0)'; c.style.opacity = 0;
+    if (reduce) { t.style.clipPath = 'none'; return; }
+    const t0 = performance.now() + startDelay + i * 80, D = 480;
+    const f = now => { const e = (now - t0) / D; if (e < 0) return requestAnimationFrame(f);
+      const x = Math.min(1, e), p = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;   // ease in-out so the dot is seen travelling
+      // pixel cursor: 3 squares that move in 7px steps, like the headline grid
+      const PITCH = 7, Wl = bl.offsetWidth, xq = Math.round(p * Wl / PITCH) * PITCH;
+      t.style.clipPath = e >= 1 ? 'none' : `inset(0 ${Math.max(0, Wl - xq)}px 0 0)`;
+      if (e <= 1) { c.style.left = (xq + 4) + 'px'; c.style.opacity = 1; c.style.boxShadow = TRAIL[3]; }
+      else {   // at the line end the squares switch off one at a time, no fade
+        const k = (e - 1) * D;
+        c.style.boxShadow = TRAIL[k < 60 ? 2 : k < 120 ? 1 : 0]; c.style.opacity = k < 180 ? 1 : 0;
+      }
+      if (e < 1 + 200 / D) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+  panel.querySelectorAll('.body.rise .bl .t').forEach((t, i) => {
+    t.style.transform = 'translateY(105%)';
+    if (reduce) { t.style.transform = 'none'; return; }
+    const t0 = performance.now() + startDelay + i * 70, D = 700;
+    const f = now => { const e = (now - t0) / D; if (e < 0) return requestAnimationFrame(f);
+      t.style.transform = `translateY(${105 * (1 - ease(Math.min(1, e)))}%)`; if (e < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+}
+function play(panel) { panel.querySelectorAll('.line').forEach((l, i) => runLine(l, i * 140)); playBody(panel, 700); }
+document.querySelectorAll('.panel').forEach(p => p.querySelector('[data-play]').onclick = () => play(p));
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { play(e.target); io.unobserve(e.target); } }), { threshold: .4 });
+document.fonts.ready.then(() => document.querySelectorAll('.panel').forEach(p => io.observe(p)));
+</script>
+</body>
+</html>

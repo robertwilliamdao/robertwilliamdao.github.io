@@ -1,0 +1,36 @@
+---
+// section-products-industries. Figma node 530:79287, 1512x4702.
+// Products header + accordion, then the industries intro and four sticky industry cards.
+// The two vertical hairlines at the page padding run from the accordion to the last card.
+import Products from './Products.astro';
+import Industries from './Industries.astro';
+---
+
+<section class="pi" aria-label="Products and industries">
+  <Products />
+  <Industries />
+  <span class="pi__edge pi__edge--left" aria-hidden="true"></span>
+  <span class="pi__edge pi__edge--right" aria-hidden="true"></span>
+</section>
+
+<style>
+  .pi {
+    position: relative;
+    background: var(--cream);
+  }
+  .pi__edge {
+    position: absolute;
+    top: 42.4rem;
+    bottom: 0;
+    z-index: 10;
+    width: 1px;
+    background: var(--ink-20);
+    pointer-events: none;
+  }
+  .pi__edge--left {
+    left: var(--page-pad);
+  }
+  .pi__edge--right {
+    right: var(--page-pad);
+  }
+</style>

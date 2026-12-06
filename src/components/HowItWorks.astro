@@ -1,0 +1,351 @@
+---
+// section-how-it-works. Figma node 530:79065 (step 01) plus state frames 378:85854, 378:91807,
+// 378:133026, 378:141057 (steps 02-05). Each frame is 1512x982.
+// The section is a tall track with one sticky 100svh stage. Scroll position drives the canvas
+// scene (src/scripts/how-it-works.ts) and swaps the text of the active step.
+// The stage uses the page scale like every other section (1 Figma pixel = .1rem): the sidebar
+// keeps its Figma sizes and the scene canvas fills the remaining space edge to edge. The scene is
+// drawn in design pixels at the page scale, so a wider or taller box shows more of the lattice.
+//
+// Copy note: Figma names step 01 "Map context" in its own frame and "Read sources" in the other
+// four frames. This page uses "Map context" everywhere.
+const names = ['Map context', 'Set the rules', 'Build one layer', 'Ask anything', 'Learn from use'];
+
+const steps = [
+  {
+    intro:
+      'strata reads across your systems and learns how your business fits together: which customer sits behind which contract, who owns each number and what “active account” means to you.',
+    readouts: [['Sources mapped', '214'], ['Entities', '38,902'], ['Relations', '1.2M'], ['Terms defined', '1,204']],
+    hud: ['Entities mapped, live', 'Start', 'Now'],
+    status: ['Reading…', 'Access  Read-only', 'Confidence  96%'],
+    title: 'Map context',
+  },
+  {
+    intro:
+      'Your team decides who can see what, once. strata applies those rules to every source, so finance numbers stay with finance and payroll stays with HR, whoever asks.',
+    readouts: [['Policies set', '46'], ['Teams', '12+'], ['Restricted fields', '318'], ['Sources covered', '214']],
+    hud: ['Access by team', 'Teams', 'Sources'],
+    status: ['Applying rules...', 'Control  Per field', 'Coverage  100%'],
+    title: 'Set the rules',
+  },
+  {
+    intro:
+      'strata joins your sources into one layer with shared definitions. A gate delay in the ops system and a cost line in SAP now point to the same flight.',
+    readouts: [['Sources linked', '214'], ['Records joined', '4.2M'], ['Data products', '36'], ['Definitions', '1,204']],
+    hud: ['Sources joining the layer', '214 sources', 'One layer'],
+    status: ['Linking...', 'Matching  Entity', 'Records joined  4.2M'],
+    title: 'Build one layer',
+  },
+  {
+    intro:
+      "Anyone can ask in plain words, and so can your AI agents. strata answers from the current layer and checks the asker's access before it replies.",
+    readouts: [['Questions today', '8,640'], ['Median answer', '6 sec'], ['People asking', '1,200+'], ['Answers with sources', '100%']],
+    hud: ['Answer time, today', '0s', '30s'],
+    status: ['Answering...', 'Answers  Cited', 'Median answer  6 sec'],
+    title: 'Ask anything',
+  },
+  {
+    intro:
+      'strata learns from every question your teams ask: which sources matter most, which definitions people dispute and where data goes stale. Answers get sharper each week.',
+    readouts: [['Questions this month', '182,400'], ['Definitions updated', '96'], ['Stale sources', '7'], ['Definitions in review', '12']],
+    hud: ['Layers learned', 'Week 1', 'Now'],
+    status: ['Learning...', 'Data copied  None', 'In review  12'],
+    title: 'Learn from use',
+  },
+];
+
+const first = steps[0];
+---
+
+<section class="how" id="how-it-works" aria-label="How it works" data-how-it-works data-step="1" data-steps={JSON.stringify(steps)}>
+  <div class="how__sticky">
+    <div class="how__frame">
+      <aside class="how__sidebar">
+        <div class="how__sidebar-content">
+          <div class="how__intro">
+            <div class="section-label mono-14"><span class="section-label__text">the solution</span></div>
+            <p class="how__intro-text body-20" data-bind="intro">{first.intro}</p>
+          </div>
+
+          <hr class="how__divider" />
+
+          <dl class="how__readouts">
+            {first.readouts.map(([label, value]) => (
+              <div class="how__readout" data-readout>
+                <dt class="mono-12" data-bind="label">{label}</dt>
+                <dd class="display-36" data-bind="value">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <hr class="how__divider" />
+
+          <ol class="how__list">
+            {names.map((name, i) => (
+              <li class="how__row spec-row mono-14" data-step-row data-state={i === 0 ? 'active' : 'queued'}>
+                <span class="how__num">{String(i + 1).padStart(2, '0')}</span>
+                <span class="how__name">{name}</span>
+                <span class="spec-row__leader" aria-hidden="true"></span>
+                <span class="how__state">
+                  <i aria-hidden="true"></i>
+                  <span data-bind="row-status">{i === 0 ? 'Active' : 'Queued'}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <div class="how__hud-slot">
+            <!-- The mini charts (302x120, one per step) are not exported yet: drop them into .how__hud-chart -->
+            <div class="how__hud corners">
+              <p class="how__hud-title mono-14" data-bind="hud-title">{first.hud[0]}</p>
+              <div class="how__hud-chart" data-hud-chart></div>
+              <div class="how__hud-axis mono-12">
+                <span class="how__hud-start" data-bind="hud-start">{first.hud[1]}</span>
+                <span class="how__hud-end" data-bind="hud-end">{first.hud[2]}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="how__stage">
+        <div class="how__scene">
+          <canvas class="how__canvas" width="1138" height="856" aria-hidden="true"></canvas>
+        </div>
+        <div class="how__footer">
+          <p class="how__status mono-14">
+            <span class="how__status-live" data-bind="status-0">{first.status[0]}</span>
+            <span data-bind="status-1">{first.status[1]}</span>
+            <span data-bind="status-2">{first.status[2]}</span>
+          </p>
+          <p class="how__title display-100" data-bind="title">{first.title}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initHowItWorks } from '../scripts/how-it-works';
+  document.querySelectorAll('[data-how-it-works]').forEach((el) => initHowItWorks(el));
+</script>
+
+<style>
+  /* Tall track: the sticky stage stays pinned while the page scrolls through it. */
+  .how {
+    position: relative;
+    height: 700vh;
+    height: 700svh;
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .how__sticky {
+    /* one Figma pixel, the same scale as the rest of the page */
+    --u: .1rem;
+    --ts: var(--u);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .how__frame {
+    /*
+      12-column grid: the sidebar ends on the end of column 3, plus its 1px rule, which sits
+      at the start of the gutter. The stage content starts on column 4 and ends on column 12.
+    */
+    display: grid;
+    grid-template-columns: calc(var(--grid-margin) + 3 * var(--grid-col) + 2 * var(--grid-gutter) + 1px) minmax(0, 1fr);
+    height: 100%;
+  }
+
+  /* ---------- sidebar ---------- */
+  .how__sidebar {
+    min-height: 0;
+    padding: calc(20 * var(--u)) var(--grid-gutter) calc(20 * var(--u)) var(--grid-margin);
+    border-right: 1px solid var(--cream-a20);
+  }
+  .how__sidebar-content {
+    display: flex;
+    flex-direction: column;
+    gap: calc(40 * var(--u));
+    height: 100%;
+  }
+
+  .how__intro {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: calc(20 * var(--u));
+    min-height: calc(143 * var(--u));
+  }
+  /* zero-height line: the 1px rule sits just above its slot, as in Figma */
+  .how__divider {
+    position: relative;
+    flex: none;
+    height: 0;
+    margin: 0;
+    border: 0;
+  }
+  .how__divider::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 1px;
+    background: var(--cream-a20);
+  }
+
+  .how__readouts {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: calc(48 * var(--u)) calc(56 * var(--u));
+    gap: calc(20 * var(--u));
+    width: calc(320 * var(--u));
+    margin: 0;
+  }
+  .how__readout {
+    display: flex;
+    flex-direction: column;
+    gap: calc(4 * var(--u));
+    min-width: 0;
+  }
+  .how__readout dt {
+    white-space: nowrap;
+  }
+  .how__readout dd {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  /* step list: Done / Active / Queued */
+  .how__list {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    --leader-color: var(--cream-a40);
+    /* in Figma the leader box is the full row (14px) with the line 10px from its top */
+    --leader-h: 1em;
+    --leader-y: round(calc(10em / 14), 1px);
+  }
+  .how__row {
+    gap: 0;
+    white-space: nowrap;
+    color: var(--cream-a40);
+  }
+  .how__row .spec-row__leader {
+    margin: 0 calc(8 * var(--u));
+  }
+  .how__num {
+    flex: none;
+    width: calc(40 * var(--u));
+    color: var(--cream-a40);
+  }
+  .how__state {
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    text-align: right;
+  }
+  .how__state i {
+    display: none;
+    width: calc(6 * var(--u));
+    height: calc(6 * var(--u));
+    background: var(--orange);
+  }
+  .how__row[data-state='done'] .how__state {
+    color: var(--cream);
+  }
+  .how__row[data-state='active'] {
+    color: var(--cream);
+  }
+  .how__row[data-state='active'] .how__num,
+  .how__row[data-state='active'] .how__state {
+    color: var(--orange);
+  }
+  .how__row[data-state='active'] .how__state i {
+    display: block;
+  }
+
+  /* mini chart box */
+  .how__hud-slot {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 0;
+  }
+  .how__hud {
+    --corner-color: var(--cream-a80);
+    --corner-size: calc(10 * var(--u));
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: calc(216 * var(--u));
+    padding: calc(15 * var(--u)) calc(15 * var(--u)) calc(13 * var(--u));
+    border: 1px solid var(--cream-a15);
+    background: var(--ink-a92);
+  }
+  .how__hud-title {
+    white-space: nowrap;
+  }
+  .how__hud-chart {
+    min-height: 0;
+  }
+  .how__hud-axis {
+    display: flex;
+    justify-content: space-between;
+    padding-top: calc(7 * var(--u));
+    border-top: 1px solid var(--cream-a40);
+    white-space: nowrap;
+  }
+  .how__hud-start {
+    color: var(--kraft-a70);
+  }
+  .how__hud-end {
+    color: var(--orange);
+  }
+
+  /* ---------- stage ---------- */
+  .how__stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  /* the scene takes whatever the footer leaves; the canvas fills it edge to edge */
+  .how__scene {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .how__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .how__footer {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: space-between;
+    min-height: calc(126 * var(--u));
+    /* left edge on column 4 (the stage starts 1px after column 3), right edge on column 12 */
+    padding: calc(20 * var(--u)) var(--grid-margin) calc(20 * var(--u)) calc(var(--grid-gutter) - 1px);
+  }
+  .how__status {
+    display: flex;
+    flex-direction: column;
+    white-space: pre-wrap;
+  }
+  .how__status-live {
+    color: var(--kraft);
+  }
+  .how__title {
+    text-align: right;
+    white-space: nowrap;
+  }
+</style>
