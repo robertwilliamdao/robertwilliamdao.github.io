@@ -1,6 +1,6 @@
 ---
 // "People" grid (Figma 530:81353, 1512x982). Nine people, three per row.
-// Portraits: /images/people/<slug>.png, 240x240 (shown at 120x120 for sharp screens).
+// Portraits: /images/people/<slug>.webp (from the .png, npm run images), 240x240 (shown at 120x120 for sharp screens).
 const people = [
   ['Mara Lindqvist', 'Co-founder, CEO'],
   ['Tomás Reyes', 'Co-founder, CTO'],
@@ -28,7 +28,7 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
       <ul class="team__row">
         {row.map(([name, role]) => (
           <li class="person">
-            <img class="person__photo" src={`/images/people/${slug(name)}.png`} alt="" width="120" height="120" loading="lazy" />
+            <img class="person__photo" src={`/images/people/${slug(name)}.webp`} alt="" width="120" height="120" loading="lazy" />
             <p class="person__text mono-14"><span class="person__name">{name}</span><span class="person__role">{role}</span></p>
           </li>
         ))}

@@ -34,8 +34,17 @@ export function initCoverPixels(frame: HTMLElement) {
   if (!target) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  // decode the photo now, off the main thread, so the first frames of the fill do not wait for it
-  target.querySelector('img')?.decode?.().catch(() => {});
+  // The photo is far down the page, so it waits until the page has loaded (the font the hero intro
+  // needs comes first). Then it is fetched and decoded off the main thread, so it is ready before
+  // the visitor scrolls to it and the first frames of the fill do not wait for it.
+  const img = target.querySelector('img');
+  const fetchPhoto = () => {
+    if (!img) return;
+    img.loading = 'eager';
+    img.decode().catch(() => {});
+  };
+  if (document.readyState === 'complete') fetchPhoto();
+  else window.addEventListener('load', fetchPhoto, { once: true });
 
   const breakup = createBreakup({ target, scrolls: true });
   breakup.build();

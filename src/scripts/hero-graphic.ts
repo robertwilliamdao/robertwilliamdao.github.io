@@ -291,16 +291,38 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
     }
     ctx.restore();
   };
+
+  /* Shapes that share a style are collected in one path and painted in one call. The matrix and the
+     nodes alone were about 700 calls a frame, which dropped frames on a slower laptop. */
+  const addLine = (path: Path2D, a: Pt, b: Pt, prog = 1) => {
+    path.moveTo(a[0], a[1]);
+    path.lineTo(a[0] + (b[0] - a[0]) * prog, a[1] + (b[1] - a[1]) * prog);
+  };
+  const addSquare = (path: Path2D, u: number, v: number, size: number, z = 0) => {
+    const h = size / 2;
+    const pts = [P(u - h, v - h, z), P(u + h, v - h, z), P(u + h, v + h, z), P(u - h, v + h, z)];
+    pts.forEach((p, i) => (i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])));
+    path.closePath();
+  };
   /** an iso square whose outline draws in (prog 0..1), starting at its back corner */
-  const isoSquareProg = (u: number, v: number, size: number, z: number, prog: number) => {
+  const addSquareProg = (path: Path2D, u: number, v: number, size: number, z: number, prog: number) => {
     if (prog <= 0) return;
     const h = size / 2;
     const pts = [P(u - h, v - h, z), P(u + h, v - h, z), P(u + h, v + h, z), P(u - h, v + h, z), P(u - h, v - h, z)];
     let rem = prog * 4;
     for (let k = 0; k < 4 && rem > 0; k++) {
-      line(pts[k], pts[k + 1], 1, 1, null, Math.min(1, rem));
+      addLine(path, pts[k], pts[k + 1], Math.min(1, rem));
       rem -= 1;
     }
+  };
+  const strokeInk = (path: Path2D, alpha = 1, dash: number[] | null = null) => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = lw;
+    if (dash) ctx.setLineDash(dash);
+    ctx.stroke(path);
+    ctx.restore();
   };
   /** a plane outline grows out of its 4 corners at once; each corner's two edges meet at the edge midpoints */
   const planeOutline = (z: number, prog: number) => {
@@ -314,13 +336,15 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
       ctx.fill();
       ctx.restore();
     }
+    const edges = new Path2D();
     for (let k = 0; k < 4; k++) {
       const a = V[k];
       const n = V[(k + 1) % 4];
       const b = V[(k + 3) % 4];
-      line(a, [(a[0] + n[0]) / 2, (a[1] + n[1]) / 2], 0.9, 1, null, prog);
-      line(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 0.9, 1, null, prog);
+      addLine(edges, a, [(a[0] + n[0]) / 2, (a[1] + n[1]) / 2], prog);
+      addLine(edges, a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], prog);
     }
+    strokeInk(edges, 0.9);
     // a 3px square tick sits on each corner while it grows
     if (prog > 0 && prog < 1) {
       ctx.fillStyle = ink;
@@ -440,14 +464,17 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
         const h = L / 2 - 14;
         ctx.fillStyle = ink;
         ctx.globalAlpha = i ? 0.9 : 0.45;
+        // one path per edge: the two edges share the front corner dot, which paints twice
+        const edges = [new Path2D(), new Path2D()];
         for (let k = 0; k < 11; k++) {
           if (t < settle + k * 0.025) continue;
           const f = -h + 2 * h * (k / 10);
-          for (const [u, v] of [[h, f], [f, h]]) {
+          [[h, f], [f, h]].forEach(([u, v], e) => {
             const [x, y] = PS(u, v, z);
-            ctx.fillRect(x - 1.5, y - 1, 3, 2);
-          }
+            edges[e].rect(x - 1.5, y - 1, 3, 2);
+          });
         }
+        edges.forEach((path) => ctx.fill(path));
         ctx.globalAlpha = 1;
       }
     });
@@ -456,6 +483,9 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
     /* matrix: each cell is fed. A data point drops in, its outline draws, then the core locks in. */
     const zTop = zs[2];
     const cs = L / (MATRIX_N + 1);
+    const feeds = new Path2D(); // the short lines above the falling points
+    const outlines = new Path2D();
+    const solids = new Path2D(); // falling points and locked cores
     for (const m of cells) {
       if (t < m.at) continue;
       const u = -L / 2 + cs * (m.i + 1) + STACK_OFF;
@@ -464,19 +494,24 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
       if (rise < 1) {
         const zc = zTop - 36 * (1 - rise);
         const [x, y] = P(u, v, zc);
-        ctx.fillStyle = ink;
-        ctx.fillRect(x - 1, y - 1, 2, 2);
-        line(P(u, v, zc - 10), P(u, v, zc), 0.4);
+        solids.rect(x - 1, y - 1, 2, 2);
+        addLine(feeds, P(u, v, zc - 10), P(u, v, zc));
         continue;
       }
-      isoSquareProg(u, v, cs * 0.6, zTop, eo(seg(t, m.at + 0.22, m.at + 0.42)));
+      addSquareProg(outlines, u, v, cs * 0.6, zTop, eo(seg(t, m.at + 0.22, m.at + 0.42)));
       if (m.on && t > m.at + 0.46) {
         const blink = t < m.at + 0.52 || (t > m.at + 0.58 && t < m.at + 0.64);
-        if (!blink) isoSquare(u, v, cs * 0.22, zTop, true);
+        if (!blink) addSquare(solids, u, v, cs * 0.22, zTop);
       }
     }
+    strokeInk(feeds, 0.4);
+    strokeInk(outlines);
+    ctx.fillStyle = ink;
+    ctx.fill(solids);
 
     /* nodes */
+    const trails = new Path2D();
+    const squares = new Path2D();
     for (const n of nodes) {
       if (t < n.at) continue;
       const t1 = n.at + NODE_GROW;
@@ -495,17 +530,8 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
         const tl = Math.max(0, d - 2 * G);
         const a0 = P(n.exit.bx + du * tl, n.exit.by + dv * tl);
         const a1 = P(hx, hy);
-        ctx.save();
-        ctx.globalAlpha = 0.22;
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = lw;
-        ctx.setLineDash([1, 3]);
-        ctx.beginPath();
-        ctx.moveTo(a0[0], a0[1]);
-        ctx.lineTo(a1[0], a1[1]);
-        ctx.stroke();
-        ctx.restore();
-        isoSquare(hx, hy, 14);
+        addLine(trails, a0, a1);
+        addSquare(squares, hx, hy, 14);
         if (e >= 1) n.gone = true;
         continue;
       }
@@ -518,23 +544,17 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
       }
       if (tp < 1) {
         // trail: the route between tail and head, dotted
-        ctx.save();
-        ctx.globalAlpha = 0.22;
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = lw;
-        ctx.setLineDash([1, 3]);
-        ctx.beginPath();
         const q = [routeAt(n.route, tp), ...n.route.pts.filter((_, i) => n.route.cum[i] / n.route.len > tp && n.route.cum[i] / n.route.len < p), head];
         q.forEach((c, i) => {
           const [x, y] = P(c[0], c[1]);
-          if (i) ctx.lineTo(x, y);
-          else ctx.moveTo(x, y);
+          if (i) trails.lineTo(x, y);
+          else trails.moveTo(x, y);
         });
-        ctx.stroke();
-        ctx.restore();
       }
-      isoSquare(head[0] + n.du, head[1] + n.dv, 14);
+      addSquare(squares, head[0] + n.du, head[1] + n.dv, 14);
     }
+    strokeInk(trails, 0.22, [1, 3]);
+    strokeInk(squares);
     if (nodes.some((n) => n.gone)) nodes = nodes.filter((n) => !n.gone);
 
     /* hover: the reticle and the connectors to the nodes near it */

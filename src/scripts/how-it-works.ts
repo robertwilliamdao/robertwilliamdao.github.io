@@ -121,13 +121,31 @@ const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 let tau = 0;                     // 0 = flat 2D, 1 = isometric
-function PJ(u, v, h = 0) {       // plane (u,v) at height h -> screen. Camera: rotate 45deg, squash Y (= isometric at tau 1)
-  const a = Math.PI / 4 * tau, c = Math.cos(a), s = Math.sin(a);
-  const ru = u * c - v * s, rv = u * s + v * c;
+// The camera numbers for the current tau. They are the same for every point of a frame, and PJ runs
+// thousands of times a frame, so they are worked out once when tau changes.
+const cam = { tau: -1, c: 1, s: 0, z: 1, sin: 1, cos: 0 };
+function camera() {
+  if (cam.tau === tau) return cam;
+  const a = Math.PI / 4 * tau;
   // a real orthographic camera: zoom z and elevation phi move together, from top-down (phi 90deg) to true isometric (phi 35.26deg).
   // The ground depth is squashed by sin(phi) and height shows by cos(phi), so at tau 0 height is invisible and at tau 1 everything is exactly isometric.
-  const z = lerp(1, Math.sqrt(1.5), tau), phi = lerp(Math.PI / 2, Math.asin(1 / Math.sqrt(3)), tau);
-  return [CX + ru * z, CY + 96 * tau + rv * z * Math.sin(phi) - h * z * Math.cos(phi)];
+  const phi = lerp(Math.PI / 2, Math.asin(1 / Math.sqrt(3)), tau);
+  cam.tau = tau; cam.c = Math.cos(a); cam.s = Math.sin(a); cam.z = lerp(1, Math.sqrt(1.5), tau); cam.sin = Math.sin(phi); cam.cos = Math.cos(phi);
+  return cam;
+}
+function PJ(u, v, h = 0) {       // plane (u,v) at height h -> screen. Camera: rotate 45deg, squash Y (= isometric at tau 1)
+  const k = camera();
+  const ru = u * k.c - v * k.s, rv = u * k.s + v * k.c;
+  return [CX + ru * k.z, CY + 96 * tau + rv * k.z * k.sin - h * k.z * k.cos];
+}
+// the part of the ground plane that is on the screen (the screen corners taken back through the camera), with a margin in px
+function groundWindow(margin) {
+  const k = camera(), us = [], vs = [];
+  for (const x of [-margin, W + margin]) for (const y of [-margin, H + margin]) {
+    const ru = (x - CX) / k.z, rv = (y - CY - 96 * tau) / (k.z * k.sin);
+    us.push(ru * k.c + rv * k.s); vs.push(rv * k.c - ru * k.s);
+  }
+  return { u0: Math.min(...us), u1: Math.max(...us), v0: Math.min(...vs), v1: Math.max(...vs) };
 }
 function quad(u, v, hw, h) { return [PJ(u - hw, v - hw, h), PJ(u + hw, v - hw, h), PJ(u + hw, v + hw, h), PJ(u - hw, v + hw, h)]; }
 function poly(pts, fill, stroke, lw = 1) {
@@ -139,6 +157,11 @@ function seg(a, b, col, lw = 1, dash) {
   g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = col; g.lineWidth = lw;
   g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
 }
+// Shapes of one colour are collected in a path and painted in one call: one call per tick, cross and
+// layer cell was about 7,000 calls a frame, too slow to follow the scroll.
+function addLine(path, a, b) { path.moveTo(a[0], a[1]); path.lineTo(b[0], b[1]); }
+function addPoly(path, pts) { pts.forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])); path.closePath(); }
+function strokePath(path, col) { g.strokeStyle = col; g.lineWidth = 1; g.stroke(path); }
 // partial polyline in plane coords, drawn from start for fraction f (f<0: from end, retracting toward start)
 function partial(ptsUV, f, h = 0) {
   const L = []; let tot = 0;
@@ -321,12 +344,18 @@ function draw() {
   // ===== ENVIRONMENT (lives on the ground plane, so it tilts with tau) =====
   const reveal = later * 1250;
   const RG = 1120;
-  if (reveal > 0) for (let u = -RG; u <= RG; u += U) for (let v = -RG; v <= RG; v += U) {
-    if (u % M === 0 && v % M === 0) continue;
-    const d = Math.hypot(u, v); if (d > reveal) continue;
-    const [x, y] = PJ(u, v); if (x < -2 || x > W + 2 || y < -2 || y > H + 2) continue;
-    const sz = clamp((reveal - d) / 60);                // dots grow at the wave front
-    g.fillStyle = rgba(CREAM, .09); g.fillRect(x, y, sz, sz);
+  if (reveal > 0) {
+    // only the lattice points that can be on the screen (RG is a whole number of U, so the steps stay on the lattice)
+    const win = groundWindow(2);
+    const uEnd = Math.min(RG, Math.ceil(win.u1 / U) * U), vStart = Math.max(-RG, Math.floor(win.v0 / U) * U), vEnd = Math.min(RG, Math.ceil(win.v1 / U) * U);
+    g.fillStyle = rgba(CREAM, .09);
+    for (let u = Math.max(-RG, Math.floor(win.u0 / U) * U); u <= uEnd; u += U) for (let v = vStart; v <= vEnd; v += U) {
+      if (u % M === 0 && v % M === 0) continue;
+      const d = Math.hypot(u, v); if (d > reveal) continue;
+      const [x, y] = PJ(u, v); if (x < -2 || x > W + 2 || y < -2 || y > H + 2) continue;
+      const sz = clamp((reveal - d) / 60);                // dots grow at the wave front
+      g.fillRect(x, y, sz, sz);
+    }
   }
   if (ent && PIECES) {
     // grid, axes, diagonals: pieces that grow away from the origin (one stroke per alpha)
@@ -348,16 +377,23 @@ function draw() {
     }
     g.fillStyle = rgba(CREAM, .25); g.fill();
   } else {
+    // one path per direction and alpha: where two directions cross, the pixel is painted twice, as with single lines
+    const down = new Path2D(), across = new Path2D(), axisDown = new Path2D(), axisAcross = new Path2D(), top = new Path2D();
     for (let k = -1400; k <= 1400; k += M) {
-      seg(PJ(k, -1400), PJ(k, 1400), rgba(CREAM, k === 0 ? .14 : .05));
-      seg(PJ(-1400, k), PJ(1400, k), rgba(CREAM, (k === 0 ? .14 : .05) * (k === -420 ? later : 1)));   // Figma has no line above y 78
+      addLine(k === 0 ? axisDown : down, PJ(k, -1400), PJ(k, 1400));
+      addLine(k === 0 ? axisAcross : k === -420 ? top : across, PJ(-1400, k), PJ(1400, k));
     }
+    strokePath(down, rgba(CREAM, .05)); strokePath(across, rgba(CREAM, .05));
+    strokePath(axisDown, rgba(CREAM, .14)); strokePath(axisAcross, rgba(CREAM, .14));
+    strokePath(top, rgba(CREAM, .05 * later));        // Figma has no line above y 78
+    const armsU = new Path2D(), armsV = new Path2D();
     for (let u = -RG; u <= RG; u += M) for (let v = -RG; v <= RG; v += M) {
       const d = Math.hypot(u, v); if (d > 1250) continue;
       const a = 3 * (v === -420 ? later : 1);
       const c = PJ(u, v); if (c[0] < -10 || c[0] > W + 10 || c[1] < -10 || c[1] > H + 10) continue;
-      seg(PJ(u - a, v), PJ(u + a, v), rgba(CREAM, .25)); seg(PJ(u, v - a), PJ(u, v + a), rgba(CREAM, .25));
+      addLine(armsU, PJ(u - a, v), PJ(u + a, v)); addLine(armsV, PJ(u, v - a), PJ(u, v + a));
     }
+    strokePath(armsU, rgba(CREAM, .25)); strokePath(armsV, rgba(CREAM, .25));
     seg(PJ(-1400, -1400), PJ(1400, 1400), rgba(CREAM, .07)); seg(PJ(-1400, 1400), PJ(1400, -1400), rgba(CREAM, .07));
   }
 
@@ -370,22 +406,24 @@ function draw() {
   const rv = rulerRadius(sol.R, sol.rMaxV);                    // the wave front of the left ruler: the sidebar edge line (solution-entrance.ts) ends here
   const tickK = reach => eout(clamp((rr - reach) / RULER_FRONT));   // a tick grows over the RULER_FRONT behind it, so it is never there before the line beside it
   const tickKv = reach => eout(clamp((rv - reach) / RULER_FRONT));
+  const ticksX = new Path2D(), ticksY = new Path2D();
   for (let x = GX; x <= W; x += U) {
     const k = Math.abs(x - CX) / CX, ret = 1 - eout(stag(r4, 1 - k, 2, .6));
     const len = (x - OX) % M === 0 ? 7 : 4;
     const top = tickK(dO(x, 0) - CY) * ret * len;
-    if (top > 0) seg([x + .5, 0], [x + .5, top], rgba(CREAM, .25));
+    if (top > 0) addLine(ticksX, [x + .5, 0], [x + .5, top]);
     const bot = eout(clamp((later * 1.3 - k * .5) / .5)) * ret * len;
-    if (bot > 0) seg([x + .5, H], [x + .5, H - bot], rgba(CREAM, .25));
+    if (bot > 0) addLine(ticksX, [x + .5, H], [x + .5, H - bot]);
   }
   for (let y = GY; y <= H; y += U) {
     const k = Math.abs(y - CY) / CY, ret = 1 - eout(stag(r4, 1 - k, 2, .6));
     const len = (y - OY) % M === 0 ? 7 : 4;
     const left = tickKv(y) * ret * len;                          // reach = the distance from the top
-    if (left > 0) seg([0, y + .5], [left, y + .5], rgba(CREAM, .25));
+    if (left > 0) addLine(ticksY, [0, y + .5], [left, y + .5]);
     const right = eout(clamp((later * 1.3 - k * .5) / .5)) * ret * len;
-    if (right > 0) seg([W, y + .5], [W - right, y + .5], rgba(CREAM, .25));
+    if (right > 0) addLine(ticksY, [W, y + .5], [W - right, y + .5]);
   }
+  strokePath(ticksX, rgba(CREAM, .25)); strokePath(ticksY, rgba(CREAM, .25));
 
   // ===== STEP 2 GRAPH EDGES (draw a->b, then retract in step 3) =====
   edges.forEach(([a, b], k) => {
@@ -454,7 +492,9 @@ function draw() {
     const h = copyH(k), sep = h0 - h; if (sep < .5) continue;
     const fa = clamp(sep / (k * GAP));
     poly(quad(0, 0, C, h), rgba(INK, 1), rgba(CREAM, (.35 - .07 * k) * fa + .7 * (1 - fa)));
-    slots.forEach(([su, sv]) => poly(quad(su, sv, 3, h), rgba(CREAM, lerp(1, .55 - .14 * k, fa))));
+    const cores = new Path2D();
+    slots.forEach(([su, sv]) => addPoly(cores, quad(su, sv, 3, h)));
+    g.fillStyle = rgba(CREAM, lerp(1, .55 - .14 * k, fa)); g.fill(cores);
   }
   // rails between the stacked corners
   if (e4 > 0) [[-C, -C], [C, -C], [C, C], [-C, C]].forEach(([cu, cv_]) => {
@@ -497,10 +537,11 @@ function draw() {
   }
   // field lattice: radial wave from the centre in step 3
   const fr = eout(r2) * 260;
+  g.fillStyle = rgba(CREAM, .25);
   if (fr > 0) for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
     const d = Math.hypot(i * P, j * P); if (d > fr) continue;
     const s = clamp((fr - d) / 40), q = PJ(i * P, j * P, h0);
-    g.fillStyle = rgba(CREAM, .25); g.fillRect(q[0], q[1], s, s);
+    g.fillRect(q[0], q[1], s, s);
   }
   // centre cross: grows in step 3, shrinks in step 4
   const cr = 6 * eout(clamp(r2 * 1.5)) * (1 - eio(clamp(r3 * 1.5)));
@@ -514,8 +555,16 @@ function draw() {
   }
 
   // ===== CELLS =====
+  // Once every cell is in its slot (from the end of step 03 on) they share one colour and cannot
+  // overlap, so all of them go into one path
+  const settled = r3c >= 1 ? { boxes: new Path2D(), cores: new Path2D() } : null;
   function cell(u, v, h, scale, coreScale, alpha = 1) {
     if (scale <= 0) return;
+    if (settled && alpha > .999) {
+      addPoly(settled.boxes, quad(u, v, 6.5 * scale, h));
+      if (3 * coreScale > .05) addPoly(settled.cores, quad(u, v, 3 * coreScale, h));
+      return;
+    }
     poly(quad(u, v, 6.5 * scale, h), rgba(INK, 1), rgba(CREAM, alpha));
     const c = 3 * coreScale; if (c > .05) poly(quad(u, v, c, h), rgba(CREAM, 1));
   }
@@ -551,6 +600,10 @@ function draw() {
     const s = back(clamp(loc * 4));
     cell(u, v, h0, s, s);
   });
+  if (settled) {
+    g.fillStyle = rgba(INK, 1); g.fill(settled.boxes); strokePath(settled.boxes, rgba(CREAM, 1));
+    g.fillStyle = rgba(CREAM, 1); g.fill(settled.cores);
+  }
 
   // step 01 only: coordinates, node labels, links to the frame, counters. They leave as step 02 begins.
   const xf = 1 - clamp((p - 1 - HOLD) / .4);

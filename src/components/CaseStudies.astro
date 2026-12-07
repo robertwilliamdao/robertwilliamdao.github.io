@@ -2,7 +2,7 @@
 // section-case-studies, first two blocks: cover image (530:79853) and case body (530:79854).
 // Everything that changes per case (menu, summary, photo, headline, KPIs, charts, table) comes from
 // src/data/cases.ts. Only case 01 (Velora) has content; a case without content stays in the menu,
-// greyed out, and the auto-play skips it. The cover is a real image (/images/case-cover.png).
+// greyed out, and the auto-play skips it. The cover is a real image (/images/case-cover.webp).
 //
 // Menu behaviour (src/scripts/case-autoplay.ts): the menu stays pinned while the case is read, the
 // line under the open case fills for 20 seconds, then the next case with content opens.
@@ -24,7 +24,7 @@ const first = ready[0];
   {/* data-cover: the photo fills in from pixels as it scrolls into view (src/scripts/cover-pixels.ts); remove the attribute to switch it off */}
   <div class="cases__cover" data-cover>
     <div class="cases__cover-pixels">
-      <img class="cases__cover-img" src="/images/case-cover.png" alt="" width="1512" height="800" />
+      <img class="cases__cover-img" src="/images/case-cover.webp" alt="" width="1512" height="800" loading="lazy" />
     </div>
   </div>
 

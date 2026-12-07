@@ -1,6 +1,6 @@
 ---
 // section-airport. Figma node 530:77500, 1512x1045.
-// Photo: /images/airport.png (the dot pattern on the aircraft is part of the image).
+// Photo: /images/airport.webp, from airport.png (npm run images). The dot pattern on the aircraft is part of the image.
 // The dot overlay on the aircraft is a graphic and is left out on purpose.
 const rows = [
   ['Station', 'Gate B'],
@@ -13,7 +13,8 @@ const rows = [
 ---
 
 <section class="airport" aria-label="Airport 2103 live view">
-  <img class="airport__image" src="/images/airport.png" alt="" width="1512" height="1045" />
+  {/* fetchpriority low: the photo sits under the hero, so it must not slow down the font the intro waits for */}
+  <img class="airport__image" src="/images/airport.webp" alt="" width="1512" height="1045" fetchpriority="low" />
 
   <div class="airport__box">
     <div class="airport__tag mono-14">

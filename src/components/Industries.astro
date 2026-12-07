@@ -1,7 +1,7 @@
 ---
 // Industries intro + four stacked industry cards (second half of section-products-industries).
 // Figma: intro 530:79474, cards 530:79483 / 530:79547 / 530:79608 / 530:79669.
-// Photos: /images/industries/<slug>.png, 676x759 each.
+// Photos: /images/industries/<slug>.webp (from the .png, npm run images), 676x759 each.
 // The first three cards stick with a stacked top offset (0 / 30 / 60 design pixels): the first card
 // sits flush against the top of the screen. The fourth does not stick (user request, 2026-12-07): it
 // climbs to its place at 90 and the whole stack scrolls on with it. Every card is 738 high (10%
@@ -70,7 +70,7 @@ const industries = [
     {industries.map((c) => (
       <article class="card" data-bar={c.bar} style={`--top: ${c.top}`}>
         <div class="card__media">
-          <img class="card__img" src={`/images/industries/${c.img}.png`} alt="" width="676" height="759" loading="lazy" />
+          <img class="card__img" src={`/images/industries/${c.img}.webp`} alt="" width="676" height="759" loading="lazy" />
           <div class="card__focus">
             <p class="card__tag mono-12"><span>{c.tag}</span><span>{c.fig}</span></p>
             <div class="card__box"></div>

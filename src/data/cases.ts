@@ -39,7 +39,7 @@ export const cases: CaseEntry[] = [
       label: 'Velora',
       summary:
         'Velora runs ground handling at 14 airports. Its data was split across SAP, SharePoint and its operations systems, and Copilot had no single source to answer from. strata connected them into one layer that Copilot now uses for every answer.',
-      photo: '/images/case-photo.png',
+      photo: '/images/case-photo.webp',
       headline: "Velora's teams get answers in seconds instead of hours.",
       kpis: [
         ['Time to answer', '−99%', 'Questions that took hours of exports now take seconds'],
@@ -68,7 +68,7 @@ export const cases: CaseEntry[] = [
       label: 'Meridian Air',
       summary:
         'Meridian Air flies 86 aircraft to 41 cities. Maintenance sat in AMOS, crew rosters in a planning tool, and every fleet question went through a planner. strata connected both to the booking system, and planners now ask in plain words.',
-      photo: '/images/case-photo.png',
+      photo: '/images/case-photo.webp',
       headline: "Meridian Air's planners get answers in seconds instead of days.",
       kpis: [
         ['Time to answer', '−99%', 'Fleet questions that took a day of exports now take seconds'],
@@ -93,7 +93,7 @@ export const cases: CaseEntry[] = [
       label: 'Sahra Air',
       summary:
         'Sahra Air sells 9 million seats a year through Amadeus, with fares set in a revenue tool and loyalty data in a third system. strata joined the three, and the revenue team now checks a fare against demand and loyalty status in one question.',
-      photo: '/images/case-photo.png',
+      photo: '/images/case-photo.webp',
       headline: "Sahra Air's teams get answers in minutes instead of hours.",
       kpis: [
         ['Time to answer', '−97%', 'Fare checks that took an hour now take under two minutes'],
@@ -118,7 +118,7 @@ export const cases: CaseEntry[] = [
       label: 'Kestrel Air',
       summary:
         'Kestrel Air flies freight to 28 airports. Bookings lived in a cargo system, loading plans in the warehouse, and customs status in a broker portal. strata connected them, and the freight desk now sees a shipment from booking to ramp in one answer.',
-      photo: '/images/case-photo.png',
+      photo: '/images/case-photo.webp',
       headline: "Kestrel Air's freight desk gets shipment answers in minutes.",
       kpis: [
         ['Time to answer', '−96%', 'Shipment questions that took hours now take minutes'],
