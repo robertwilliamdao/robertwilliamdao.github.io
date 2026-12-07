@@ -1,6 +1,7 @@
 // Depth for the hero reveal (index.astro): while the hero scrolls away, the airport under it is
 // pinned. This script only measures how far the hero has gone and publishes it as two numbers on
-// .reveal__under, and the CSS in index.astro turns them into depth:
+// .reveal (so the hero and the box under it both see them), and the CSS in index.astro and Hero.astro
+// turns them into depth:
 //
 //   --p  0 to 1, how far the hero has scrolled away (linear)
 //   --e  the same, eased out (fast at first, then settles), used for things that move into place
@@ -27,8 +28,8 @@ export function initRevealDepth(root: HTMLElement) {
     if (p === last) return;
     last = p;
     const rest = 1 - p;
-    under.style.setProperty('--p', p.toFixed(4));
-    under.style.setProperty('--e', (1 - rest * rest * rest).toFixed(4));
+    root.style.setProperty('--p', p.toFixed(4));
+    root.style.setProperty('--e', (1 - rest * rest * rest).toFixed(4));
   };
 
   const queue = () => {
@@ -49,8 +50,8 @@ export function initRevealDepth(root: HTMLElement) {
     root.classList.remove('is-depth');
     window.removeEventListener('scroll', queue);
     window.removeEventListener('resize', queue);
-    under.style.removeProperty('--p');
-    under.style.removeProperty('--e');
+    root.style.removeProperty('--p');
+    root.style.removeProperty('--e');
   };
 
   if (!reduce.matches) start();

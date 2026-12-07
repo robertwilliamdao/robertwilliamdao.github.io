@@ -17,7 +17,6 @@ import Footer from '../components/Footer.astro';
     <div class="reveal">
       <Hero />
       <div class="reveal__under">
-        <div class="reveal__dim" aria-hidden="true"></div>
         <Airport />
         <div class="reveal__shade" aria-hidden="true"></div>
         <div class="reveal__hold" aria-hidden="true"></div>
@@ -33,8 +32,13 @@ import Footer from '../components/Footer.astro';
     </div>
     <CaseStudies />
     <UseCases />
-    <Team />
-    <Faq />
+    <div class="tf">
+      <div class="tf__cover">
+        <Team />
+        <div class="tf__hold" aria-hidden="true"></div>
+      </div>
+      <Faq />
+    </div>
   </main>
   <Footer />
 </Base>
@@ -45,12 +49,24 @@ import Footer from '../components/Footer.astro';
   import { initSolutionReveal } from '../scripts/solution-reveal';
   import { initSolutionExit } from '../scripts/solution-exit';
   import { initTextReveal } from '../scripts/text-reveal';
+  import { initScrollBreakup } from '../scripts/scroll-breakup';
 
   // headlines that show through the dot sweep and numbers that count up, when they scroll into view
   initTextReveal();
 
+  /*
+    The hero breaks up into pixels as it scrolls away, and the airport photo under it shows through
+    the holes. The break-up starts at the top of the page and is over when the bottom edge of the hero
+    has climbed to 30% of the screen height from the top (after about 70% of a screen of scrolling).
+    A smaller number there makes it slower. The squares that show before a pixel goes are ink,
+    because the hero is orange itself.
+  */
+  const HERO_END = 'bottom 30%';
+
   document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
     initRevealDepth(el);
+    const hero = el.querySelector<HTMLElement>('.hero');
+    if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero' })) el.classList.add('is-pixels');
     // the airport is pinned from the start (under the hero), so only its exit is eased
     const airport = el.querySelector<HTMLElement>('.airport');
     const under = el.querySelector<HTMLElement>('.reveal__under');
@@ -92,10 +108,12 @@ import Footer from '../components/Footer.astro';
   }
 
   /*
-    Depth (src/scripts/reveal-depth.ts sets --p and --e on .reveal__under, and .is-depth on
-    .reveal). Five cues, from the hero down to the photo, all tuned here:
+    Depth (src/scripts/reveal-depth.ts sets --p and --e on .reveal, and .is-depth on .reveal).
+    Five cues, from the hero down to the photo, all tuned here (the dimming is in Hero.astro, as a
+    layer inside the hero so that it breaks up with it):
       1. the hero darkens as it leaves, like a surface moving away from the light
-      2. a soft shadow runs along its lower edge and falls on the airport
+      2. a soft shadow runs along its lower edge and falls on the airport (off while the hero breaks
+         up into pixels, .is-pixels: its lower edge is gone by then)
       3. the photo starts zoomed in and settles back as it is uncovered
       4. the orange frame and 5. the spec table rise into place from below, each at its own
          distance, so the three layers of the airport move at three different speeds
@@ -104,7 +122,6 @@ import Footer from '../components/Footer.astro';
   .reveal__under {
     position: relative;
   }
-  .reveal__dim,
   .reveal__shade {
     display: none;
     position: absolute;
@@ -113,17 +130,8 @@ import Footer from '../components/Footer.astro';
     z-index: 2;
     pointer-events: none;
   }
-  .reveal.is-depth .reveal__dim,
-  .reveal.is-depth .reveal__shade {
+  .reveal.is-depth:not(.is-pixels) .reveal__shade {
     display: block;
-  }
-  /* covers the hero (it is one screen tall, at the top of this box) */
-  .reveal__dim {
-    top: 0;
-    height: 100vh;
-    height: 100svh;
-    background: var(--ink);
-    opacity: calc(var(--p, 0) * 0.5);
   }
   /* starts at the lower edge of the hero and moves up with it */
   .reveal__shade {
@@ -208,6 +216,33 @@ import Footer from '../components/Footer.astro';
     bottom: 0;
     left: 0;
     pointer-events: none;
+  }
+
+  /*
+    People -> FAQ, the pinned version (src/scripts/team-exit.ts adds .is-pinned; without it, and in
+    the 'scroll' version set in Team.astro, nothing here applies). Same shape as The solution ->
+    Products: People is sticky with its bottom edge on the bottom of the screen and stays for
+    --tf-exit of scrolling (the empty .tf__hold) while it breaks up. The FAQ is pulled up by one
+    screen, so it scrolls up under People and into the holes, and reaches the top when the last pixel
+    goes.
+  */
+  .tf {
+    --tf-exit: 100rem;
+  }
+  .tf.is-pinned .tf__hold {
+    height: var(--tf-exit);
+  }
+  .tf.is-pinned :global(.team) {
+    position: sticky;
+    top: calc(100vh - var(--team-h, 100vh));
+    top: calc(100svh - var(--team-h, 100svh));
+    z-index: 1;
+  }
+  .tf.is-pinned :global(.faq) {
+    position: relative;
+    z-index: 0;
+    margin-top: -100vh;
+    margin-top: -100svh;
   }
 
   /* reduced motion: no pinning, the sections follow each other as a plain list */

@@ -6,6 +6,9 @@
 // divider under the open item is solid ink; the other dividers stay ink/20. Only one item is open
 // at a time (src/scripts/faq.ts).
 //
+// Column widths and the footnote under the headline come from the newer frame 654:2 (2026-12-07):
+// the list lines up with the footer headline, off the 12-column grid.
+//
 // Changes the user asked for on 2026-12-07 (not in the Figma frame): the 6px square on the right is
 // ink/20 while the item is closed and turns ink when it opens, and the ink divider is drawn in from
 // left to right as the answer opens (it is wiped out to the right when the item closes).
@@ -49,15 +52,12 @@ const faqs = [
 ---
 
 <section class="faq" id="faq" aria-labelledby="faq-headline" data-faq>
-  {/* data-faq-edge: the dark of the people section runs on into the top padding and breaks up into pixels as it scrolls (src/scripts/faq-edge.ts); remove the attribute to switch it off */}
-  <div class="faq__edge" data-faq-edge aria-hidden="true"></div>
-
   <div class="faq__intro">
     <header class="faq__header">
       <div class="faq__label mono-16"><i aria-hidden="true"></i><span>FAQ</span></div>
       <h2 class="faq__headline display-80" id="faq-headline" data-reveal="headline">Questions we hear</h2>
     </header>
-    <p class="faq__note body-18-medium">Can't find your question here? Write to us at <a href="mailto:support@strata.example">support@strata.example</a>.</p>
+    <p class="faq__note body-28">Can't find your question here? Write to us at<br /><a href="mailto:support@strata.example">support@strata.example</a>.</p>
   </div>
 
   <ol class="faq__list">
@@ -82,65 +82,26 @@ const faqs = [
 
 <script>
   import { initFaq } from '../scripts/faq';
-  // the band in the top padding breaks up into pixels as it scrolls (src/scripts/faq-edge.ts)
-  import { initFaqEdge } from '../scripts/faq-edge';
   document.querySelectorAll<HTMLElement>('[data-faq]').forEach((el) => initFaq(el));
-  document.querySelectorAll<HTMLElement>('[data-faq-edge]').forEach((el) => initFaqEdge(el));
 </script>
 
 <style>
   .faq {
-    /* 12-column grid: the intro fills columns 1 to 6, the list columns 7 to 12 */
+    /*
+      Not on the 12-column grid (Figma 654:2): the list starts on the same edge as the footer
+      headline below it, --end-split + 21px (tokens.css). So the intro column is that edge minus
+      the page margin and the 20px gap: 792 of the 1512 frame, and the list 660.
+    */
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: calc(var(--end-split) + 1px - var(--grid-margin)) minmax(0, 1fr);
     column-gap: var(--grid-gutter);
-    position: relative;
-    padding: 12rem var(--grid-margin);
+    /* top 120px as in Figma; bottom 144px (+20%) so the list has more air above the footer */
+    padding: 12rem var(--grid-margin) 14.4rem;
     background: var(--cream);
     color: var(--ink);
   }
 
-  /*
-    The band in the top padding (12rem, as in Figma: it adds no height). It carries on the dark of the
-    people section above, with the rule of its grid, and breaks up into pixels on scroll (faq-edge.ts),
-    so the cream of this section shows through from the bottom up. It reaches 1px above the section:
-    where two dark boxes meet on a fraction of a screen pixel (150% display scaling) a thin light line
-    showed between them, so the band lies over the last pixel row of the people and the joint is dark
-    on dark. Without the script, or with reduced motion, the band stays whole.
-  */
-  .faq__edge {
-    /* the start of column 4, where the 1px rule of the people grid runs */
-    --grid-left: calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter));
-    position: absolute;
-    top: -1px;
-    right: 0;
-    left: 0;
-    height: calc(12rem + 1px);
-    /* the top row of the pixel grid can stick out above the band */
-    overflow: clip;
-    background: var(--ink);
-    pointer-events: none;
-  }
-  .faq__edge::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: var(--grid-left);
-    width: 1px;
-    background: var(--cream-a20);
-  }
-  /* the pixels that are about to go, drawn by pixel-breakup.ts on top of the band */
-  .faq__edge > :global(.sol__beat) {
-    position: absolute;
-    z-index: 1;
-    bottom: 0;
-    left: 0;
-    pointer-events: none;
-  }
-
   .faq__intro {
-    grid-column: 1 / span 6;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -166,12 +127,15 @@ const faqs = [
   .faq__headline {
     width: 48.2rem;
   }
-  .faq__note {
-    width: 35.3rem;
+  /* body/28 on two lines as in Figma, the address in orange with a 1px underline */
+  .faq__note a {
+    color: var(--orange);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
   }
 
   .faq__list {
-    grid-column: 7 / span 6;
     display: flex;
     flex-direction: column;
     padding-top: 4rem;

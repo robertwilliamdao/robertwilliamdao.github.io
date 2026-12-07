@@ -1,6 +1,7 @@
 ---
-// section-footer. Figma node 530:81464, 1512x993, orange field with ink hairlines.
-// Footer photo is a placeholder (swap /images/placeholder-footer.svg).
+// section-footer. Figma node 654:58 (2026-12-07; before: 530:81464), 1512x994, orange field with ink
+// hairlines. Footer photo: the user's footer-image.png (870x502) in public/images; the frame is now
+// 811x502, so the photo is cropped a little on both sides, as in Figma.
 const nav = [
   ['Products', ['Foundation', 'Marketplace', 'Governance', 'AI Agents']],
   ['Solutions', ['Aviation', 'Cargo', 'Transport', 'Energy']],
@@ -14,7 +15,7 @@ const contact = [
 
 <footer class="foot" id="contact">
   <div class="foot__cta-row">
-    <img class="foot__image" src="/images/placeholder-footer.svg" alt="" width="870" height="502" loading="lazy" />
+    <img class="foot__image" src="/images/footer-image.png" alt="" width="870" height="502" loading="lazy" />
     <div class="foot__cta">
       <h2 class="foot__headline display-80" data-reveal="headline">See strata on your<br />own data</h2>
       <a class="foot__demo" href="#request-demo" data-demo-trigger data-btn="primary">
@@ -57,13 +58,9 @@ const contact = [
   </div>
 
   <div class="foot__legal mono-12">
-    <p>2026 STRATA SYSTEMS PTY LTD</p>
-    <ul class="foot__legal-links">
-      <li><a href="#">privacy policy</a></li>
-      <li><a href="#">Terms &amp; conditions</a></li>
-      <li><a href="#">Cookie policy</a></li>
-    </ul>
-    <p>imaginary concept by moew studio</p>
+    <p>strata, a concept by moew studio</p>
+    <a href="#">[ about this concept ]</a>
+    <p>© 2026 moew studio</p>
   </div>
 </footer>
 
@@ -74,14 +71,14 @@ const contact = [
   }
 
   /*
-    Two-column rows on the 12-column grid: the left block ends on the end of column 7, then comes
-    the 1px hairline (the first child's border), then the right block. The content of the right
-    block starts on column 8, one pixel before the block's own padding edge, so its left padding
-    is the gutter minus that hairline pixel.
+    Two-column rows, off the 12-column grid (Figma 654:58): the left block ends at --end-split
+    (tokens.css, shared with the FAQ), then comes the 1px hairline (the first child's border), then
+    the right block, whose content starts 20px after the line. That edge is also where the FAQ
+    questions start.
   */
   .foot {
-    --foot-split: calc(var(--grid-margin) + 7 * var(--grid-col) + 6 * var(--grid-gutter));
-    --foot-pad: calc(var(--grid-gutter) - 1px);
+    --foot-split: var(--end-split);
+    --foot-pad: var(--grid-gutter);
   }
   .foot__cta-row,
   .foot__info {
@@ -128,8 +125,12 @@ const contact = [
     display: flex;
     align-items: center;
     justify-content: space-between;
-    /* the same padding on all four sides (--btn-pad, global.css) */
-    padding: var(--btn-pad);
+    /*
+      24px above and below as every primary button (--btn-pad, global.css), but 20px at the sides
+      (Figma 654:65): the label starts on the headline's edge and the icon ends on the page margin,
+      under the squares of the FAQ.
+    */
+    padding: var(--btn-pad) var(--grid-margin) var(--btn-pad) var(--foot-pad);
     background: var(--ink);
     color: var(--cream);
   }
@@ -181,8 +182,11 @@ const contact = [
     height: 42.1rem;
   }
   .foot__nav {
-    display: flex;
-    gap: 14rem;
+    /* the column widths of Figma 654:82 (136 and 146), 140 apart: the columns start at 20, 296 and 582 */
+    display: grid;
+    grid-template-columns: 13.6rem 14.6rem max-content;
+    align-content: start;
+    column-gap: 14rem;
     padding: 2.8rem 0 0 var(--grid-margin);
   }
   .foot__col {
@@ -202,13 +206,10 @@ const contact = [
     gap: 6.5rem;
     padding: 2.8rem var(--grid-margin) 0 var(--foot-pad);
   }
-  /*
-    The second contact column starts on column 11. The row spans columns 8 to 12 (width W), so
-    columns 8 to 10 are (W + gutter) * 3/5 wide, counting the gutter that follows them.
-  */
+  /* the second contact column starts 373 of 660 into the row (Figma 654:106) */
   .foot__contact-row {
     display: grid;
-    grid-template-columns: calc((100% + var(--grid-gutter)) * 0.6) minmax(0, 1fr);
+    grid-template-columns: calc(100% * 373 / 660) minmax(0, 1fr);
   }
   .foot__item {
     display: flex;
@@ -221,12 +222,8 @@ const contact = [
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 4.4rem;
+    height: 4.5rem;
     padding: 0 var(--page-pad);
     color: var(--ink-a60);
-  }
-  .foot__legal-links {
-    display: flex;
-    gap: 4rem;
   }
 </style>

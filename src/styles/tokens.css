@@ -41,6 +41,15 @@
   --grid-col: calc((100% - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
   --page-pad: var(--grid-margin);
 
+  /*
+    Where the FAQ and the footer split in two (Figma 654:158): 811 of the 1512 frame, off the grid
+    on purpose (user, 2026-12-07). The footer's 1px line starts here, and the FAQ questions and the
+    footer headline both start 21px to the right of it (the line + 20px), so they share one edge.
+    It is a share of the usable width (--vw, below), so it does not depend on the padding of the box
+    that uses it. FAQ and footer both read it: change it here and they stay aligned.
+  */
+  --end-split: calc(var(--vw, 1vw) * 81100 / 1512);
+
   /* type (the text styles themselves are in typography.css) */
   --font-display: 'Monark', 'Arial Narrow', sans-serif;
   --font-body: '42dot Sans', system-ui, sans-serif;

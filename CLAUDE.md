@@ -231,6 +231,7 @@ These are the only allowed departures from the rules above. Add a new one only w
 - Industries sticky offsets: 0 / 30 / 60 / 90px, with the first card flush with the top of the screen.
 - Hero spec table values `240+` connectors and `6 sec` median answer are invented until real numbers exist.
 - Hairline offsets like 374 where the grid gives 373: grid line + 1px.
+- FAQ list and footer split are off the grid on purpose (811 of 1512, `--end-split` in `tokens.css`), so the FAQ questions line up with the footer headline.
 
 ## Before reporting a section done
 1. Open the section at the per-section viewports. For sticky and scroll-driven sections, scroll to the pinned state first.

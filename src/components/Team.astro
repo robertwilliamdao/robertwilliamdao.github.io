@@ -16,7 +16,8 @@ const slug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g,
 const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
 ---
 
-<section class="team" id="team" aria-labelledby="team-headline">
+{/* data-team-breakup: the whole section breaks up into pixels as the page scrolls past it, and the cream of the page shows through (src/scripts/scroll-breakup.ts); remove the attribute to switch it off */}
+<section class="team" id="team" aria-labelledby="team-headline" data-team-breakup>
   <header class="team__header">
     <div class="team__label mono-16"><i aria-hidden="true"></i><span>People</span></div>
     <h2 class="team__headline display-80" id="team-headline" data-reveal="headline">The team<br />behind strata</h2>
@@ -36,13 +37,67 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
   </div>
 </section>
 
+<script>
+  import { initScrollBreakup } from '../scripts/scroll-breakup';
+  import { initTeamExit } from '../scripts/team-exit';
+
+  /*
+    Two versions of People -> FAQ, both kept (2026-12-07):
+      'pinned'  like The solution over Products: People stops at the bottom of the screen, breaks up,
+                and the FAQ scrolls up into the holes (team-exit.ts). The version being tried.
+      'scroll'  the one before: People keeps scrolling while it breaks up (below, scroll-breakup.ts).
+    To go back, set TEAM_EXIT to 'scroll'. To compare without editing, add ?team=scroll or
+    ?team=pinned to the address of the page.
+  */
+  const TEAM_EXIT: 'pinned' | 'scroll' = 'pinned';
+
+  /*
+    'scroll': the whole section breaks up into pixels, bottom first, as it scrolls out over the FAQ, and the
+    cream of the page shows through the holes. The break-up waits until the headline "Questions we
+    hear" has climbed to HEADING_AT of the screen height from the top (0.5 = the middle of the screen, a higher number = lower down),
+    so the top of the screen is not empty when the FAQ comes into view. It is over when the bottom edge
+    of the section has reached the top of the screen. A higher HEADING_AT starts it earlier and makes
+    it slower; a lower one starts it later and makes it quicker.
+  */
+  const HEADING_AT = 0.78;
+  const START = () => {
+    const faq = document.querySelector<HTMLElement>('.faq');
+    const heading = document.querySelector<HTMLElement>('#faq-headline');
+    if (!faq || !heading) return 'bottom bottom';
+    // how far the headline sits below the top of the FAQ (and so below the bottom edge of this section)
+    const below = heading.getBoundingClientRect().top - faq.getBoundingClientRect().top;
+    // the bottom edge of the section is `y` from the top of the screen when the headline is at HEADING_AT
+    const y = Math.max(0.1 * window.innerHeight, HEADING_AT * window.innerHeight - below);
+    return `bottom ${Math.round(y)}px`;
+  };
+  const END = 'bottom top';
+
+  const asked = new URLSearchParams(window.location.search).get('team');
+  const mode = asked === 'scroll' || asked === 'pinned' ? asked : TEAM_EXIT;
+  document.querySelectorAll<HTMLElement>('[data-team-breakup]').forEach((el) => {
+    if (mode === 'pinned') initTeamExit(el);
+    else initScrollBreakup(el, { start: START, end: END, name: 'team' });
+  });
+</script>
+
 <style>
   .team {
     --focus: var(--cream);
+    /* the pixels of the break-up are drawn on top of the section (scroll-breakup.ts) */
+    position: relative;
     padding-top: 12rem;
-    overflow-x: clip; /* the row hairlines run 1 design pixel past the frame, as in Figma */
+    /* clip on both axes: the row hairlines run 1 design pixel past the frame, as in Figma, and the top row of the pixel grid can stick out above */
+    overflow: clip;
     background: var(--ink);
     color: var(--cream);
+  }
+  /* the pixels that are about to go, drawn by pixel-breakup.ts on top of the section */
+  .team > :global(.sol__beat) {
+    position: absolute;
+    z-index: 2;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
   }
 
   .team__header {
@@ -75,10 +130,12 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
     /*
       The bottom padding of the section is the empty part of the grid under the last row, so the rule
       runs through it: 16rem in Figma (62rem for the grid), 20.8rem since 2026-12-07 (30% more, which
-      makes 66.8rem). The FAQ under it opens with a band of this dark that breaks up into pixels
-      (src/scripts/faq-edge.ts).
+      makes 66.8rem), then 25rem (71rem) and 22.5rem (68.5rem), now 14rem (60rem): the frame the user
+      picked for the start of the break-up (team-exit.ts), with the label near the top of the screen
+      and 14rem under the last row at its bottom. The 1px rule on column 4 is the grid's own ::after
+      (top 0, bottom 0), so it follows the height.
     */
-    height: 66.8rem;
+    height: 60rem;
     padding: 2rem var(--grid-margin) 0 calc(var(--grid-left) + 1px + var(--grid-gutter));
   }
   /* full-width hairline above the grid, and the 1px rule on the start of column 4 */

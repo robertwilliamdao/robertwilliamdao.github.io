@@ -2,10 +2,11 @@
 // Industries intro + four stacked industry cards (second half of section-products-industries).
 // Figma: intro 530:79474, cards 530:79483 / 530:79547 / 530:79608 / 530:79669.
 // Photos: /images/industries/<slug>.png, 676x759 each.
-// Each card sticks with a stacked top offset (0 / 30 / 60 / 90 design pixels): the first card sits
-// flush against the top of the screen. Every card is 738 high (10% shorter than the Figma 820), so
-// the last one ends at 828 design pixels; the page scale is capped by the screen height
-// (tokens.css), so every card is fully visible when it is pinned.
+// The first three cards stick with a stacked top offset (0 / 30 / 60 design pixels): the first card
+// sits flush against the top of the screen. The fourth does not stick (user request, 2026-12-07): it
+// climbs to its place at 90 and the whole stack scrolls on with it. Every card is 738 high (10%
+// shorter than the Figma 820), so the fourth ends at 828 design pixels there; the page scale is
+// capped by the screen height (tokens.css), so every card is fully visible at its place.
 const industries = [
   {
     tag: 'IND-01',
@@ -122,16 +123,18 @@ const industries = [
 <script>
   // The name in the coloured bar of a card shows only while the card is pinned (src/scripts/industries-pin.ts).
   import { initIndustriesPin } from '../scripts/industries-pin';
-  // Each card glides into its pin instead of stopping dead (src/scripts/smooth-pin.ts). The cards sit one
-  // after the other in .ind__stack, so the natural top of card i is the top of the stack plus i card heights.
-  // Entry only: the cards leave with the stack. The last card is kept inside the stack, so it never hangs over
-  // the case studies. The name in the bar builds when a card has landed (industries-pin.ts reads its top).
+  // Each sticking card glides into its pin instead of stopping dead (src/scripts/smooth-pin.ts). The cards
+  // sit one after the other in .ind__stack, so the natural top of card i is the top of the stack plus i card
+  // heights. Entry only: the cards leave with the stack. The last card does not stick, so it has no glide
+  // either: it moves with the page. The name in the bar builds when a card has reached its place
+  // (industries-pin.ts reads its top).
   import { initSmoothPin } from '../scripts/smooth-pin';
   document.querySelectorAll<HTMLElement>('.ind').forEach((root) => {
     initIndustriesPin(root);
     const stack = root.querySelector<HTMLElement>('.ind__stack');
     if (!stack) return;
-    root.querySelectorAll<HTMLElement>('.card').forEach((card, i) => {
+    const cards = [...root.querySelectorAll<HTMLElement>('.card')];
+    cards.slice(0, -1).forEach((card, i) => {
       initSmoothPin({
         panel: card,
         naturalTop: () => stack.getBoundingClientRect().top + i * card.offsetHeight,
@@ -186,29 +189,11 @@ const industries = [
 
   /* ---------- stacked cards ---------- */
   /*
-    A sticky card can only move inside the content of its parent. The last card sits at the very
-    end of the stack, so without room below it the stack ends the moment the card reaches its pin and
-    it never holds. This empty block is that room (padding would not count: the card is held by the
-    content box): the last card (Energy & utilities) stays pinned for 40rem of scroll (400px at
-    1512), and only then does the stack leave. The first part of that is the eased arrival of the
-    card (smooth-pin.ts, about 0.3 of a screen), the rest the card rests at its pin: about 120px at
-    1512, one beat before the case studies come in. It was 60rem (about 320px of rest) until
-    2026-12-07, when the user felt it as an empty stretch of scrolling before the photo arrived. It
-    is the one number to change for a shorter or longer hold.
+    The last card (Energy & utilities) does not stick (user request, 2026-12-07). A sticky card can
+    only move inside the content of its parent, and this one sits at the very end of the stack, so it
+    has no room to stick in: it climbs to 90 and goes straight on. Until then an empty block of 40rem
+    under the stack held it at its pin; adding room under the stack again would bring the hold back.
 
-    The room carries the middle line on: the line of the cards is the left border of their text half,
-    which starts on the middle of the page (the 1px grid line of the split, as in .ind__intro-right),
-    so the empty block starts its own border there. Without it the line stopped at the bottom of the
-    pinned card and did not reach the case studies.
-  */
-  .ind__stack::after {
-    content: '';
-    display: block;
-    height: 40rem;
-    margin-left: 50%;
-    border-left: 1px solid var(--ink-20);
-  }
-  /*
     How the four cards leave. A sticky card is held inside its parent and is let go when the bottom
     of its margin box meets the bottom of the stack. The cards are pinned at 0 / 30 / 60 / 90 design
     px, so with no margins the lowest one (Energy & utilities) was let go first, then the next, and

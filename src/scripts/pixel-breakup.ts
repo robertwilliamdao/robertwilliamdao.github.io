@@ -2,8 +2,9 @@
   The pixel break-up, shared by the two page transitions that use it:
     - What we do over The solution (solution-reveal.ts)
     - The solution over Products (solution-exit.ts)
-  and by the cover photo of the case studies (cover-pixels.ts), which is not pinned and only breaks
-  up inside its own frame (the `scrolls` option).
+  and by blocks that are not pinned and only break up inside their own frame (the `scrolls` option):
+  the cover photo of the case studies (cover-pixels.ts), the hero over the airport photo and the
+  people section over the FAQ (both through scroll-breakup.ts).
 
   Spec: reference/solution/solution-reveal-spec.md (section 2). The bottom screen of the target is a
   grid of 44 columns of square pixels. Each pixel has a threshold; a scrubbed progress p (0 to 1)
@@ -62,9 +63,11 @@ export function createBreakup(o: {
     is one screen tall or more, with the grid on its bottom screen.
   */
   scrolls?: boolean;
+  /** the colour token of the square that shows before a pixel goes (default `--orange`; the hero is orange itself, so it uses `--ink`) */
+  beat?: string;
 }): Breakup {
   const { target } = o;
-  const ORANGE = token('--orange');
+  const ORANGE = token(o.beat ?? '--orange');
 
   const beat = document.createElement('canvas');
   beat.className = 'sol__beat';

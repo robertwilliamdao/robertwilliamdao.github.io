@@ -108,6 +108,9 @@ const specs = [
   <div class="hero__graphic">
     <noscript><img class="hero__fallback" src="/graphics/hero/hero-graphic.svg" alt="" width="890" height="928" /></noscript>
   </div>
+
+  <!-- the hero darkens as it scrolls away (index.astro); it lies inside the hero, so it breaks up into pixels with it -->
+  <div class="hero__dim" aria-hidden="true"></div>
 </section>
 
 <script>
@@ -147,6 +150,32 @@ const specs = [
     overflow: hidden;
     background: var(--orange);
     color: var(--ink);
+  }
+
+  /*
+    Scrolling away (index.astro, src/scripts/scroll-breakup.ts): the hero breaks up into pixels over
+    the airport photo. The dimming is a layer inside the hero (opacity follows --p, the share of the
+    hero that has scrolled away, set on .reveal), and the squares that show before a pixel goes are
+    drawn on a canvas that the script adds as the last child of the hero.
+  */
+  .hero__dim {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: var(--ink);
+    opacity: calc(var(--p, 0) * 0.5);
+    pointer-events: none;
+  }
+  :global(.reveal.is-depth) .hero__dim {
+    display: block;
+  }
+  .hero > :global(.sol__beat) {
+    position: absolute;
+    z-index: 5;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
   }
 
   /*

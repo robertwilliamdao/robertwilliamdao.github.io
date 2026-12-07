@@ -7,8 +7,10 @@
   goes at once; pinning again plays it again.
 
   A card counts as pinned when its top edge is at (or above, once the stack ends) its own sticky
-  `top`. The script adds `.is-stuck` to the card and `.is-armed` to the section; what is hidden is
-  in Industries.astro. Cards that are already pinned when the page loads (a reload half way down)
+  `top`. The last card does not stick: it reaches its place and moves straight on, so a name that
+  waited for that moment would only show as the bar leaves the screen. Its name builds while it
+  climbs the last LAST_EARLY of a screen instead. The script adds `.is-stuck` to the card and
+  `.is-armed` to the section; what is hidden is in Industries.astro. Cards that are already pinned when the page loads (a reload half way down)
   show their name without the flip. Without the script nothing is hidden. With reduced motion the
   name shows at once.
 
@@ -26,6 +28,9 @@ const SPREAD = 0.35;
 
 /** swapChars adds up to this much jitter to each letter's turn */
 const JITTER = 0.06;
+
+/** share of the screen height: how far below its place the last card's name starts to build */
+const LAST_EARLY = 0.25;
 
 export function initIndustriesPin(root: HTMLElement) {
   const cards = [...root.querySelectorAll<HTMLElement>('.card')];
@@ -69,7 +74,8 @@ export function initIndustriesPin(root: HTMLElement) {
   let ready = false;
   const update = () => {
     cards.forEach((card, i) => {
-      const stuck = card.getBoundingClientRect().top <= tops[i] + TOLERANCE;
+      const early = i === cards.length - 1 ? LAST_EARLY * window.innerHeight : 0;
+      const stuck = card.getBoundingClientRect().top <= tops[i] + early + TOLERANCE;
       if (stuck === card.classList.contains('is-stuck')) return;
       card.classList.toggle('is-stuck', stuck);
       if (!stuck) settle(i);
