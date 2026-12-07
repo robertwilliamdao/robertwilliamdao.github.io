@@ -87,3 +87,114 @@ export const caseCharts: Record<string, CaseCharts> = {
     },
   },
 };
+
+// ---------------------------------------------------------------------------------------------
+// PLACEHOLDER data for cases 02-04. There is no Figma data for these cases yet. Each one has the
+// same shape as Velora (117 stems, 9 nodes, the same grid and rings) so the charts can change
+// from one case to the next with the morph in src/scripts/case-charts-anim.ts. Replace an entry
+// with the real data when it exists; keep the stem and node count, or the morph falls back to a
+// plain draw-in.
+// ---------------------------------------------------------------------------------------------
+const f2 = (n: number) => +n.toFixed(2);
+
+/** a small seeded random generator, so the placeholder series are the same on every build */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const bump = (t: number, centre: number, width: number) => Math.exp(-((t - centre) ** 2) / (2 * width * width));
+const smooth = (x: number) => {
+  const c = Math.min(1, Math.max(0, x));
+  return c * c * (3 - 2 * c);
+};
+
+/** the answers chart: the title, grid and baseline of Velora, with a series made from a shape */
+function placeholderAnswers(seed: number, shape: (t: number) => number): StemChart {
+  const v = caseCharts.velora.answers;
+  const rand = seeded(seed);
+  const count = v.stems.length;
+  return {
+    title: v.title,
+    baseline: v.baseline,
+    gridX: v.gridX,
+    gridY: v.gridY,
+    stems: Array.from({ length: count }, (_, i) => {
+      const h = shape(i / (count - 1)) + (rand() - 0.5) * 22;
+      return [Math.round(i * (v.stems[count - 1][0] / (count - 1))), f2(Math.min(232, Math.max(5, h)))] as [number, number];
+    }),
+  };
+}
+
+type NodeSpec = [label: string, cx: number, cy: number, r: number, side: 'l' | 'r', leader: number, hot?: boolean];
+
+/**
+ * The sources chart: the hub and rings of Velora, with nodes from a short list. `side` says on
+ * which side of the node the leader line and the label sit, `leader` is the length of the line.
+ */
+function placeholderSources(nodes: NodeSpec[]): RadialChart {
+  const v = caseCharts.velora.sources;
+  return {
+    box: v.box,
+    hub: v.hub,
+    hubR: v.hubR,
+    rings: v.rings,
+    nodes: nodes.map(([label, cx, cy, r, side, leader, hot]) => {
+      const near = side === 'r' ? cx + r + 2.17 : cx - r - 2.17;
+      const x1 = side === 'r' ? near : near - leader;
+      const x2 = side === 'r' ? near + leader : near;
+      return { label, cx, cy, r, x1: f2(x1), x2: f2(x2), lx: f2(side === 'r' ? x1 + 4.33 : x1), ly: f2(cy - 16.25), ...(hot ? { hot: true } : {}) };
+    }),
+  };
+}
+
+// 02 Meridian Air: two busy banks, morning and evening
+caseCharts['meridian-air'] = {
+  answers: placeholderAnswers(7, (t) => 36 + 150 * bump(t, 0.24, 0.11) + 120 * bump(t, 0.72, 0.13)),
+  sources: placeholderSources([
+    ['AMOS', 170, 74, 6.5, 'r', 62],
+    ['Crew roster', 76, 118, 6.5, 'l', 48],
+    ['Navitaire', 206, 150, 5.4, 'r', 55],
+    ['Fuel', 118, 150, 3.25, 'l', 60],
+    ['Parts', 52, 204, 4.3, 'l', 40],
+    ['Weather', 112, 232, 3.25, 'l', 34],
+    ['Flight ops', 146, 262, 7, 'r', 60],
+    ['SAP FI', 190, 214, 4.3, 'r', 66],
+    ['SAP HR', 240, 104, 5.4, 'l', 44, true],
+  ]),
+};
+
+// 03 Sahra Air: demand builds over the day, then eases
+caseCharts['sahra-air'] = {
+  answers: placeholderAnswers(23, (t) => 30 + 175 * smooth(t / 0.38) * (1 - 0.55 * smooth((t - 0.68) / 0.32))),
+  sources: placeholderSources([
+    ['Amadeus', 200, 96, 7, 'r', 50],
+    ['Revenue mgmt', 70, 92, 5.4, 'l', 52],
+    ['Loyalty', 214, 176, 4.3, 'r', 50],
+    ['Pricing', 106, 160, 3.25, 'l', 58],
+    ['Crew', 56, 196, 5.4, 'l', 44],
+    ['Catering', 118, 222, 3.25, 'l', 40],
+    ['Hub ops', 134, 250, 5.4, 'l', 58],
+    ['Fleet', 176, 240, 6.5, 'r', 54],
+    ['SAP HR', 244, 126, 5.4, 'l', 48, true],
+  ]),
+};
+
+// 04 Kestrel Air: short bursts when a freight bank lands
+caseCharts['kestrel-air'] = {
+  answers: placeholderAnswers(41, (t) => 44 + 118 * bump(t, 0.12, 0.035) + 160 * bump(t, 0.41, 0.04) + 100 * bump(t, 0.6, 0.05) + 175 * bump(t, 0.86, 0.035)),
+  sources: placeholderSources([
+    ['Cargo mgmt', 186, 86, 7.6, 'r', 56],
+    ['Warehouse', 90, 104, 5.4, 'l', 54],
+    ['Customs', 196, 166, 4.3, 'r', 60],
+    ['Tracking', 110, 172, 3.25, 'l', 50],
+    ['Uplift', 66, 190, 5.4, 'l', 54],
+    ['ULD', 100, 214, 3.25, 'l', 30],
+    ['Slots', 128, 244, 4.3, 'l', 62],
+    ['Ramp ops', 164, 252, 6.5, 'r', 58],
+    ['SAP HR', 244, 118, 5.4, 'l', 46, true],
+  ]),
+};

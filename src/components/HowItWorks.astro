@@ -7,8 +7,18 @@
 // keeps its Figma sizes and the scene canvas fills the remaining space edge to edge. The scene is
 // drawn in design pixels at the page scale, so a wider or taller box shows more of the lattice.
 //
+// Step 01 is not driven by the scroll: it comes in on a clock after What we do has broken up (see
+// src/scripts/solution-reveal.ts and solution-entrance.ts, spec in reference/solution/). The track
+// starts with a lead (.how__lead: the reveal plus the hold) and the story scrolls on from step 01.
+//
 // Copy note: Figma names step 01 "Map context" in its own frame and "Read sources" in the other
-// four frames. This page uses "Map context" everywhere.
+// four frames. This page uses "Map context" everywhere (Figma 606:10713, the frame the handoff
+// spec points at, also says "Map context"; the spec text says "Read sources").
+//
+// Step 04 "Ask anything" has two chat boxes over the canvas (.how__ask). Their copy is in
+// src/data/ask-chats.ts; how-ask.ts places them and types them on while the page scrolls.
+import { ASK_CHATS } from '../data/ask-chats';
+
 const names = ['Map context', 'Set the rules', 'Build one layer', 'Ask anything', 'Learn from use'];
 
 const steps = [
@@ -58,6 +68,10 @@ const first = steps[0];
 ---
 
 <section class="how" id="how-it-works" aria-label="How it works" data-how-it-works data-step="1" data-steps={JSON.stringify(steps)}>
+  <span class="how__lead" aria-hidden="true"></span>
+  <span class="how__reveal" aria-hidden="true"></span>
+  <span class="how__first" aria-hidden="true"></span>
+  <span class="how__exit" aria-hidden="true"></span>
   <div class="how__sticky">
     <div class="how__frame">
       <aside class="how__sidebar">
@@ -85,7 +99,7 @@ const first = steps[0];
               <li class="how__row spec-row mono-14" data-step-row data-state={i === 0 ? 'active' : 'queued'}>
                 <span class="how__num">{String(i + 1).padStart(2, '0')}</span>
                 <span class="how__name">{name}</span>
-                <span class="spec-row__leader" aria-hidden="true"></span>
+                <span class="spec-row__leader" aria-hidden="true"><i class="how__fill"></i></span>
                 <span class="how__state">
                   <i aria-hidden="true"></i>
                   <span data-bind="row-status">{i === 0 ? 'Active' : 'Queued'}</span>
@@ -95,10 +109,12 @@ const first = steps[0];
           </ol>
 
           <div class="how__hud-slot">
-            <!-- The mini charts (302x120, one per step) are not exported yet: drop them into .how__hud-chart -->
+            <!-- The mini charts: step 01 is drawn by solution-entrance.ts, steps 02-05 from public/graphics/how/step*-chart.svg (step-transition.ts) -->
             <div class="how__hud corners">
               <p class="how__hud-title mono-14" data-bind="hud-title">{first.hud[0]}</p>
-              <div class="how__hud-chart" data-hud-chart></div>
+              <div class="how__hud-chart" data-hud-chart>
+                <canvas class="how__hud-canvas" aria-hidden="true"></canvas>
+              </div>
               <div class="how__hud-axis mono-12">
                 <span class="how__hud-start" data-bind="hud-start">{first.hud[1]}</span>
                 <span class="how__hud-end" data-bind="hud-end">{first.hud[2]}</span>
@@ -111,6 +127,19 @@ const first = steps[0];
       <div class="how__stage">
         <div class="how__scene">
           <canvas class="how__canvas" width="1138" height="856" aria-hidden="true"></canvas>
+          <div class="how__ask" aria-hidden="true" data-ask>
+            {ASK_CHATS.map((chat) => (
+              <div class="how__chat corners" data-chat data-side={chat.side}>
+                <i class="how__chat-pin"></i>
+                <p class="how__chat-eyebrow ask-eyebrow" data-part="eyebrow">{chat.eyebrow}</p>
+                <p class="how__chat-question ask-question" data-part="question">{chat.question}</p>
+                <div class="how__chat-answer">
+                  <span class="how__chat-wait ask-eyebrow" data-wait></span>
+                  <p class="ask-answer" data-part="answer">{chat.answer}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
         <div class="how__footer">
           <p class="how__status mono-14">
@@ -118,10 +147,11 @@ const first = steps[0];
             <span data-bind="status-1">{first.status[1]}</span>
             <span data-bind="status-2">{first.status[2]}</span>
           </p>
-          <p class="how__title display-100" data-bind="title">{first.title}</p>
+          <p class="how__title display-100"><span class="how__title-line"><span class="txt" data-bind="title">{first.title}</span></span></p>
         </div>
       </div>
     </div>
+    <canvas class="how__rules" aria-hidden="true"></canvas>
   </div>
 </section>
 
@@ -133,11 +163,94 @@ const first = steps[0];
 <style>
   /* Tall track: the sticky stage stays pinned while the page scrolls through it. */
   .how {
+    /*
+      The lead is the reveal plus the hold (--sol-reveal and --sol-hold, index.astro): step 01 plays
+      in while the page stays still. Without the reveal the lead is 0.
+      After it the story scrolls on from step 01's end (--how-p0) to step 05: every step is
+      --how-step vh of scroll, then the last frame holds for --how-hold vh (handoff spec, section 1).
+      The numbers are plain counts of vh, read by how-it-works.ts as well.
+    */
+    --how-lead: calc(var(--sol-reveal, 0px) + var(--sol-hold, 0px));
+    --how-p0: 1;
+    --how-step: 120;
+    /*
+      A stop at each of the four boundaries between steps, in vh of scroll. The scene rests, the text
+      changes in the middle of the stop, then the next step starts to move. Added to the track four
+      times. 0 gives the handoff's plain 120vh steps (how-it-works.ts, onScroll). 0 since 2026-12-06: the
+      user saw the graphic freeze at every step change, so there are no stops. It was 40.
+    */
+    --how-dwell: 0;
+    /*
+      Every step gets the same stretch of scroll, step + dwell (160vh): that is how long the line in
+      its row of the step list takes to fill, and the step changes when the line touches the end.
+      Steps 02 to 04 have exactly that much between two changes. Step 01 and step 05 do not, so
+      --how-first adds scroll before the story starts (the picture of step 01 rests while its line
+      fills) and --how-hold, the last frame, is cut to the rest. Both follow from step and dwell, so
+      change those two and the five stretches stay equal.
+    */
+    --how-first: calc(var(--how-step) + var(--how-dwell) / 2 - (1 - var(--how-p0)) * var(--how-step));
+    --how-hold: calc(var(--how-dwell) / 2);
+    /*
+      The exit is the stretch at the end where the stage stays pinned while it breaks up into
+      pixels over Products (--sol-exit, index.astro; solution-exit.ts). The stage has the ink
+      background, not the track, so the holes show Products and not ink.
+    */
+    --how-exit: var(--sol-exit, 0px);
     position: relative;
-    height: 700vh;
-    height: 700svh;
-    background: var(--ink);
+    height: calc(var(--how-lead) + (100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1vh + var(--how-exit));
+    height: calc(var(--how-lead) + (100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1svh + var(--how-exit));
     color: var(--cream);
+  }
+  /* nothing scrubs with reduced motion: no stops, no extra scroll, the handoff's own end hold */
+  @media (prefers-reduced-motion: reduce) {
+    .how {
+      --how-dwell: 0;
+      --how-first: 0;
+      --how-hold: 40;
+    }
+  }
+
+  /* only measured by the script */
+  .how__lead {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: var(--how-lead);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* only measured by the script: the break-up of What we do (--sol-reveal). Step 01 builds from its end to the end of --how-first */
+  .how__reveal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: var(--sol-reveal, 0px);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* only measured by the script: the scroll before the story starts (--how-first) */
+  .how__first {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: calc(var(--how-first) * 1vh);
+    height: calc(var(--how-first) * 1svh);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* only measured by the script */
+  .how__exit {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    height: var(--how-exit);
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .how__sticky {
@@ -149,6 +262,7 @@ const first = steps[0];
     height: 100vh;
     height: 100svh;
     overflow: hidden;
+    background: var(--ink);
   }
 
   .how__frame {
@@ -167,6 +281,9 @@ const first = steps[0];
     padding: calc(20 * var(--u)) var(--grid-gutter) calc(20 * var(--u)) var(--grid-margin);
     border-right: 1px solid var(--cream-a20);
   }
+  .how.is-sol-pre .how__sidebar {
+    border-right-color: transparent;
+  }
   .how__sidebar-content {
     display: flex;
     flex-direction: column;
@@ -179,7 +296,15 @@ const first = steps[0];
     flex: none;
     flex-direction: column;
     gap: calc(20 * var(--u));
-    min-height: calc(143 * var(--u));
+    /*
+      The box is as tall as its text (label, 20px, body), so the line, the readouts and the step list
+      under it sit 40px below the last line of the body and move with its length (step-transition.ts
+      glides them when the step changes). A 5-line body, as in Figma, leaves everything where it was.
+    */
+  }
+  /* the entrance switches the label square on (--sq) and draws the dividers from the left (--k) */
+  .how__intro :global(.section-label)::before {
+    opacity: var(--sq, 1);
   }
   /* zero-height line: the 1px rule sits just above its slot, as in Figma */
   .how__divider {
@@ -188,6 +313,8 @@ const first = steps[0];
     height: 0;
     margin: 0;
     border: 0;
+    /* the browser's hr has overflow: hidden, which would cut off the line above the zero-height box */
+    overflow: visible;
   }
   .how__divider::before {
     content: '';
@@ -195,6 +322,8 @@ const first = steps[0];
     inset: -1px 0 auto;
     height: 1px;
     background: var(--cream-a20);
+    transform: scaleX(var(--k, 1));
+    transform-origin: 0 50%;
   }
 
   .how__readouts {
@@ -236,7 +365,30 @@ const first = steps[0];
     color: var(--cream-a40);
   }
   .how__row .spec-row__leader {
+    position: relative;
+    overflow: hidden; /* the line of the active row slides out past the end of the leader and is cut off there */
     margin: 0 calc(8 * var(--u));
+  }
+  /*
+    The line that fills the leader of the active row while the story scrolls (how-it-works.ts,
+    renderFill): a solid 1px line over the dotted one, from the name to the state word. At the end
+    the step changes and the line slides off to the right. Its width is a scale from the left.
+  */
+  .how__fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--leader-y);
+    height: 1px;
+    background: var(--orange);
+    transform: scaleX(0);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .how__fill {
+      display: none;
+    }
   }
   .how__num {
     flex: none;
@@ -268,6 +420,15 @@ const first = steps[0];
   .how__row[data-state='active'] .how__state i {
     display: block;
   }
+  /* live loop (after 2 s of the entrance): the active dot blinks, 600 ms on and 600 ms at 15% */
+  .how.is-live .how__row[data-state='active'] .how__state i {
+    animation: how-blink 1.2s steps(1, end) infinite;
+  }
+  @keyframes how-blink {
+    50% {
+      opacity: 0.15;
+    }
+  }
 
   /* mini chart box */
   .how__hud-slot {
@@ -290,15 +451,37 @@ const first = steps[0];
   .how__hud-title {
     white-space: nowrap;
   }
+  /* before the entrance reaches it, the box has no frame and no brackets */
+  .how__hud.is-pre {
+    --corner-color: transparent;
+    border-color: transparent;
+  }
   .how__hud-chart {
+    position: relative;
     min-height: 0;
   }
+  .how__hud-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
   .how__hud-axis {
+    position: relative;
     display: flex;
     justify-content: space-between;
-    padding-top: calc(7 * var(--u));
-    border-top: 1px solid var(--cream-a40);
+    padding-top: calc(8 * var(--u));
     white-space: nowrap;
+  }
+  /* the 1px baseline; the entrance draws it from the left (--k) */
+  .how__hud-axis::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--cream-a40);
+    transform: scaleX(var(--k, 1));
+    transform-origin: 0 50%;
   }
   .how__hud-start {
     color: var(--kraft-a70);
@@ -327,6 +510,120 @@ const first = steps[0];
     width: 100%;
     height: 100%;
   }
+  /*
+    Step 04, "Ask anything": two chat boxes over the canvas (handoff spec v2, section 4; Figma
+    question-card / Q-03 at the reduced sizes in the spec). how-ask.ts puts each box next to its
+    meeting point (--x, --y in design pixels) and drives the rest through --o (corners, px out),
+    --ca, --fa, --bub and --oa (how much of the corners, frame, bubble fill and answer outline have
+    come). The text types on while the page scrolls.
+  */
+  .how__ask {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .how__chat {
+    --corner-color: var(--cream-a80);
+    --corner-size: calc(10 * var(--u));
+    position: absolute;
+    left: calc(var(--x, 0) * var(--u));
+    top: calc(var(--y, 0) * var(--u));
+    box-sizing: border-box;
+    width: calc(236 * var(--u));
+    padding: calc(13 * var(--u));
+    color: var(--cream);
+    isolation: isolate;
+    visibility: hidden;
+  }
+  .how__chat:global(.is-on) {
+    visibility: visible;
+  }
+  /* fill and 1px outline */
+  .how__chat::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--ink);
+    border: 1px solid var(--cream-a15);
+    opacity: var(--fa, 0);
+  }
+  /* the four corners slide in from --o design pixels outside the box */
+  .how__chat.corners::after {
+    inset: calc(-1px - var(--o, 14) * var(--u));
+    opacity: var(--ca, 0);
+  }
+  /* the 5px square where the line lands on the box edge */
+  .how__chat-pin {
+    position: absolute;
+    top: calc(50% - 2.5 * var(--u));
+    width: calc(5 * var(--u));
+    height: calc(5 * var(--u));
+    background: var(--orange);
+  }
+  .how__chat[data-side='right'] .how__chat-pin {
+    left: calc(-2.5 * var(--u));
+  }
+  .how__chat[data-side='left'] .how__chat-pin {
+    right: calc(-2.5 * var(--u));
+  }
+  .how__chat-answer p {
+    margin: 0;
+  }
+  .how__chat-eyebrow {
+    margin: 0;
+    height: calc(11 * var(--u));
+    padding-top: calc(1 * var(--u));
+    color: var(--kraft);
+    white-space: nowrap;
+  }
+  /* the question: right-aligned bubble, 8% cream fill */
+  .how__chat-question {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: calc(176 * var(--u));
+    margin: calc(10 * var(--u)) 0 0 auto;
+    /* the text sits 2px higher than a plain 8px padding puts it: the reference draws it from the top of the em box */
+    padding: calc(6 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));
+  }
+  .how__chat-question::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--cream-a8);
+    opacity: var(--bub, 0);
+  }
+  /* the answer: 1px outline, no fill; "ANSWERING" sits in it until the answer starts */
+  .how__chat-answer {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    margin-top: calc(10 * var(--u));
+    padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(9 * var(--u));
+  }
+  .how__chat-answer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--cream-a15);
+    opacity: var(--oa, 0);
+  }
+  .how__chat-wait {
+    position: absolute;
+    top: calc(8 * var(--u));
+    left: calc(10 * var(--u));
+    color: var(--kraft);
+    white-space: nowrap;
+  }
+  /* the part of a text that has not typed yet keeps its room, so the lines never re-break */
+  .how__chat :global([data-off]) {
+    visibility: hidden;
+  }
+
   .how__footer {
     display: flex;
     flex: none;
@@ -334,7 +631,21 @@ const first = steps[0];
     justify-content: space-between;
     min-height: calc(126 * var(--u));
     /* left edge on column 4 (the stage starts 1px after column 3), right edge on column 12 */
-    padding: calc(20 * var(--u)) var(--grid-margin) calc(20 * var(--u)) calc(var(--grid-gutter) - 1px);
+    padding: calc(16 * var(--u)) var(--grid-margin) calc(20 * var(--u)) calc(var(--grid-gutter) - 1px);
+  }
+  /* the rule between the map and the footer (the entrance draws it on .how__rules until it ends) */
+  .how__footer {
+    position: relative;
+  }
+  .how__footer::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--cream-a20);
+  }
+  .how.is-sol-pre .how__footer::before {
+    opacity: 0;
   }
   .how__status {
     display: flex;
@@ -344,8 +655,47 @@ const first = steps[0];
   .how__status-live {
     color: var(--kraft);
   }
+  /* while the characters flip, a wider letter must not wrap the line */
+  .how.is-step-fx .how__status > span {
+    white-space: pre;
+  }
   .how__title {
     text-align: right;
     white-space: nowrap;
+  }
+  /* the headline is one line box; the data-dot effect lays a canvas over it */
+  .how__title-line {
+    position: relative;
+    display: block;
+    width: max-content;
+  }
+  .how__title .txt {
+    display: block;
+  }
+  /* made by the entrance script, so Astro's scoping does not reach them */
+  .how__title :global(.fx-dots) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .how :global(.fx-cur) {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    display: block;
+  }
+
+  /* the sidebar edge and the footer rule while the entrance plays */
+  .how__rules {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .how:not(.is-sol-pre) .how__rules {
+    display: none;
   }
 </style>

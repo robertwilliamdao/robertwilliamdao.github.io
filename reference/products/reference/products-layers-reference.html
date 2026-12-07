@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>strata · Products layer stack (reference)</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#E8E6E0;color:#1E1E1E;font-family:ui-monospace,Menlo,monospace}
+  .wrap{display:grid;grid-template-columns:280px 1fr;height:100%;align-items:center;padding:0 40px}
+  .tabs{list-style:none;font-size:13px;letter-spacing:.02em;text-transform:uppercase}
+  .tabs li{padding:14px 0 14px 16px;border-top:1px solid #C0BEB9;cursor:pointer;position:relative;color:rgba(30,30,30,.45)}
+  .tabs li:last-child{border-bottom:1px solid #C0BEB9}
+  .tabs li.on{color:#1E1E1E}
+  .tabs li.on:before{content:'';position:absolute;left:0;top:19px;width:6px;height:6px;background:#E2572B}
+  .stage{display:flex;justify-content:center;align-items:center;height:100%}
+  #host svg{width:auto;height:min(86vh,796px);display:block;overflow:visible}
+  .ctrl{position:fixed;right:16px;bottom:16px;display:flex;gap:6px}
+  .ctrl button{font:12px/1 monospace;text-transform:uppercase;background:#E8E6E0;border:1px solid #1E1E1E;padding:9px 11px;cursor:pointer;color:#1E1E1E}
+  .ctrl button.on{background:#E2572B}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <ul class="tabs" id="tabs"><li data-i="0" class="on">01 Foundation</li><li data-i="1">02 Marketplace</li><li data-i="2">03 Governance</li><li data-i="3">04 AI Agents</li></ul>
+  <div class="stage"><div id="host"></div></div>
+</div>
+<div class="ctrl"><button id="replay">Replay</button><button id="auto">Auto-cycle: off</button><button id="slow">Slow ×4: off</button><button id="fx">Skipped layer: fade</button></div>
+<script src="svg-data.js"></script>
+<script src="products-layers.js"></script>
+</body>
+</html>

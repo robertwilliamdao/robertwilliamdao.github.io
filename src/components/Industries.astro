@@ -77,7 +77,8 @@ const industries = [
         </div>
 
         <div class="card__text">
-          <p class="card__bar mono-12">{c.heading}</p>
+          {/* the same name is the heading below, so the bar is hidden from screen readers (its text is rebuilt letter by letter, industries-pin.ts) */}
+          <p class="card__bar mono-12" aria-hidden="true"><span class="card__bar-text">{c.heading}</span></p>
 
           <div class="card__inner">
             <div class="card__heading">
@@ -106,9 +107,9 @@ const industries = [
                 </ul>
               </div>
 
-              <a class="cta button-14 card__cta" href="#">
-                <span>learn more</span>
-                <i class="cta__icon" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+              <a class="cta button-14 card__cta" href="#" data-btn="secondary">
+                <span data-btn-label>learn more</span>
+                <i class="cta__icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
               </a>
             </div>
           </div>
@@ -117,6 +118,31 @@ const industries = [
     ))}
   </div>
 </div>
+
+<script>
+  // The name in the coloured bar of a card shows only while the card is pinned (src/scripts/industries-pin.ts).
+  import { initIndustriesPin } from '../scripts/industries-pin';
+  // Each card glides into its pin instead of stopping dead (src/scripts/smooth-pin.ts). The cards sit one
+  // after the other in .ind__stack, so the natural top of card i is the top of the stack plus i card heights.
+  // Entry only: the cards leave with the stack. The last card is kept inside the stack, so it never hangs over
+  // the case studies. The name in the bar builds when a card has landed (industries-pin.ts reads its top).
+  import { initSmoothPin } from '../scripts/smooth-pin';
+  document.querySelectorAll<HTMLElement>('.ind').forEach((root) => {
+    initIndustriesPin(root);
+    const stack = root.querySelector<HTMLElement>('.ind__stack');
+    if (!stack) return;
+    root.querySelectorAll<HTMLElement>('.card').forEach((card, i) => {
+      initSmoothPin({
+        panel: card,
+        naturalTop: () => stack.getBoundingClientRect().top + i * card.offsetHeight,
+        top: () => parseFloat(getComputedStyle(card).top) || 0,
+        end: stack,
+        exit: false,
+        limit: stack,
+      });
+    });
+  });
+</script>
 
 <style>
   .ind {
@@ -139,15 +165,65 @@ const industries = [
     padding: 6rem 0 6rem 3rem;
   }
   .ind__intro-right {
+    position: relative;
+    border-left: 1px solid var(--ink-20);
+  }
+  /*
+    The first card glides into its pin and lags below its natural place for a moment (smooth-pin.ts):
+    first it is lower than the intro that ends above it, then, as the page scrolls on, lower than the
+    top of the screen. The divider carries on behind it through all of that, so the line never breaks.
+    The glide takes EASE (0.3) screen heights of scroll and the card lags by at most a quarter of that,
+    so 40svh is enough. The card lies over this part again once it has landed.
+  */
+  .ind__intro-right::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: -1px;
+    height: 40svh;
     border-left: 1px solid var(--ink-20);
   }
 
   /* ---------- stacked cards ---------- */
+  /*
+    A sticky card can only move inside the content of its parent. The last card sits at the very
+    end of the stack, so without room below it the stack ends the moment the card reaches its pin and
+    it never holds. This empty block is that room (padding would not count: the card is held by the
+    content box): the last card (Energy & utilities) stays pinned for 40rem of scroll (400px at
+    1512), and only then does the stack leave. The first part of that is the eased arrival of the
+    card (smooth-pin.ts, about 0.3 of a screen), the rest the card rests at its pin: about 120px at
+    1512, one beat before the case studies come in. It was 60rem (about 320px of rest) until
+    2026-12-07, when the user felt it as an empty stretch of scrolling before the photo arrived. It
+    is the one number to change for a shorter or longer hold.
+
+    The room carries the middle line on: the line of the cards is the left border of their text half,
+    which starts on the middle of the page (the 1px grid line of the split, as in .ind__intro-right),
+    so the empty block starts its own border there. Without it the line stopped at the bottom of the
+    pinned card and did not reach the case studies.
+  */
+  .ind__stack::after {
+    content: '';
+    display: block;
+    height: 40rem;
+    margin-left: 50%;
+    border-left: 1px solid var(--ink-20);
+  }
+  /*
+    How the four cards leave. A sticky card is held inside its parent and is let go when the bottom
+    of its margin box meets the bottom of the stack. The cards are pinned at 0 / 30 / 60 / 90 design
+    px, so with no margins the lowest one (Energy & utilities) was let go first, then the next, and
+    so on: the strips at the top closed up and the cards went off as one pile. The margin below a
+    card is the gap to the lowest pin (90 minus its own), so all four are let go at the same moment
+    and leave as one cluster with the strips still 30px apart. The next card pulls itself up by the
+    same amount (a negative margin top), so the cards lie in the page exactly as before: the
+    margins only change when each card is let go.
+  */
   .card {
     --bar-bg: var(--kraft);
     --bar-fg: var(--ink);
     position: sticky;
     top: calc(var(--top) * 0.1rem);
+    margin-bottom: calc((90 - var(--top)) * 0.1rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     /*
@@ -161,6 +237,10 @@ const industries = [
     padding: 0 var(--page-pad);
     background: var(--cream);
     border-top: 1px solid var(--ink-20);
+  }
+  /* the margin below the card before it (90 minus that card's top, which is 30 less than this one's) */
+  .card + .card {
+    margin-top: calc((var(--top) - 120) * 0.1rem);
   }
   .card[data-bar='steel'] { --bar-bg: var(--steel); }
   .card[data-bar='orange'] { --bar-bg: var(--orange); }
@@ -214,6 +294,17 @@ const industries = [
     background: var(--bar-bg);
     color: var(--bar-fg);
     text-align: right;
+  }
+
+  /* the name builds itself when the card pins (industries-pin.ts): the box keeps the width of the whole name */
+  .card__bar-text {
+    display: inline-block;
+    white-space: nowrap;
+    text-align: left;
+  }
+  /* it shows only while the card is pinned (industries-pin.ts adds .is-armed and .is-stuck) */
+  .ind.is-armed .card:not(.is-stuck) .card__bar-text {
+    visibility: hidden;
   }
 
   .card__inner {

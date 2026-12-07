@@ -20,11 +20,12 @@ const rem = (px: number) => `${+(px / 10).toFixed(3)}rem`;
 ---
 
 <div class="stems" role="img" aria-label={label}>
-  <div class="stems__plot" aria-hidden="true">
+  <div class="stems__plot" aria-hidden="true" data-baseline={chart.baseline}>
     {chart.gridY.map((y) => <i class="stems__gy" style={`top: ${rem(y)}`}></i>)}
     {chart.gridX.map(([x]) => <i class="stems__gx" style={`left: ${pct(x)}`}></i>)}
+    {/* data-h is the height in design px; src/scripts/case-charts-anim.ts morphs between cases with it */}
     {chart.stems.map(([x, h]) => (
-      <i class="stems__stem" style={`left: ${pct(x)}; top: ${rem(chart.baseline - h)}; height: ${rem(h)}`}></i>
+      <i class="stems__stem" data-h={h} style={`left: ${pct(x)}; top: ${rem(chart.baseline - h)}; height: ${rem(h)}`}></i>
     ))}
   </div>
 

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>strata · buttons · pixel-fill hover (reference)</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Monark,monospace;color:#1E1E1E;background:#E8E6E0;min-height:100vh}
+  .band{padding:40px 60px;display:flex;flex-direction:column;gap:30px}
+  .band.o{background:#CF5F33}.band.c{background:#E8E6E0}
+  .item h2{font:400 13px/1 Monark,monospace;letter-spacing:.02em;text-transform:uppercase;margin-bottom:6px}
+  .item p{font:400 13px/1.35 "42dot Sans",sans-serif;margin-bottom:12px;max-width:640px;opacity:.85}
+  .row{display:flex;gap:40px;align-items:flex-start}
+  canvas{display:block;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="band o">
+  <div class="item"><h2>Primary · Request a demo</h2><p>Ink button on orange. Kraft clusters, icon to arrow, label and arrow end ink on kraft.</p><canvas data-b="primary"></canvas></div>
+</div>
+<div class="band c">
+  <div class="row">
+    <div class="item"><h2>Secondary · S1 ink fill (default)</h2><p>Outline button on cream. Ink clusters, label and arrow end cream on ink.</p><canvas data-b="s-ink"></canvas></div>
+    <div class="item"><h2>Secondary · S2 kraft fill (alternative)</h2><p>Kraft clusters, label and arrow stay ink. Behind a flag.</p><canvas data-b="s-kraft"></canvas></div>
+  </div>
+</div>
+<script src="buttons-hover.js"></script>
+</body>
+</html>

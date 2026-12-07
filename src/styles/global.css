@@ -169,13 +169,80 @@ button {
   white-space: nowrap;
 }
 
-/* CTA: 1px ink frame, label left, four-dot icon right. Width via --cta-w. Add .button-14. */
+/*
+  Button hover: the pixel fill (button-fx.ts, spec in reference/buttons/). A button is switched on
+  with data-btn="primary" (cta-demo: ink bar, kraft on hover) or data-btn="secondary" (item-link and
+  industry-link: outline, ink on hover). --btn-fill is the colour of the pixels and --btn-on the
+  colour a label and an icon take where a pixel covers them. Secondary S2 (kraft fill, ink label)
+  is switched on with data-btn-fill="kraft", on <html> for all of them or on one button.
+*/
+[data-btn] {
+  --btn-fill: var(--kraft);
+  --btn-on: var(--ink);
+  /* padding: one value for top, right, bottom and left, so a button is never tighter on one side. The button's own rule uses it: padding: var(--btn-pad) */
+  --btn-pad: 2.4rem;
+}
+[data-btn='secondary'] {
+  --btn-fill: var(--ink);
+  --btn-on: var(--cream);
+  --btn-pad: 1.8rem;
+}
+[data-btn-fill='kraft'] [data-btn='secondary'],
+[data-btn='secondary'][data-btn-fill='kraft'] {
+  --btn-fill: var(--kraft);
+  --btn-on: var(--ink);
+}
+/* made by the script: the pixels and the icon on a canvas, and a copy of the label that shows through the covered pixels */
+.fx-btn {
+  position: absolute;
+  pointer-events: none;
+}
+.fx-btn__on {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: inherit;
+  justify-content: inherit;
+  padding: inherit;
+  color: var(--btn-on);
+  pointer-events: none;
+  visibility: hidden;
+}
+/* while the hover runs the canvas draws the icon, so the real one steps aside */
+[data-btn].is-fx [data-btn-icon] {
+  visibility: hidden;
+}
+/*
+  Focus ring of a primary button (a full-width bar, so the ring sits inside the box). The pixels of
+  the hover lie over the button's own outline, so the ring is drawn by ::after, which paints above
+  them. It has two tones, cream with an ink line on each side, so it shows on the ink bar and on the
+  kraft fill.
+*/
+[data-btn='primary']:focus-visible {
+  outline: none;
+}
+[data-btn='primary']:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--cream);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink);
+  pointer-events: none;
+}
+
+/*
+  CTA (item-link, industry-link): 1px ink frame, label left, four-dot icon right. Width via
+  --cta-w. Add .button-14. Hover: see the button hover above.
+*/
 .cta {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: var(--cta-w, 29rem);
-  padding: 1.8rem 1.8rem 1.8rem 2rem;
+  /* the same padding on all four sides (--btn-pad above) */
+  padding: var(--btn-pad);
   border: 1px solid var(--ink);
 }
 .cta__icon {
@@ -194,6 +261,28 @@ button {
 .cta__icon b:nth-child(2) { top: 0; right: 0; }
 .cta__icon b:nth-child(3) { bottom: 0; right: 0; }
 .cta__icon b:nth-child(4) { bottom: 0; left: 0; }
+
+/*
+  A rendered line of a headline while it shows through the dot sweep (text-reveal.ts, text-fx.ts
+  dotReveal). The line shrinks to its text so the dots sweep over the text and not past it; the
+  canvas of dots lies over it. All of it is taken away when the effect ends.
+*/
+.fx-hl {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+}
+.fx-hl .txt {
+  display: block;
+}
+.fx-hl .fx-dots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 
 /* Dev only (Base.astro): press G to show the 12-column grid, margin and gutter 20px. */
 .grid-overlay {

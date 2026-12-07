@@ -99,7 +99,7 @@ const cards = [
       </ul>
     </div>
 
-    <h2 class="problem__headline display-90" id="problem-headline">
+    <h2 class="problem__headline display-90" id="problem-headline" data-reveal="headline">
       <span>Your data exists. </span><span class="is-strong">Now it answers.</span>
     </h2>
   </div>
@@ -145,7 +145,7 @@ const cards = [
 
             <div class="card__stat">
               <p class="card__stat-label display-30" style={`width: ${c.statLabelWidth / 10}rem`} set:html={c.statLabel} />
-              <p class="card__stat-value display-140">{c.stat}{c.statUnit && <span class="display-48">{c.statUnit}</span>}</p>
+              <p class="card__stat-value display-140" data-count>{c.stat}{c.statUnit && <span class="display-48">{c.statUnit}</span>}</p>
             </div>
           </div>
         </li>
@@ -154,17 +154,37 @@ const cards = [
   </ol>
 </section>
 
+<script>
+  // the left panel glides into its pin and out of it (src/scripts/smooth-pin.ts)
+  import { initSmoothPin } from '../scripts/smooth-pin';
+
+  document.querySelectorAll<HTMLElement>('.problem').forEach((section) => {
+    const panel = section.querySelector<HTMLElement>('.problem__left');
+    const cards = section.querySelector<HTMLElement>('.problem__cards');
+    // no eased release: the section is pinned at its bottom edge while it breaks up (solution-reveal.ts)
+    if (panel && cards) initSmoothPin({ panel, start: section, end: cards, exit: false });
+  });
+</script>
+
 <style>
   .problem {
     /* 12-column grid: the sticky panel starts on column 1, the cards fill columns 7 to 12 */
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--grid-gutter);
-    padding: 0 var(--grid-margin) 7.6rem;
+    padding: 0 var(--grid-margin);
     background: var(--cream);
     color: var(--ink);
 
     --leader-color: var(--ink-a60);
+    /*
+      The space under the last card (Figma: 76px), the padding of the left panel, and how far the
+      baseline of the headline sits above the bottom of its box (0.044em of 90px, line height 90%).
+      Together they put the letters of the headline on the bottom line of the last card.
+    */
+    --problem-end: 7.6rem;
+    --problem-pad: 2rem;
+    --problem-base: 0.4rem;
   }
 
   /* ---------- left, sticky ---------- */
@@ -172,8 +192,12 @@ const cards = [
     The left panel is exactly one screen tall and pinned to the top while the cards slide past
     on the right. Copy and table stay at the top, the headline at the bottom. The page scale is
     capped by the screen height (tokens.css), so the content always fits.
+    At the end of the section the panel stops a little below the last card: its bottom margin is
+    the space under that card minus its own padding and the baseline offset, so the letters of
+    the headline stand on the bottom line of the last card.
   */
   .problem__left {
+    margin-bottom: calc(var(--problem-end) - var(--problem-pad) - var(--problem-base));
     grid-column: 1 / span 6;
     position: sticky;
     top: 0;
@@ -184,7 +208,7 @@ const cards = [
     gap: 4rem;
     height: 100vh;
     height: 100svh;
-    padding: 2rem 0;
+    padding: var(--problem-pad) 0;
   }
 
   .problem__intro {
@@ -228,9 +252,11 @@ const cards = [
   }
 
   /* ---------- right, cards ---------- */
+  /* the bottom padding sits here, not on .problem, so the sticky left panel stays pinned to the section's last edge */
   .problem__cards {
     grid-column: 7 / span 6;
     padding-top: 3.6rem;
+    padding-bottom: var(--problem-end);
   }
   .problem__divider {
     height: 1px;

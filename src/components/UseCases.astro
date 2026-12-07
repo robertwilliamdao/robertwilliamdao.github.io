@@ -1,13 +1,17 @@
 ---
 // "In practice" use-case carousel (Figma 530:80258, 1512x1084). Five cards, three in view.
-// Icons are the exported SVGs in /graphics/icons. Prev/next scroll the track by one card.
-// The last value is the hover color of the card (Figma state frame 551:119526), a color token name.
+// Icons are the exported SVGs in /graphics/icons. Prev/next scroll the track by one card, and the row can be dragged.
+// Then the hover color of the card (Figma state frame 551:119526), a color token name, and the width of
+// the description text box in Figma px (it sets where the lines break: 313, 308, 349, 360, 360).
+// Every card holds two faces of the same size: the default one and the hover one (card color, ink
+// text and art). The pixel fill that reveals the hover face is in src/scripts/use-cases-hover.ts.
+const faces = ['base', 'hover'] as const;
 const cards = [
-  ['Operations', 'Ask about gates, crews and equipment in plain words, and get the answer before the next turnaround.', '/graphics/icons/icon-ops.svg', 'orange'],
-  ['Finance', "Pull hours, costs and margins from SAP without waiting for an analyst's export.", '/graphics/icons/icon-finance.svg', 'kraft'],
-  ['IT & security', 'Set access rules once. strata applies them to every person and every agent.', '/graphics/icons/icon-security.svg', 'steel'],
-  ['Data teams', 'Publish a data product once and let every team reuse it, instead of rebuilding the same pipeline.', '/graphics/icons/icon-data.svg', 'sage'],
-  ['AI teams', 'Give your agents one governed source with clear definitions, so they stop guessing.', '/graphics/icons/icon-ai.svg', 'green'],
+  ['Operations', 'Ask about gates, crews and equipment in plain words, and get the answer before the next turnaround.', '/graphics/icons/icon-ops.svg', 'orange', 313],
+  ['Finance', "Pull hours, costs and margins from SAP without waiting for an analyst's export.", '/graphics/icons/icon-finance.svg', 'kraft', 308],
+  ['IT & security', 'Set access rules once. strata applies them to every person and every agent.', '/graphics/icons/icon-security.svg', 'steel', 349],
+  ['Data teams', 'Publish a data product once and let every team reuse it, instead of rebuilding the same pipeline.', '/graphics/icons/icon-data.svg', 'sage', 360],
+  ['AI teams', 'Give your agents one governed source with clear definitions, so they stop guessing.', '/graphics/icons/icon-ai.svg', 'green', 360],
 ];
 ---
 
@@ -15,7 +19,7 @@ const cards = [
   <div class="uc__header">
     <div class="uc__heading">
       <div class="section-label mono-14"><span class="section-label__text">In practice</span></div>
-      <h2 class="uc__headline display-80" id="uc-headline">What your teams ask strata</h2>
+      <h2 class="uc__headline display-80" id="uc-headline" data-reveal="headline">What your teams ask strata</h2>
     </div>
     <div class="uc__arrows">
       <button class="uc__arrow" type="button" aria-label="Previous" data-prev disabled>
@@ -28,33 +32,42 @@ const cards = [
   </div>
 
   <ul class="uc__track" data-track>
-    {cards.map(([title, desc, icon, hover], i) => (
-      <li class="uc__card" style={`--hover: var(--${hover})`}>
-        <p class="uc__index mono-14">{String(i + 1).padStart(2, '0')}</p>
-        <img class="uc__icon" src={icon} alt="" width="244" height="244" loading="lazy" />
-        <div class="uc__copy">
-          <h3 class="uc__title body-32">{title}</h3>
-          <p class="uc__desc body-18">{desc}</p>
-        </div>
+    {cards.map(([title, desc, icon, hover, descW], i) => (
+      <li class="uc__card" style={`--hover: var(--${hover}); --desc-w: ${descW / 10}rem`} tabindex="0" data-uc-card>
+        {faces.map((face) => {
+          const Title = face === 'base' ? 'h3' : 'p'; // the hover face repeats the text for the eye only
+          return (
+            <div
+              class={`uc__face uc__face--${face}`}
+              aria-hidden={face === 'hover' ? 'true' : undefined}
+              data-uc-hover={face === 'hover' ? '' : undefined}
+            >
+              <p class="uc__index mono-14">{String(i + 1).padStart(2, '0')}</p>
+              <img class="uc__icon" src={icon} alt="" width="244" height="244" loading="lazy" draggable="false" />
+              <div class="uc__copy">
+                <Title class="uc__title body-32">{title}</Title>
+                <p class="uc__desc body-18">{desc}</p>
+              </div>
+            </div>
+          );
+        })}
       </li>
     ))}
   </ul>
+  <!-- the label that follows the mouse over the cards (use-cases-cursor.ts); eyebrow style, shown only with a mouse -->
+  <span class="uc__cursor section-label mono-14" aria-hidden="true" data-cursor><span class="section-label__text">Drag</span></span>
 </section>
 
 <script>
+  // The motion lives in src/scripts/use-cases-hover.ts (the pixel fill), use-cases-carousel.ts (the arrows and
+  // the drag) and use-cases-cursor.ts (the "Drag" label on the mouse).
+  import { initUseCasesHover } from '../scripts/use-cases-hover';
+  import { initUseCasesCarousel } from '../scripts/use-cases-carousel';
+  import { initUseCasesCursor } from '../scripts/use-cases-cursor';
   document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
-    const track = root.querySelector<HTMLElement>('[data-track]')!;
-    const prev = root.querySelector<HTMLButtonElement>('[data-prev]')!;
-    const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
-    const step = () => track.querySelector<HTMLElement>('li')!.offsetWidth;
-    const sync = () => {
-      prev.disabled = track.scrollLeft <= 1;
-      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
-    };
-    prev.addEventListener('click', () => track.scrollBy({ left: -step() }));
-    next.addEventListener('click', () => track.scrollBy({ left: step() }));
-    track.addEventListener('scroll', sync, { passive: true });
-    sync();
+    initUseCasesCarousel(root);
+    initUseCasesHover(root);
+    initUseCasesCursor(root);
   });
 </script>
 
@@ -114,37 +127,97 @@ const cards = [
   .uc__track::-webkit-scrollbar {
     display: none;
   }
-
-  .uc__card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    height: 59.8rem;
-    padding: 2rem;
-    /* Figma puts the 1px line on the right side of every card, as a solid color */
-    border-right: 1px solid var(--cream-20);
-    scroll-snap-align: start;
+  /* the row can be dragged with the mouse (use-cases-carousel.ts); a finger scrolls it natively */
+  .uc__track {
+    user-select: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .uc__track {
+      cursor: grab;
+    }
+  }
+  /* while it is dragged the cursor stays a closed hand (the cards keep their fill: use-cases-hover.ts) */
+  .uc__track.is-dragging {
+    cursor: grabbing;
   }
 
   /*
-    Hover (Figma 551:119526): the card fills with its own color, and the index, title, text and
-    icon turn ink. Touch screens have no hover, so this only runs where hover exists.
-    The icon is the same exported SVG, turned from cream to ink with a filter, because Figma has
-    no separate hover export yet. Swap it for an exported hover icon when one exists.
+    The "Drag" label on the mouse (use-cases-cursor.ts). It is only there with a mouse (the script adds
+    .uc--cursor): then the label is the cursor over the row and the browser's cursor is hidden. The eyebrow
+    style on a cream chip, so it reads on the dark card and on every card colour.
   */
-  @media (hover: hover) {
-    .uc__card:hover {
-      background: var(--hover);
-      color: var(--ink);
-    }
-    .uc__card:hover .uc__index,
-    .uc__card:hover .uc__desc {
-      color: var(--ink);
-    }
-    .uc__card:hover .uc__icon {
-      filter: brightness(0) invert(0.118);
-    }
+  .uc .uc__cursor {
+    display: none; /* (.section-label sets display: flex; this rule is the stronger one) */
+  }
+  .uc.uc--cursor .uc__cursor {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    padding: 0.9rem 1.2rem 0.9rem 1rem;
+    background: var(--cream);
+    color: var(--ink);
+    pointer-events: none;
+    will-change: transform;
+  }
+  .uc--cursor .uc__track,
+  .uc--cursor .uc__track.is-dragging {
+    cursor: none;
+  }
+
+  .uc__card {
+    position: relative;
+    height: 59.8rem;
+    /* Figma puts the 1px line on the right side of every card, as a solid color, in both states */
+    border-right: 1px solid var(--cream-20);
+    scroll-snap-align: start;
+  }
+  /* the card is focusable so the keyboard can reach the fill; the ring is drawn by the faces (below) */
+  .uc__card:focus-visible {
+    outline: none;
+  }
+
+  /*
+    Two faces of the same size, stacked (Figma 530:80258 default, 551:119526 hover). The hover face is
+    the card colour with ink text and art; use-cases-hover.ts cuts it with a clip-path made of the
+    pixels filled so far, so text and art change colour exactly where a pixel has landed. It is hidden
+    until the first pixel, and the card (not the face) takes the pointer.
+  */
+  .uc__face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 2rem;
+    pointer-events: none;
+  }
+  .uc__face--hover {
+    --focus: var(--ink);
+    background: var(--hover);
+    color: var(--ink);
+    visibility: hidden;
+  }
+  .uc__face--hover .uc__index,
+  .uc__face--hover .uc__desc {
+    color: var(--ink);
+  }
+  /*
+    The exported icon is cream with an orange square; on the card colour Figma draws it all in ink.
+    There is no exported hover icon yet, so the same SVG is turned to the ink token color with a filter.
+    The 5 small dots of the Finance icon lose their brown tones this way. Swap in the exported hover
+    SVGs (Figma icon-*-c) when they exist and remove the filter.
+  */
+  .uc__face--hover .uc__icon {
+    filter: brightness(0) invert(0.118);
+  }
+  /* keyboard focus: a 2px ring inside the card, in each face's own colour, so it changes with the pixels */
+  .uc__card:focus-visible .uc__face::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 2px solid var(--focus);
   }
   .uc__index {
     position: absolute;
@@ -166,7 +239,7 @@ const cards = [
     gap: 1.6rem;
   }
   .uc__desc {
-    max-width: 36rem;
+    max-width: var(--desc-w);
     color: var(--cream-a80);
   }
 </style>

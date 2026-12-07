@@ -25,8 +25,9 @@ const sizes = opt('sizes', '1512x920,1280x720,1920x950').split(',').map((s) => s
 
 // one screen tall in Figma: hero, how it works (pinned), what we do (pinned left), industries cards
 const PANELS = ['.hero', '.how__sticky', '.problem__left', '.ind .card'];
-// text scale 1.1x on request (CLAUDE.md, Known exceptions)
-const EXCEPTION_ROOTS = ['.hero__spec-table', '.hero__chart', '.hero__spec'];
+// parts that are allowed their own text scale (CLAUDE.md, Known exceptions). None since the hero layout v2:
+// the spec table follows the page scale. Put selectors here if an exception comes back.
+const EXCEPTION_ROOTS = [];
 
 const browser = await chromium.launch();
 let failed = false;

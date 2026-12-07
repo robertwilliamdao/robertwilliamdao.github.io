@@ -53,14 +53,16 @@ const items = [
 <div class="products" id="products">
   <header class="products__header">
     <div class="section-label mono-14"><span class="section-label__text">Products</span></div>
-    <h2 class="products__headline display-80">Four products.<br />One layer.</h2>
+    <h2 class="products__headline display-80" data-reveal="headline">Four products.<br />One layer.</h2>
   </header>
 
   <div class="products__body" data-products>
     <div class="fig">
+      {/* the four exports: the first shows until the script has read the files (and with no script); the script then puts the open one into .fig__svg as inline SVG and animates it */}
       {items.map((it, i) => (
         <img class="fig__img" src={it.graphic} alt="" width="369" height="531" data-graphic hidden={i !== 0} loading={i === 0 ? 'eager' : 'lazy'} />
       ))}
+      <div class="fig__svg" aria-hidden="true"></div>
       <span class="fig__cross fig__cross--tl" aria-hidden="true"></span>
       <span class="fig__cross fig__cross--tr" aria-hidden="true"></span>
       <span class="fig__cross fig__cross--bl" aria-hidden="true"></span>
@@ -69,9 +71,9 @@ const items = [
 
     <div class="acc">
       {items.map((it, i) => (
-        <section class:list={['acc__item', { 'is-open': i === 0 }]} data-item>
+        <section class:list={['acc__item', { 'is-open': i === 0 }]} style={`--v:${i === 0 ? 1 : 0}`} data-item>
           <h3 class="acc__head">
-            <button class="acc__trigger" type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`}>
+            <button class="acc__trigger" type="button" id={`product-tab-${i + 1}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`}>
               <span class="acc__name button-16">{it.name}</span>
               <span class="acc__meta mono-14">
                 <span>{it.meta}</span>
@@ -80,7 +82,9 @@ const items = [
             </button>
           </h3>
 
-          <div class="acc__content" id={`product-${i + 1}`} hidden={i !== 0}>
+          {/* --v (0 to 1) is how open the panel is; products-motion.ts moves it, the CSS reads it */}
+          <div class="acc__panel" id={`product-${i + 1}`} role="region" aria-labelledby={`product-tab-${i + 1}`} hidden={i !== 0}>
+          <div class="acc__content">
             <div class="acc__top">
               <div class="acc__intro">
                 <p class="acc__title display-56">{it.title}</p>
@@ -117,11 +121,12 @@ const items = [
                   ))}
                 </ul>
               </div>
-              <a class="cta button-14" href="#">
-                <span>learn more</span>
-                <i class="cta__icon" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+              <a class="cta button-14" href="#" data-btn="secondary">
+                <span data-btn-label>learn more</span>
+                <i class="cta__icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
               </a>
             </div>
+          </div>
           </div>
         </section>
       ))}
@@ -130,21 +135,9 @@ const items = [
 </div>
 
 <script>
-  // One item open at a time; the graphic follows the open item. No transitions yet (phase 3).
-  document.querySelectorAll<HTMLElement>('[data-products]').forEach((root) => {
-    const items = [...root.querySelectorAll<HTMLElement>('[data-item]')];
-    const graphics = [...root.querySelectorAll<HTMLElement>('[data-graphic]')];
-    const open = (index: number) => {
-      items.forEach((item, i) => {
-        const on = i === index;
-        item.classList.toggle('is-open', on);
-        item.querySelector('.acc__trigger')?.setAttribute('aria-expanded', String(on));
-        item.querySelector<HTMLElement>('.acc__content')!.hidden = !on;
-        graphics[i].hidden = !on;
-      });
-    };
-    items.forEach((item, i) => item.querySelector('.acc__trigger')?.addEventListener('click', () => open(i)));
-  });
+  // One item open at a time; the layered picture follows the open item. The motion is in src/scripts/products-motion.ts.
+  import { initProducts } from '../scripts/products-motion';
+  document.querySelectorAll<HTMLElement>('[data-products]').forEach((root) => initProducts(root));
 </script>
 
 <style>
@@ -187,6 +180,21 @@ const items = [
   .fig__img[hidden] {
     display: none;
   }
+  /* the layered picture: the open export as inline SVG, animated by products-layers.ts; the first image is what shows until it is ready */
+  .fig__svg {
+    grid-area: 1 / 1;
+    width: 36.9rem;
+    height: 53.1rem;
+  }
+  .fig__svg :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .fig[data-live] .fig__img {
+    display: none;
+  }
   /* "+" registration marks, 14px, 2px bars */
   .fig__cross {
     position: absolute;
@@ -212,6 +220,8 @@ const items = [
   }
 
   .acc__trigger {
+    position: relative;
+    isolation: isolate;
     outline-offset: -4px;
     display: flex;
     align-items: center;
@@ -226,8 +236,15 @@ const items = [
     gap: 2.4rem;
     color: var(--ink-a60);
   }
-  .acc__item.is-open .acc__trigger {
+  /* the orange bar of the open tab: --v (0 to 1) is how open the panel is, so the bar wipes across from the left as it opens */
+  .acc__trigger::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: var(--orange);
+    transform: scaleX(var(--v, 0));
+    transform-origin: 0 50%;
   }
   .acc__item.is-open .acc__meta {
     color: var(--ink);
@@ -240,16 +257,31 @@ const items = [
     height: 14px;
     background: linear-gradient(var(--ink), var(--ink)) 0 6px / 14px 2px no-repeat;
   }
+  /* the vertical bar of the plus turns a quarter turn as the panel opens and lies on the horizontal bar, so the plus becomes a minus */
   .acc__icon::after {
     content: '';
     position: absolute;
     inset: 0 6px;
     background: var(--ink);
-  }
-  .acc__item.is-open .acc__icon::after {
-    display: none;
+    transform: rotate(calc(var(--v, 0) * 90deg));
   }
 
+  /*
+    The panel is as tall as the content times --v, and the content keeps its full height, so it is
+    uncovered from the top as the panel opens. The open panel and the one that opens trade height
+    (their --v always add up to 1), so the section never changes height.
+  */
+  .acc__panel {
+    height: calc(var(--v, 0) * 47.3rem);
+    overflow: hidden;
+  }
+  .acc__panel[hidden] {
+    display: none;
+  }
+  /* before the first reveal the chart of the open panel is hidden (products-motion.ts takes the class off when it plays) */
+  .is-prep .acc__item.is-open .acc__chart {
+    visibility: hidden;
+  }
   .acc__content {
     display: flex;
     flex-direction: column;
@@ -257,10 +289,6 @@ const items = [
     height: 47.3rem;
     padding: 3rem;
   }
-  .acc__content[hidden] {
-    display: none;
-  }
-
   .acc__top,
   .acc__bottom {
     display: flex;
@@ -382,6 +410,7 @@ const items = [
     display: block;
     height: 100%;
     background: var(--ink);
+    transform-origin: 0 50%;
   }
   .acc__meter.is-hot i {
     background: var(--orange);

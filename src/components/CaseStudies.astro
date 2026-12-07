@@ -21,7 +21,12 @@ const first = ready[0];
 ---
 
 <section class="cases" id="case-studies" aria-label="Case studies" data-cases data-duration={CASE_DURATION}>
-  <img class="cases__cover" src="/images/case-cover.png" alt="" width="1512" height="800" />
+  {/* data-cover: the photo fills in from pixels as it scrolls into view (src/scripts/cover-pixels.ts); remove the attribute to switch it off */}
+  <div class="cases__cover" data-cover>
+    <div class="cases__cover-pixels">
+      <img class="cases__cover-img" src="/images/case-cover.png" alt="" width="1512" height="800" />
+    </div>
+  </div>
 
   <div class="cases__body">
     <aside class="cases__sidebar">
@@ -74,7 +79,7 @@ const first = ready[0];
                 <li class="kpi">
                   <p class="kpi__label mono-12">{label}</p>
                   <div class="kpi__body">
-                    <p class="kpi__value display-48">{value}</p>
+                    <p class="kpi__value display-48" data-count={c.id === first.id ? '' : undefined}>{value}</p>
                     <p class="kpi__text body-16">{text}</p>
                   </div>
                 </li>
@@ -109,7 +114,10 @@ const first = ready[0];
 
 <script>
   import { initCaseAutoplay } from '../scripts/case-autoplay';
+  // the cover photo fills in from pixels as it scrolls in, inside its own frame (src/scripts/cover-pixels.ts)
+  import { initCoverPixels } from '../scripts/cover-pixels';
   document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => initCaseAutoplay(el));
+  document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => initCoverPixels(el));
 </script>
 
 <style>
@@ -122,12 +130,39 @@ const first = ready[0];
   .cases [hidden] {
     display: none;
   }
+  /*
+    The frame of the cover photo. The box inside it (.cases__cover-pixels) is the one the pixels cut
+    into (cover-pixels.ts sets its clip-path), so the missing pixels show the frame behind it. While
+    the photo is still filling in (.is-filling, set by the script) the frame is cream, the same as the
+    industry cards above it, so the photo grows out of the cream page instead of arriving as a dark
+    block. Once the photo is whole the frame has no background.
+  */
   .cases__cover {
-    width: 100%;
     height: 80rem;
+  }
+  .cases__cover.is-filling {
+    background: var(--cream);
+  }
+  .cases__cover-pixels {
+    position: relative;
+    height: 100%;
+    /* the top row of the pixel grid can stick out above the photo */
+    overflow: clip;
+  }
+  .cases__cover-img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
   }
-
+  /* the pixels that are about to appear, drawn by the script on top of the photo */
+  .cases__cover-pixels > :global(.sol__beat) {
+    position: absolute;
+    z-index: 1;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+  }
   .cases__body {
     /* 12-column grid: the sidebar ends on the end of column 3, plus its 1px rule */
     display: grid;
@@ -191,6 +226,23 @@ const first = ready[0];
     width: 5px;
     height: 5px;
     background: var(--orange);
+  }
+  /* the open case in the menu: its name comes up to cream and the orange square grows in (the text and the charts change in case-text-anim.ts and case-charts-anim.ts) */
+  @media (prefers-reduced-motion: no-preference) {
+    .cases__link {
+      transition: color 0.35s ease;
+    }
+    .cases__item.is-active .cases__name::before {
+      animation: case-mark 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+  }
+  @keyframes case-mark {
+    from {
+      transform: scale(0);
+    }
+    to {
+      transform: scale(1);
+    }
   }
 
   /*

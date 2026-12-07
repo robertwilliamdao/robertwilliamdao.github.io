@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="302" height="120" viewBox="0 0 302 120" fill="none">
+<line x1="0" y1="10.5" x2="302" y2="10.5" stroke="#E8E6E0" stroke-opacity=".05"/>
+<line x1="0" y1="30.5" x2="302" y2="30.5" stroke="#E8E6E0" stroke-opacity=".05"/>
+<line x1="0" y1="50.5" x2="302" y2="50.5" stroke="#E8E6E0" stroke-opacity=".05"/>
+<line x1="0" y1="70.5" x2="302" y2="70.5" stroke="#E8E6E0" stroke-opacity=".05"/>
+<line x1="0" y1="90.5" x2="302" y2="90.5" stroke="#E8E6E0" stroke-opacity=".05"/>
+<line x1="0" y1="110.5" x2="302" y2="110.5" stroke="#E8E6E0" stroke-opacity=".05"/>
+<line x1="73.5" y1="2" x2="73.5" y2="118" stroke="#E8E6E0" stroke-opacity=".08"/>
+<line x1="157.5" y1="2" x2="157.5" y2="118" stroke="#E8E6E0" stroke-opacity=".08"/>
+<line x1="217.5" y1="2" x2="217.5" y2="118" stroke="#E8E6E0" stroke-opacity=".08"/>
+<line x1="265.5" y1="2" x2="265.5" y2="118" stroke="#E8E6E0" stroke-opacity=".08"/>
+<circle cx="7.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="19.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="31.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="43.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="55.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="67.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="79" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="91" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="103" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="115" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="127.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="139" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="151" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="163" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="175" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="187" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="199" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="211" y="10" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="223.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="235.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="247.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="259.5" cy="10.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<path d="M270 9L273 12M273 9L270 12" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M282 9L285 12M285 9L282 12" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M294 9L297 12M297 9L294 12" stroke="#E2572B" stroke-opacity=".45"/>
+<rect x="7" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="19" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="31.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="43" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="55.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="67" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="79.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="91.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="103.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="115.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="127.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="139.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="151.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="163" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="175" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="187" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="199.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="211" y="30" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="223.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="235.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="247.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="259.5" cy="30.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<path d="M270 29L273 32M273 29L270 32" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M282 29L285 32M285 29L282 32" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M294 29L297 32M297 29L294 32" stroke="#E2572B" stroke-opacity=".45"/>
+<rect x="7" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="19.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="31" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="43" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="55" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="67" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="79" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="91" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="103" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="115" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="127" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="139" y="50" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="151.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="163.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="175.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="187.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="199.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="211.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="223.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="235.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="247.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="259.5" cy="50.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<path d="M270 49L273 52M273 49L270 52" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M282 49L285 52M285 49L282 52" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M294 49L297 52M297 49L294 52" stroke="#E2572B" stroke-opacity=".45"/>
+<rect x="7" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="19" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="31" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="43" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="55" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="67" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="79.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="91.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="103.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="115.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="127.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="139.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="151.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="163" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="175" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="187" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="199" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="211" y="70" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="223.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="235.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="247.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="259.5" cy="70.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<path d="M270 69L273 72M273 69L270 72" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M282 69L285 72M285 69L282 72" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M294 69L297 72M297 69L294 72" stroke="#E2572B" stroke-opacity=".45"/>
+<rect x="7" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="19.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="31" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="43" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="55" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="67" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="79.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="91.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="103.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="115.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="127.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="139.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="151.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="163" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="175" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="187" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="199" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="211" y="90" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="223.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="235.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="247.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="259.5" cy="90.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<path d="M270 89L273 92M273 89L270 92" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M282 89L285 92M285 89L282 92" stroke="#E2572B" stroke-opacity=".45"/>
+<path d="M294 89L297 92M297 89L294 92" stroke="#E2572B" stroke-opacity=".45"/>
+<circle cx="7.5" cy="110.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="19" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="31" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="43" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="55" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="67" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="79.5" cy="110.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<rect x="91" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="103" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="115" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="127" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="139" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="151" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="163" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="175" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="187" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="199" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<rect x="211" y="110" width="1" height="1" fill="#E8E6E0" fill-opacity=".18"/>
+<circle cx="223.5" cy="110.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="235.5" cy="110.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="247.5" cy="110.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="259.5" cy="110.5" r="1" fill="#E8E6E0" fill-opacity=".55"/>
+<circle cx="271.5" cy="110.5" r="1.5" fill="#E2572B"/>
+<circle cx="283.5" cy="110.5" r="1.5" fill="#E2572B"/>
+<circle cx="295.5" cy="110.5" r="1.5" fill="#E2572B"/>
+</svg>

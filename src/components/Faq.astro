@@ -1,25 +1,61 @@
 ---
 // section-faq. Figma node 530:81409 (closed state, 1512x880) and state frame 551:120352 (item 01 open).
-// The answers are not written yet, and the open-state frame carries text copied from another section,
-// so every item renders closed and is not interactive. Add `answer` to an item to switch it on
-// (wire the toggle in the interaction phase).
+//
+// Open state (Figma 551:120352): the open item shows its answer under the question, 20px below it,
+// in body/20 at ink/a60, 520px wide and indented 60px to line up with the question text. The
+// divider under the open item is solid ink; the other dividers stay ink/20. Only one item is open
+// at a time (src/scripts/faq.ts).
+//
+// Changes the user asked for on 2026-12-07 (not in the Figma frame): the 6px square on the right is
+// ink/20 while the item is closed and turns ink when it opens, and the ink divider is drawn in from
+// left to right as the answer opens (it is wiped out to the right when the item closes).
+//
+// The answers below are PLACEHOLDERS written for the concept (the answer in the Figma frame is
+// copied from another project). Replace them here, keep each to about three lines at 520px.
 const faqs = [
-  { q: 'What does strata do?' },
-  { q: 'Which industries do you work with?' },
-  { q: 'Do we have to move our data?' },
-  { q: 'Which systems can strata connect to?' },
-  { q: 'How do you control who sees what?' },
-  { q: 'How long does setup take?' },
-  { q: 'Can our AI agents use strata?' },
-  { q: 'What does strata cost?' },
+  {
+    q: 'What does strata do?',
+    a: 'strata sits on top of the systems you already run and links them into one layer. A person or an AI agent asks a question and gets an answer in seconds.',
+  },
+  {
+    q: 'Which industries do you work with?',
+    a: 'We lead with airports and aviation. We also serve logistics and cargo, transport and smart cities, and energy and utilities.',
+  },
+  {
+    q: 'Do we have to move our data?',
+    a: 'No. Your data stays where it is. strata reads from each system through a connector and keeps no second copy in a new warehouse.',
+  },
+  {
+    q: 'Which systems can strata connect to?',
+    a: 'Flight operations, rosters, finance, email, shared documents and spreadsheets. Ready-made connectors cover the common systems and we build the rest.',
+  },
+  {
+    q: 'How do you control who sees what?',
+    a: "strata checks every answer against the asker's access rules in the source system. A person or an agent gets what they could open themselves.",
+  },
+  {
+    q: 'How long does setup take?',
+    a: 'Most teams ask their first question on day one. We connect the first systems with you and add more as your teams need them.',
+  },
+  {
+    q: 'Can our AI agents use strata?',
+    a: 'Yes. Agents read through the same layer and follow the same access rules as the person who runs them, so they answer from data that person can see.',
+  },
+  {
+    q: 'What does strata cost?',
+    a: 'Pricing follows the systems you connect and the teams that ask. Book a demo and we send a fixed quote after one call.',
+  },
 ];
 ---
 
-<section class="faq" id="faq" aria-labelledby="faq-headline">
+<section class="faq" id="faq" aria-labelledby="faq-headline" data-faq>
+  {/* data-faq-edge: the dark of the people section runs on into the top padding and breaks up into pixels as it scrolls (src/scripts/faq-edge.ts); remove the attribute to switch it off */}
+  <div class="faq__edge" data-faq-edge aria-hidden="true"></div>
+
   <div class="faq__intro">
     <header class="faq__header">
       <div class="faq__label mono-16"><i aria-hidden="true"></i><span>FAQ</span></div>
-      <h2 class="faq__headline display-80" id="faq-headline">Questions we hear</h2>
+      <h2 class="faq__headline display-80" id="faq-headline" data-reveal="headline">Questions we hear</h2>
     </header>
     <p class="faq__note body-18-medium">Can't find your question here? Write to us at <a href="mailto:support@strata.example">support@strata.example</a>.</p>
   </div>
@@ -27,15 +63,30 @@ const faqs = [
   <ol class="faq__list">
     {faqs.map((f, i) => (
       <li class="faq__item">
-        <div class="faq__row">
-          <span class="faq__index mono-14">{String(i + 1).padStart(2, '0')}</span>
-          <h3 class="faq__question body-24">{f.q}</h3>
-          <i class="faq__icon" aria-hidden="true"></i>
+        <h3 class="faq__heading">
+          <button class="faq__row" type="button" id={`faq-q-${i + 1}`} aria-expanded="false" aria-controls={`faq-a-${i + 1}`}>
+            <span class="faq__index mono-14">{String(i + 1).padStart(2, '0')}</span>
+            <span class="faq__question body-24">{f.q}</span>
+            <i class="faq__icon" aria-hidden="true"></i>
+          </button>
+        </h3>
+        <div class="faq__panel" id={`faq-a-${i + 1}`} role="region" aria-labelledby={`faq-q-${i + 1}`}>
+          <div class="faq__panel-inner">
+            <p class="faq__answer body-20">{f.a}</p>
+          </div>
         </div>
       </li>
     ))}
   </ol>
 </section>
+
+<script>
+  import { initFaq } from '../scripts/faq';
+  // the band in the top padding breaks up into pixels as it scrolls (src/scripts/faq-edge.ts)
+  import { initFaqEdge } from '../scripts/faq-edge';
+  document.querySelectorAll<HTMLElement>('[data-faq]').forEach((el) => initFaq(el));
+  document.querySelectorAll<HTMLElement>('[data-faq-edge]').forEach((el) => initFaqEdge(el));
+</script>
 
 <style>
   .faq {
@@ -43,9 +94,49 @@ const faqs = [
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--grid-gutter);
+    position: relative;
     padding: 12rem var(--grid-margin);
     background: var(--cream);
     color: var(--ink);
+  }
+
+  /*
+    The band in the top padding (12rem, as in Figma: it adds no height). It carries on the dark of the
+    people section above, with the rule of its grid, and breaks up into pixels on scroll (faq-edge.ts),
+    so the cream of this section shows through from the bottom up. It reaches 1px above the section:
+    where two dark boxes meet on a fraction of a screen pixel (150% display scaling) a thin light line
+    showed between them, so the band lies over the last pixel row of the people and the joint is dark
+    on dark. Without the script, or with reduced motion, the band stays whole.
+  */
+  .faq__edge {
+    /* the start of column 4, where the 1px rule of the people grid runs */
+    --grid-left: calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter));
+    position: absolute;
+    top: -1px;
+    right: 0;
+    left: 0;
+    height: calc(12rem + 1px);
+    /* the top row of the pixel grid can stick out above the band */
+    overflow: clip;
+    background: var(--ink);
+    pointer-events: none;
+  }
+  .faq__edge::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--grid-left);
+    width: 1px;
+    background: var(--cream-a20);
+  }
+  /* the pixels that are about to go, drawn by pixel-breakup.ts on top of the band */
+  .faq__edge > :global(.sol__beat) {
+    position: absolute;
+    z-index: 1;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
   }
 
   .faq__intro {
@@ -86,6 +177,7 @@ const faqs = [
     padding-top: 4rem;
   }
   .faq__item {
+    position: relative;
     padding: 2.8rem 0;
   }
   .faq__item:first-child {
@@ -94,16 +186,48 @@ const faqs = [
   .faq__item:last-child {
     padding-bottom: 0;
   }
-  /* the divider sits inside the 28px gap, so one item is 82px (28 + 26 + 28) */
+  /* the divider sits inside the 28px gap, so one closed item is 82px (28 + 26 + 28) */
   .faq__item:not(:last-child) {
     padding-bottom: calc(2.8rem - 1px);
     border-bottom: 1px solid var(--ink-20);
+  }
+  /*
+    The divider under the open item is solid ink (Figma 551:120352). It is a second line laid over the
+    ink/20 one (the last item has no divider, so it gets none). Closed, it has no length and waits at
+    the right end; open, it grows from the left end across the width. On closing the origin is the
+    right end again, so the line is wiped out from left to right as well.
+  */
+  .faq__item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 1px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  .faq__item.is-open:not(:last-child)::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .faq__heading {
+    display: block;
   }
   .faq__row {
     display: flex;
     align-items: center;
     gap: 4rem;
+    width: 100%;
     height: 2.6rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
   .faq__index {
     width: 2rem;
@@ -112,10 +236,60 @@ const faqs = [
   .faq__question {
     flex: 1 1 0;
   }
+  /* ink/20 while the item is closed, ink once it is open */
   .faq__icon {
     flex: none;
     width: 6px;
     height: 6px;
+    background: var(--ink-20);
+  }
+  .faq__item.is-open .faq__icon {
     background: var(--ink);
+  }
+
+  /*
+    The answer. The panel is one grid row that goes from 0 to its own height, so the page below it
+    makes room without a script measuring anything. Closed, it is hidden from screen readers and
+    from the tab key as well (visibility), with the switch delayed until the row has closed.
+  */
+  .faq__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+  }
+  .faq__item.is-open .faq__panel {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .faq__panel-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .faq__answer {
+    /* 20px under the question; indented 60px to line up with the question text; 520px wide as in Figma */
+    width: 52rem;
+    padding-top: 2rem;
+    margin-left: 6rem;
+    color: var(--ink-a60);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .faq__panel {
+      transition:
+        grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 0s linear 0.5s;
+    }
+    .faq__item.is-open .faq__panel {
+      transition:
+        grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 0s linear 0s;
+    }
+    /* the ink line is a little slower than the answer (0.8 s against 0.5 s), so it is still drawing when the text has arrived */
+    .faq__item::after {
+      transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .faq__icon {
+      transition: background-color 0.3s ease;
+    }
   }
 </style>

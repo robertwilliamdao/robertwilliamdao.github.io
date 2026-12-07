@@ -84,6 +84,35 @@
   text-transform: uppercase;
 }
 
+/*
+  ---------- ask: the chat boxes of How it works, step 04 (not Figma styles) ----------
+  Figma question-card / Q-03 scaled down at the designer's request (handoff spec v2, section 4):
+  eyebrow Monark 10, question 42dot Sans Medium 13 on 17, answer 42dot Sans Medium 11.5 on 15.
+  Own classes, because these sizes are not in the Figma text styles. Listed in CLAUDE.md under
+  Known exceptions once the designer approves them.
+*/
+.ask-eyebrow {
+  font-family: var(--font-display);
+  font-size: calc(10 * var(--ts, .1rem));
+  line-height: 100%;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ask-question,
+.ask-answer {
+  font-family: var(--font-body);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.ask-question {
+  font-size: calc(13 * var(--ts, .1rem));
+  line-height: 130.77%;
+}
+.ask-answer {
+  font-size: calc(11.5 * var(--ts, .1rem));
+  line-height: 130.43%;
+}
+
 /* ---------- body: 42dot Sans, LS -5% ---------- */
 .body-32,
 .body-28,

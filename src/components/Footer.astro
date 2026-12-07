@@ -16,10 +16,10 @@ const contact = [
   <div class="foot__cta-row">
     <img class="foot__image" src="/images/placeholder-footer.svg" alt="" width="870" height="502" loading="lazy" />
     <div class="foot__cta">
-      <h2 class="foot__headline display-80">See strata on your<br />own data</h2>
-      <a class="foot__demo" href="#request-demo" data-demo-trigger>
-        <span class="button-28">request a demo</span>
-        <i class="foot__demo-icon" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+      <h2 class="foot__headline display-80" data-reveal="headline">See strata on your<br />own data</h2>
+      <a class="foot__demo" href="#request-demo" data-demo-trigger data-btn="primary">
+        <span class="button-28" data-btn-label>request a demo</span>
+        <i class="foot__demo-icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
       </a>
     </div>
   </div>
@@ -123,15 +123,18 @@ const contact = [
   }
   .foot__demo {
     --focus: var(--cream);
+    position: relative;
     outline-offset: -4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 2.4rem var(--grid-margin) 2.4rem var(--foot-pad);
+    /* the same padding on all four sides (--btn-pad, global.css) */
+    padding: var(--btn-pad);
     background: var(--ink);
     color: var(--cream);
   }
-  .foot__demo > span:first-child {
+  /* the hover (button-fx.ts) puts a copy of the label over the button, so the label is found by its attribute */
+  .foot__demo [data-btn-label] {
     display: flex;
     align-items: center;
     height: 3rem;

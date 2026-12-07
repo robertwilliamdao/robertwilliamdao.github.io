@@ -1,18 +1,27 @@
 ---
-// Hero. Figma node 530:74387, desktop frame 1512x982.
+// Hero. Figma node 611:59895 "hero — layout v2", desktop frame 1512x982 (it replaces 530:74387).
 //
 // The hero is always exactly 100svh tall and everything inside it stays visible.
 // Layout sizes are written as `calc(N * var(--u))`, where N is the Figma pixel value and
 // --u is one Figma pixel (.1rem, the page scale; see .hero below). Text uses the text-style
 // classes from typography.css.
 //
-// Intro animation: src/scripts/hero-intro.ts. While it runs, <html> carries .is-intro, which
-// holds every animated part in its start state (see the .is-intro rules below). Without
-// JavaScript, or with reduced motion, the class is never set and the hero is simply there.
-const nav = [
-  { label: 'Platform', href: '#' },
-  { label: 'Products', href: '#', active: true },
+// Layout: a 56px header across the frame (logo, nav, request a demo) with a hairline under it,
+// then two columns. The left column ends on the 4th grid column (498 at 1512) with a hairline on
+// its right edge; the picture takes the rest.
+//
+// Intro animation: src/scripts/hero-intro.ts (timeline) and src/scripts/hero-graphic.ts (the
+// picture, drawn on .hero__canvas). Spec and reference: reference/hero/. While the intro runs,
+// <html> carries .is-intro, which holds every animated part in its start state (see the
+// .is-intro rules below). With reduced motion the class is never set and the hero is simply
+// there, with the picture drawn in its end state. Without JavaScript the exported picture
+// (hero-graphic.svg) shows instead, from the <noscript> in the graphic slot.
+const primary = [
+  { label: 'Platform', href: '#', bracket: true },
+  { label: 'Products', href: '#' },
   { label: 'Solutions', href: '#' },
+];
+const secondary = [
   { label: 'Success stories', href: '#' },
   { label: 'Security', href: '#' },
 ];
@@ -30,18 +39,42 @@ const specs = [
 ---
 
 <section class="hero" id="top" aria-labelledby="hero-title" data-hero>
-  <div class="hero__preload" aria-hidden="true"><i></i></div>
+  <!-- the picture: one canvas over the whole hero, clipped to the right column once it has moved there -->
+  <canvas class="hero__canvas" aria-hidden="true"></canvas>
+
+  <header class="hero__header">
+    <a class="hero__logo" href="#top" aria-label="strata, back to top">
+      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="82.6667" height="17.6667" />
+    </a>
+
+    <nav class="hero__nav hero__nav--primary mono-12" aria-label="Primary">
+      <ul>
+        {primary.map((item) => (
+          <li class="hero__nav-item">
+            <a class:list={['hero__nav-link', { 'is-bracket': item.bracket }]} href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="hero__nav-right mono-12">
+      <nav class="hero__nav hero__nav--secondary" aria-label="Secondary">
+        <ul>
+          {secondary.map((item) => (
+            <li class="hero__nav-item">
+              <a class="hero__nav-link" href={item.href}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <a class="hero__nav-link hero__nav-item is-bracket" href="#request-demo" data-demo-trigger>Request a demo</a>
+    </div>
+  </header>
 
   <div class="hero__left">
-    <header class="hero__brand">
-      <a class="hero__logo" href="#top" aria-label="strata, back to top">
-        <img src="/graphics/brand/logo-strata.svg" alt="strata" width="82.6667" height="17.6667" />
-      </a>
-    </header>
-
-    <div class="hero__body">
+    <div class="hero__content">
       <div class="hero__intro">
-        <h1 class="hero__title display-100" id="hero-title">
+        <h1 class="hero__title display-90" id="hero-title">
           <span class="hero__line"><span class="txt">Give your</span></span>
           <span class="hero__line"><span class="txt">AI data it</span></span>
           <span class="hero__line"><span class="txt">can trust</span></span>
@@ -52,10 +85,7 @@ const specs = [
       </div>
 
       <div class="hero__specs">
-        <div class="hero__chart" aria-hidden="true">
-          <img src="/graphics/hero/hero-chart.svg" alt="" width="152" height="152" />
-        </div>
-
+        <p class="hero__spec-heading mono-14">Specs:</p>
         <ul class="hero__spec-table">
           {specs.map(([label, value]) => (
             <li class="spec-row hero__spec-row mono-14">
@@ -68,39 +98,15 @@ const specs = [
       </div>
     </div>
 
-    <a class="hero__cta" href="#request-demo" data-demo-trigger>
-      <span class="hero__cta-mask"><span class="hero__cta-label button-28">Request a demo</span></span>
-      <span class="hero__cta-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <a class="hero__cta" href="#request-demo" data-demo-trigger data-btn="primary">
+      <span class="hero__cta-mask" data-btn-label><span class="hero__cta-label button-28">Request a demo</span></span>
+      <span class="hero__cta-icon" data-btn-icon aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </a>
   </div>
 
-  <div class="hero__right">
-    <nav class="hero__nav" aria-label="Primary">
-      <ul>
-        {nav.map((item) => (
-          <li>
-            <a class:list={['hero__nav-item', 'mono-12', { 'is-active': item.active }]} href={item.href}>
-              <span class="hero__nav-mask"><span class="hero__nav-label">{item.label}</span></span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-
-    <div class="hero__graphic">
-      <!--
-        The picture is two stacked layers with the ambient dots between them (the Figma export has
-        no layers, scripts/split-hero-svg.mjs splits it by paint order). Both layers together are
-        pixel-identical to hero-graphic.svg.
-      -->
-      <div class="hero__layer">
-        <div class="hero__art">
-          <img class="hero__bg" src="/graphics/hero/hero-graphic-bg.svg" alt="" width="890" height="928" />
-          <canvas class="hero__dots" aria-hidden="true"></canvas>
-          <img class="hero__tiers" src="/graphics/hero/hero-graphic-tiers.svg" alt="" width="890" height="928" />
-        </div>
-      </div>
-    </div>
+  <!-- where the picture ends up: 1016x928 at the 1512x982 design size (2px over the header line and the divider, as in Figma). It also takes the hover and the click. -->
+  <div class="hero__graphic">
+    <noscript><img class="hero__fallback" src="/graphics/hero/hero-graphic.svg" alt="" width="890" height="928" /></noscript>
   </div>
 </section>
 
@@ -118,14 +124,24 @@ const specs = [
     */
     --u: .1rem;
     --ts: var(--u);
-    /* the intro and the ambient dots: ink squares on the orange field */
+    /* the intro: ink squares and lines on the orange field */
     --hero-dot: var(--ink);
     --hero-mask: var(--orange);
+    /* the reticle and its connectors when the pointer is over the picture (open item: ink now, cream is the alternative) */
+    --hero-reticle: var(--ink);
+    /* the spec table follows the page scale like every other mono/14 (it was 1.1 on request in the first layout; set 1.1 to bring that back) */
+    --hero-spec-scale: 1;
+    /* one grid column in px, for boxes that are not full width (the 12-column grid of tokens.css) */
+    --hero-col: calc((var(--vw, 1vw) * 100 - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
 
     position: relative;
-    /* the split sits on the end of column 5 of the 12-column grid (621.67 at 1512) */
+    /*
+      header row, then the body. The split is the end of column 4 of the 12-column grid
+      (497.33 at 1512) plus the 1px hairline that sits on it.
+    */
     display: grid;
-    grid-template-columns: calc(var(--grid-margin) + 5 * var(--grid-col) + 4 * var(--grid-gutter)) minmax(0, 1fr);
+    grid-template-columns: calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + 1px) minmax(0, 1fr);
+    grid-template-rows: calc(56 * var(--u)) minmax(0, 1fr);
     height: 100vh;
     height: 100svh;
     overflow: hidden;
@@ -138,15 +154,111 @@ const specs = [
     them. --rule-v / --rule are how far each one is drawn, 1 in the final state.
   */
 
+  /* the picture sits under the header and the left column */
+  .hero__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* ---------- header ---------- */
+  .hero__header {
+    position: relative;
+    z-index: 1;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+    column-gap: var(--grid-gutter);
+    /* the hairline takes the last pixel, so the content centres in the 55px above it */
+    padding: 0 var(--grid-margin) 1px;
+  }
+  /* the horizontal rule under the header is one line across the frame */
+  .hero__header::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--ink);
+    transform: scaleX(var(--rule, 1));
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  .hero__logo {
+    grid-column: 1 / span 4;
+    justify-self: start;
+    display: block;
+  }
+  .hero__logo img {
+    display: block;
+    width: calc(82.6667 * var(--u));
+    height: calc(17.6667 * var(--u));
+  }
+
+  /* navigation: one line of text, links split by a slash with three spaces on each side */
+  .hero__nav ul {
+    display: flex;
+    white-space: pre;
+  }
+  .hero__nav-item + .hero__nav-item::before {
+    content: '   /   ' / '';
+  }
+  .hero__nav--primary {
+    grid-column: 5 / span 4;
+  }
+  .hero__nav-right {
+    grid-column: 9 / span 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    white-space: pre;
+  }
+  /* the current item and the call to action sit in square brackets */
+  .hero__nav-link.is-bracket::before {
+    content: '[ ' / '';
+  }
+  .hero__nav-link.is-bracket::after {
+    content: ' ]' / '';
+  }
+  /*
+    Made by the intro script (nav-fx.ts), so Astro's scoping does not reach them. The real label
+    holds the link's width and the flipping text sits over it in the same cell with no width of its
+    own, so nothing around it moves. Only while the intro runs; the script puts the plain text back.
+  */
+  .hero__nav-link :global(.fx-nav) {
+    display: inline-grid;
+  }
+  .hero__nav-link :global(.fx-nav__real),
+  .hero__nav-link :global(.fx-nav__fx) {
+    grid-area: 1 / 1;
+  }
+  .hero__nav-link :global(.fx-nav__fx) {
+    width: 0;
+    overflow: visible;
+  }
+  :global(.is-intro) .hero__nav-link :global(.fx-nav__real) {
+    visibility: hidden;
+  }
+  :global(html:not(.is-intro)) .hero__nav-link :global(.fx-nav__fx) {
+    display: none;
+  }
+
   /* ---------- left column ---------- */
   .hero__left {
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
     overflow: hidden;
   }
-  /* the vertical rule at the end of column 5 */
+  /* the vertical rule at the end of column 4 */
   .hero__left::after {
     content: '';
     position: absolute;
@@ -160,45 +272,15 @@ const specs = [
     pointer-events: none;
   }
 
-  .hero__brand,
-  .hero__nav {
-    position: relative;
-  }
-  /* the horizontal rule under the logo and under the nav is one line across the frame */
-  .hero__brand::after,
-  .hero__nav::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 1px;
-    background: var(--ink);
-    transform: scaleX(var(--rule, 1));
-    transform-origin: left;
-    pointer-events: none;
-  }
-
-  .hero__brand {
-    display: flex;
-    align-items: center;
-    flex: none;
-    height: calc(54 * var(--u));
-    padding: 0 var(--page-pad);
-  }
-  .hero__brand img {
-    width: calc(82.6667 * var(--u));
-    height: calc(17.6667 * var(--u));
-  }
-
-  .hero__body {
+  .hero__content {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     justify-content: space-between;
     gap: calc(40 * var(--u));
     min-height: 0;
-    padding: calc(40 * var(--u)) var(--page-pad) calc(30 * var(--u));
+    /* the hairline is inside the column's last pixel, so the content ends 1px before it */
+    padding: calc(40 * var(--u)) calc(var(--page-pad) + 1px) calc(35 * var(--u)) var(--page-pad);
   }
 
   .hero__intro {
@@ -235,41 +317,23 @@ const specs = [
     display: block;
   }
 
-  /* two lines: 540 design px is wide enough for half the sentence, balance evens them out */
+  /* 373 design px wide: three lines */
   .hero__lede {
-    width: calc(540 * var(--u));
+    width: calc(373 * var(--u));
     max-width: 100%;
-    text-wrap: balance;
   }
 
-  /*
-    Design choice, asked for by the client: the chart and the spec table sit 10% larger than the
-    Figma frame. This is the only place where a style is not the page scale: mono/14 here is 1.1x
-    the mono/14 elsewhere. --us is the unit for everything inside; --ts feeds the text style.
-  */
+  /* "Specs:" at the left, the table on the right; the table starts on column 2 of the grid */
   .hero__specs {
-    --us: calc(var(--u) * 1.1);
+    --us: calc(var(--u) * var(--hero-spec-scale));
     --ts: var(--us);
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: calc(20 * var(--us));
   }
-
-  /* The chart svg is 152x152 (150 box + 1px stroke overhang on every side). */
-  .hero__chart {
-    position: relative;
+  .hero__spec-heading {
     flex: none;
-    width: calc(150 * var(--us));
-    height: calc(150 * var(--us));
-  }
-  .hero__chart img {
-    position: absolute;
-    top: calc(-1 * var(--us));
-    left: calc(-1 * var(--us));
-    width: calc(152 * var(--us));
-    height: calc(152 * var(--us));
-    max-width: none;
   }
 
   .hero__spec-table {
@@ -277,9 +341,8 @@ const specs = [
     flex: none;
     flex-direction: column;
     gap: calc(2 * var(--us));
-    /* 250 design px, but grows to fit the text when the type floor kicks in */
-    width: max-content;
-    min-width: calc(250 * var(--us));
+    /* from column 2 to the end of the content: the content is 457 wide at 1512, the table 333 */
+    width: calc(100% - var(--grid-gutter) - var(--hero-col));
   }
   .hero__spec-row .spec-row__leader {
     min-width: calc(24 * var(--us));
@@ -304,18 +367,16 @@ const specs = [
     flex: none;
     align-items: center;
     justify-content: space-between;
-    padding: calc(24 * var(--u)) var(--page-pad);
+    /* the same padding on all four sides (--btn-pad, global.css) */
+    padding: var(--btn-pad);
     color: var(--cream);
   }
-  /* the ink bar, drawn from the left by the intro (--bar) */
   .hero__cta::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     background: var(--ink);
-    transform: scaleX(var(--bar, 1));
-    transform-origin: left;
   }
   .hero__cta-mask {
     display: block;
@@ -330,6 +391,7 @@ const specs = [
     display: grid;
     flex: none;
     grid-template-columns: repeat(2, calc(6 * var(--u)));
+    grid-template-rows: repeat(2, calc(6 * var(--u)));
     align-content: space-between;
     justify-content: space-between;
     width: calc(24 * var(--u));
@@ -339,83 +401,26 @@ const specs = [
     background: var(--orange);
   }
 
-  /* ---------- right column ---------- */
-  .hero__right {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .hero__nav {
-    flex: none;
-    height: calc(54 * var(--u));
-  }
-  .hero__nav ul {
-    display: flex;
-    height: 100%;
-  }
-  .hero__nav li {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  .hero__nav-item {
-    outline-offset: -4px;
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    overflow: hidden;
-    text-align: center;
-  }
-  /* the label rises out of its own box, so it needs a box of its own to be cut by */
-  .hero__nav-mask {
-    display: block;
-    overflow: hidden;
-  }
-  .hero__nav-label {
-    display: block;
-  }
-  .hero__nav-item.is-active {
-    --focus: var(--cream);
-    color: var(--cream);
-  }
-  /* the ink cell of the active item, drawn from the left by the intro (--bg) */
-  .hero__nav-item.is-active::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--ink);
-    transform: scaleX(var(--bg, 1));
-    transform-origin: left;
-  }
-
-  /* 890x928 at the 1512x982 design size; crops evenly at other sizes. */
+  /*
+    The slot for the picture: 1016x928 at the 1512x982 design size. In Figma it starts 2px above
+    the header line and 2px left of the divider, so the picture centres at x 1004. The canvas
+    draws into it (hero-graphic.ts measures this box), and the pointer events for the hover and
+    the click land on it.
+  */
   .hero__graphic {
     position: relative;
-    flex: 1 1 auto;
+    z-index: 1;
+    min-width: 0;
     min-height: 0;
+    margin: calc(-2 * var(--u)) 0 0 calc(-2 * var(--u));
     overflow: hidden;
   }
-  .hero__layer {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-  .hero__art {
-    position: absolute;
-    inset: 0;
-  }
-  .hero__art img,
-  .hero__dots {
+  /* only without JavaScript: the exported picture, as before */
+  .hero__fallback {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-  }
-  .hero__art img {
     object-fit: cover;
   }
 
@@ -423,56 +428,24 @@ const specs = [
   /*
     <html> carries .is-intro from before the first paint until the intro ends (Base.astro,
     hero-intro.ts). Each animated part waits in its start state; the script reveals it.
+    The picture is not listed: the canvas is empty until the script draws.
   */
-  .hero__preload {
-    display: none;
-  }
-  :global(.is-intro) .hero__preload {
-    --p: 0;
-    position: fixed;
-    top: 50%;
-    right: 0;
-    left: 0;
-    z-index: 40;
-    display: block;
-    height: 1px;
-  }
-  .hero__preload i {
-    display: block;
-    height: 100%;
-    background: var(--ink);
-    transform: scaleX(var(--p, 0));
-    transform-origin: left;
-  }
-
-  /* the picture opens full screen first, then moves to its place in the right column */
-  :global(.is-intro) .hero__layer {
-    position: fixed;
-    z-index: 30;
-    clip-path: inset(50% 0 50% 0);
-  }
-
   :global(.is-intro) .hero__left {
     --rule-v: 0;
   }
-  :global(.is-intro) .hero__brand,
-  :global(.is-intro) .hero__nav {
+  :global(.is-intro) .hero__header {
     --rule: 0;
   }
-  :global(.is-intro) .hero__nav-item {
-    --bg: 0;
-  }
+  /* the CTA rises from its bottom edge */
   :global(.is-intro) .hero__cta {
-    --bar: 0;
+    clip-path: inset(100% 0 0 0);
   }
   :global(.is-intro) .hero__logo,
-  :global(.is-intro) .hero__nav-label,
+  :global(.is-intro) .hero__nav-item,
   :global(.is-intro) .hero__title,
   :global(.is-intro) .hero__lede,
-  :global(.is-intro) .hero__chart,
-  :global(.is-intro) .hero__spec-row,
-  :global(.is-intro) .hero__cta-label,
-  :global(.is-intro) .hero__cta-icon i {
+  :global(.is-intro) .hero__spec-heading,
+  :global(.is-intro) .hero__spec-row {
     visibility: hidden;
   }
 </style>

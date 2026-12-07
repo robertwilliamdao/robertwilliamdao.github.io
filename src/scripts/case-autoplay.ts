@@ -3,14 +3,19 @@
 //
 // - Only cases with content are in the cycle (a case without content has a disabled menu button).
 //   With a single case the line fills and starts again on the same case.
-// - The timer runs only while the menu is on screen, and stops while the pointer is over the menu,
-//   while a menu button has keyboard focus, and while the tab is in the background.
+// - The timer runs only while the menu is on screen. It stops while a menu button has keyboard
+//   focus and while the tab is in the background. The pointer over the menu does not stop it.
 // - A click on a case opens it and starts its line from the beginning.
+// - When another case opens, everything that differs changes with a short animation: the two
+//   charts (case-charts-anim.ts) and the words, numbers and photo (case-text-anim.ts).
 // - With prefers-reduced-motion nothing runs: the line keeps its static Figma length and the cases
 //   change only on a click.
 //
 // The markup is in CaseStudies.astro: the menu buttons are .cases__link[data-case-id], each has a
 // .cases__bar, and the content of a case is every [data-case-panel="<id>"].
+
+import { animateCaseCharts } from './case-charts-anim';
+import { animateCaseText } from './case-text-anim';
 
 const DEFAULT_DURATION = 20000;
 
@@ -29,7 +34,6 @@ export function initCaseAutoplay(root: HTMLElement) {
   );
   let anim: Animation | null = null;
   let inView = false;
-  let hovering = false;
   let focused = false;
 
   /** the next case with content after i, wrapping around; i itself when it is the only one */
@@ -43,6 +47,9 @@ export function initCaseAutoplay(root: HTMLElement) {
 
   /** show case i: the menu state and its panels */
   const show = (i: number) => {
+    const openPanel = (cls: string) => panels.find((p) => p.classList.contains(cls) && !p.hidden) ?? null;
+    const before = openPanel('cases__main');
+    const beforeCtx = openPanel('cases__context');
     buttons.forEach((b, k) => {
       const on = k === i;
       b.closest('.cases__item')?.classList.toggle('is-active', on);
@@ -53,12 +60,18 @@ export function initCaseAutoplay(root: HTMLElement) {
     panels.forEach((p) => {
       p.hidden = p.dataset.casePanel !== id;
     });
+    // another case opened: everything that differs changes from what was on screen
+    const after = openPanel('cases__main');
+    if (before && after && before !== after && !reduce.matches) {
+      animateCaseCharts(after, before);
+      animateCaseText({ main: after, ctx: openPanel('cases__context') }, { main: before, ctx: beforeCtx });
+    }
   };
 
-  /** the line runs only while the menu is visible and nobody is holding it */
+  /** the line runs only while the menu is visible and nobody is holding it with the keyboard */
   const sync = () => {
     if (!anim) return;
-    const run = inView && !hovering && !focused && !document.hidden;
+    const run = inView && !focused && !document.hidden;
     if (run && anim.playState === 'paused') anim.play();
     else if (!run && anim.playState === 'running') anim.pause();
   };
@@ -98,16 +111,7 @@ export function initCaseAutoplay(root: HTMLElement) {
     });
   });
 
-  list.addEventListener('pointerenter', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    hovering = true;
-    sync();
-  });
-  list.addEventListener('pointerleave', () => {
-    hovering = false;
-    sync();
-  });
-  // keyboard focus pauses the timer; a mouse click does not
+  // keyboard focus pauses the timer; a mouse click and the pointer over the menu do not
   list.addEventListener('focusin', () => {
     focused = !!list.querySelector(':focus-visible');
     sync();

@@ -17,13 +17,20 @@ import Footer from '../components/Footer.astro';
     <div class="reveal">
       <Hero />
       <div class="reveal__under">
+        <div class="reveal__dim" aria-hidden="true"></div>
         <Airport />
+        <div class="reveal__shade" aria-hidden="true"></div>
         <div class="reveal__hold" aria-hidden="true"></div>
       </div>
     </div>
-    <Problem />
-    <HowItWorks />
-    <ProductsIndustries />
+    <div class="sol">
+      <div class="sol__cover">
+        <Problem />
+        <div class="sol__hold" aria-hidden="true"></div>
+      </div>
+      <HowItWorks />
+      <ProductsIndustries />
+    </div>
     <CaseStudies />
     <UseCases />
     <Team />
@@ -31,6 +38,30 @@ import Footer from '../components/Footer.astro';
   </main>
   <Footer />
 </Base>
+
+<script>
+  import { initRevealDepth } from '../scripts/reveal-depth';
+  import { initSmoothPin } from '../scripts/smooth-pin';
+  import { initSolutionReveal } from '../scripts/solution-reveal';
+  import { initSolutionExit } from '../scripts/solution-exit';
+  import { initTextReveal } from '../scripts/text-reveal';
+
+  // headlines that show through the dot sweep and numbers that count up, when they scroll into view
+  initTextReveal();
+
+  document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
+    initRevealDepth(el);
+    // the airport is pinned from the start (under the hero), so only its exit is eased
+    const airport = el.querySelector<HTMLElement>('.airport');
+    const under = el.querySelector<HTMLElement>('.reveal__under');
+    if (airport && under) initSmoothPin({ panel: airport, end: under });
+  });
+
+  // What we do breaks up into pixels over The solution (src/scripts/solution-reveal.ts)
+  document.querySelectorAll<HTMLElement>('.sol').forEach((el) => initSolutionReveal(el));
+  // The solution breaks up into pixels over Products (src/scripts/solution-exit.ts)
+  document.querySelectorAll<HTMLElement>('.sol .how').forEach((el) => initSolutionExit(el));
+</script>
 
 <style>
   /*
@@ -60,6 +91,125 @@ import Footer from '../components/Footer.astro';
     height: 100svh;
   }
 
+  /*
+    Depth (src/scripts/reveal-depth.ts sets --p and --e on .reveal__under, and .is-depth on
+    .reveal). Five cues, from the hero down to the photo, all tuned here:
+      1. the hero darkens as it leaves, like a surface moving away from the light
+      2. a soft shadow runs along its lower edge and falls on the airport
+      3. the photo starts zoomed in and settles back as it is uncovered
+      4. the orange frame and 5. the spec table rise into place from below, each at its own
+         distance, so the three layers of the airport move at three different speeds
+    At --p: 1 (hero gone) every layer is back at its Figma position.
+  */
+  .reveal__under {
+    position: relative;
+  }
+  .reveal__dim,
+  .reveal__shade {
+    display: none;
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .reveal.is-depth .reveal__dim,
+  .reveal.is-depth .reveal__shade {
+    display: block;
+  }
+  /* covers the hero (it is one screen tall, at the top of this box) */
+  .reveal__dim {
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    background: var(--ink);
+    opacity: calc(var(--p, 0) * 0.5);
+  }
+  /* starts at the lower edge of the hero and moves up with it */
+  .reveal__shade {
+    top: 100vh;
+    top: 100svh;
+    height: 32rem;
+    background: linear-gradient(to bottom, var(--ink-a60), transparent);
+    opacity: calc(1 - var(--p, 0));
+  }
+  .reveal.is-depth :global(.airport__image) {
+    transform: scale(calc(1.18 - 0.18 * var(--e, 1)));
+    will-change: transform;
+  }
+  .reveal.is-depth :global(.airport__box) {
+    transform: translateY(calc((1 - var(--e, 1)) * 14rem));
+    will-change: transform;
+  }
+  .reveal.is-depth :global(.airport__specs) {
+    transform: translateY(calc((1 - var(--e, 1)) * 26rem));
+    will-change: transform;
+  }
+
+  /*
+    What we do -> The solution. Spec: reference/solution/solution-reveal-spec.md. Built as:
+      .sol__cover holds What we do and .sol__hold. What we do is sticky with its bottom edge at the
+      bottom of the screen (top = screen height - its own height, --cover-h, set by the script), so
+      it scrolls normally, then stays pinned for as long as .sol__hold is tall (--sol-reveal).
+      The solution is pulled up so that its first screen lies right under that pinned screen, and
+      its track starts with a lead of reveal + hold (--how-lead, HowItWorks.astro): step 01 plays
+      in on a clock while the page waits, then the story scrolls on.
+    The two lengths are first guesses from the spec (1100 and 900 design px): change them here.
+
+    The solution -> Products is the same break-up the other way round. The track of The solution
+    ends with --sol-exit of extra scrolling while its stage stays pinned and breaks up into pixels
+    (src/scripts/solution-exit.ts). Products is pulled up by one screen so that its first screen lies
+    right under the pinned stage: at the start of the exit it is one exit-length below the screen,
+    and it scrolls up into the holes as they open, reaching the top when the last pixel goes.
+  */
+  .sol {
+    --sol-reveal: 110rem;
+    --sol-hold: 90rem;
+    --sol-exit: 100rem;
+  }
+  .sol__hold {
+    height: var(--sol-reveal);
+  }
+  .sol__cover :global(.problem) {
+    position: sticky;
+    top: calc(100vh - var(--cover-h, 100vh));
+    top: calc(100svh - var(--cover-h, 100svh));
+    z-index: 2;
+  }
+  /* the pixels that are about to go, drawn by the script on top of What we do */
+  .sol__cover :global(.sol__beat) {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+  }
+  .sol :global(.how) {
+    z-index: 1;
+    margin-top: calc(-100vh - var(--sol-reveal));
+    margin-top: calc(-100svh - var(--sol-reveal));
+    /*
+      The last screen of this section's track lies over the first screen of Products (the margin
+      on .pi below). The section has nothing to click, so it lets every click through: without it
+      the Products tabs that sit in that screen (the ones above the open panel) cannot be reopened.
+      The broken-up stage is clipped away, so it takes no clicks either.
+    */
+    pointer-events: none;
+  }
+  /* Products lies under The solution's stage (z-index 0 makes it one stacking layer, under the stage) */
+  .sol :global(.pi) {
+    z-index: 0;
+    margin-top: -100vh;
+    margin-top: -100svh;
+  }
+  /* the pixels that are about to go, drawn by the script on top of the stage */
+  .sol :global(.how__sticky > .sol__beat) {
+    position: absolute;
+    z-index: 5;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
   /* reduced motion: no pinning, the sections follow each other as a plain list */
   @media (prefers-reduced-motion: reduce) {
     .reveal__under {
@@ -70,6 +220,24 @@ import Footer from '../components/Footer.astro';
     }
     .reveal__hold {
       display: none;
+    }
+    .sol {
+      --sol-reveal: 0px;
+      --sol-hold: 0px;
+      --sol-exit: 0px;
+    }
+    .sol__hold {
+      display: none;
+    }
+    .sol__cover :global(.problem) {
+      position: relative;
+      top: auto;
+    }
+    .sol :global(.how) {
+      margin-top: 0;
+    }
+    .sol :global(.pi) {
+      margin-top: 0;
     }
   }
 </style>
