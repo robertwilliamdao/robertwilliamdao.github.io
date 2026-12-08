@@ -22,7 +22,9 @@ const DURATION = 1.6;
 /** how much of the wave is spent moving from the first stem to the last (0 = all at once) */
 const SPREAD = 0.6;
 
-const rem = (px: number) => `${+(px / 10).toFixed(3)}rem`; // same as AnswerStems.astro
+/** a custom property the charts are drawn from (a number of rem, scaled by CSS: AnswerStems, SourceRadial) */
+const read = (el: HTMLElement, name: string) => parseFloat(el.style.getPropertyValue(name));
+const write = (el: HTMLElement, name: string, v: number) => el.style.setProperty(name, String(+v.toFixed(3)));
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const HIDE = 'inset(0% 100% 0% 0%)';
 const SHOW = 'inset(0% 0% 0% 0%)';
@@ -34,7 +36,7 @@ const num = (el: Element, name: string) => Number(el.getAttribute(name));
 const all = <T extends Element>(root: ParentNode, selector: string) => Array.from(root.querySelectorAll<T>(selector));
 
 /** the stem heights (design px) that are on screen in a panel right now, even in the middle of a change */
-const currentHeights = (panel: HTMLElement) => all<HTMLElement>(panel, '.stems__stem').map((el) => parseFloat(el.style.height) * 10);
+const currentHeights = (panel: HTMLElement) => all<HTMLElement>(panel, '.stems__stem').map((el) => read(el, '--sh') * 10);
 
 /** finish a running change at once, so the panel rests in its final state */
 const finish = (panel: HTMLElement) => {
@@ -68,10 +70,8 @@ export function animateCaseCharts(panel: HTMLElement, from: HTMLElement | null) 
 
 function stems(tl: gsap.core.Timeline, panel: HTMLElement, before: number[]) {
   const els = all<HTMLElement>(panel, '.stems__stem');
-  const plot = panel.querySelector<HTMLElement>('.stems__plot');
-  if (!els.length || !plot) return;
+  if (!els.length) return;
 
-  const base = Number(plot.dataset.baseline);
   const to = els.map((el) => Number(el.dataset.h));
   const start = before.length === els.length ? before : els.map(() => 0);
   const ease = gsap.parseEase('power3.out');
@@ -82,8 +82,7 @@ function stems(tl: gsap.core.Timeline, panel: HTMLElement, before: number[]) {
     for (let i = 0; i < els.length; i++) {
       const local = clamp(t * (1 + SPREAD) - (i / last) * SPREAD);
       const h = start[i] + (to[i] - start[i]) * ease(local);
-      els[i].style.top = rem(base - h);
-      els[i].style.height = rem(h);
+      write(els[i], '--sh', h / 10); // the top of the stem follows in CSS
     }
   };
 
@@ -92,12 +91,12 @@ function stems(tl: gsap.core.Timeline, panel: HTMLElement, before: number[]) {
   tl.to(wave, { t: 1, duration: DURATION, ease: 'none', onUpdate: () => apply(wave.t), onComplete: () => apply(1) }, 0);
 }
 
-/** where everything of the sources chart is, as numbers (SVG attributes, and the label positions in rem) */
+/** where everything of the sources chart is, as numbers (SVG attributes, and the label places: --lx, --ly, --ldy) */
 interface RadialState {
   nodes: { cx: number; cy: number; r: number }[];
   links: { x2: number; y2: number }[];
   leaders: { x1: number; x2: number; y: number }[];
-  labels: { left: number; top: number }[];
+  labels: { x: number; y: number; dy: number }[];
 }
 
 const nodeLabels = (panel: HTMLElement) => all<HTMLElement>(panel, '.radial__label:not(.radial__label--ring)');
@@ -107,7 +106,7 @@ function readRadial(panel: HTMLElement): RadialState {
     nodes: all<SVGCircleElement>(panel, '.radial__nodes circle').map((el) => ({ cx: num(el, 'cx'), cy: num(el, 'cy'), r: num(el, 'r') })),
     links: all<SVGLineElement>(panel, '.radial__links line').map((el) => ({ x2: num(el, 'x2'), y2: num(el, 'y2') })),
     leaders: all<SVGLineElement>(panel, '.radial__leaders line').map((el) => ({ x1: num(el, 'x1'), x2: num(el, 'x2'), y: num(el, 'y1') })),
-    labels: nodeLabels(panel).map((el) => ({ left: parseFloat(el.style.left), top: parseFloat(el.style.top) })),
+    labels: nodeLabels(panel).map((el) => ({ x: read(el, '--lx'), y: read(el, '--ly'), dy: read(el, '--ldy') })),
   };
 }
 
@@ -143,8 +142,9 @@ function radialMorph(tl: gsap.core.Timeline, panel: HTMLElement, from: RadialSta
         set(leaders[i], { x1: mix(from.leaders[i].x1, to.leaders[i].x1, e), x2: mix(from.leaders[i].x2, to.leaders[i].x2, e), y1: y, y2: y });
       }
       if (labels[i]) {
-        labels[i].style.left = `${+mix(from.labels[i].left, to.labels[i].left, e).toFixed(3)}rem`;
-        labels[i].style.top = `${+mix(from.labels[i].top, to.labels[i].top, e).toFixed(3)}rem`;
+        write(labels[i], '--lx', mix(from.labels[i].x, to.labels[i].x, e));
+        write(labels[i], '--ly', mix(from.labels[i].y, to.labels[i].y, e));
+        write(labels[i], '--ldy', mix(from.labels[i].dy, to.labels[i].dy, e));
       }
     }
   };

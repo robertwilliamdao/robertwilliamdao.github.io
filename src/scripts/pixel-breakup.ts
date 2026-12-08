@@ -18,9 +18,9 @@
 import { noiseField, rng, token } from './solution-util';
 import { isPhone, screenHeight } from './viewport';
 
-// 1512 / 29 = 52px squares at the design width, 393 / 15 = 26px on a phone (half again as big as the
-// first version, 44 and 22 columns; asked 2026-12-08)
-const COLS = isPhone() ? 15 : 29;
+// 1512 / 44 = 34px squares at the design width, 393 / 15 = 26px on a phone (the phone's are half again
+// as big as its first version, 22 columns; asked 2026-12-08, for the phone only)
+const COLS = isPhone() ? 15 : 44;
 const BEAT = 0.022;
 
 /** one threshold per pixel (progress at which it is cut out), bottom first, then clusters and crumbs */

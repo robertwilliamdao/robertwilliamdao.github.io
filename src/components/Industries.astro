@@ -355,9 +355,10 @@ const industries = [
   }
 
   /*
-    ---------- phone (Figma 677:28330 intro, 677:28336 card) ----------
-    The cards follow each other with nothing pinned: photo (darkened by 40%), then the text. No
-    coloured name bar there.
+    ---------- phone (Figma 686:36715, "v2 open industries": intro 686:37447, card 686:37453) ----------
+    The cards follow each other with nothing pinned: photo, then the text, both as wide as the page
+    inside its 12 margin, with no side lines. As in Figma only the first photo is darkened by 40%, and
+    the orange frame sits right of and below the middle. No coloured name bar there.
   */
   @media (max-width: 767px) {
     .ind__intro {
@@ -367,7 +368,7 @@ const industries = [
     .ind__copy {
       gap: 2rem;
       width: auto;
-      padding: 4rem 1.6rem;
+      padding: 6.4rem 0 2.4rem;
     }
     .ind__intro-right {
       display: none;
@@ -381,35 +382,38 @@ const industries = [
       gap: 2.4rem;
       height: auto;
       margin: 0 var(--page-pad);
-      padding: 1.6rem 0 0;
+      padding: 2.4rem 0 0;
     }
     .card__media {
-      padding: 0 1.6rem;
+      padding: 0;
     }
-    .card__media::after {
+    .card:first-child .card__media::after {
       content: '';
       position: absolute;
-      inset: 0 1.6rem;
+      inset: 0;
       background: var(--ink);
       opacity: 0.4;
     }
     .card__img {
       display: block;
-      height: 35.9rem;
+      height: 39.3rem;
     }
     .card__focus {
       z-index: 1;
-      top: calc(50% + 5px);
-      left: calc(50% + 1px);
-      width: 22.7rem;
-      transform: translate(-50%, -50%);
+      top: 8.5rem;
+      left: 7.9rem;
+      width: 24.9rem;
     }
     .card__box {
-      height: 22.7rem;
+      height: 24.9rem;
     }
     .card__text {
-      padding: 0 1.6rem 1.6rem;
+      padding: 0 0 2.4rem;
       border-left: 0;
+    }
+    /* the section's own 48 follows the last card */
+    .card:last-child .card__text {
+      padding-bottom: 0;
     }
     .card__bar {
       display: none;

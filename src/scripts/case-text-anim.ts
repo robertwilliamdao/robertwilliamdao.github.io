@@ -8,8 +8,9 @@
 //                       clear to show the new lines (the headline effect of text-fx.ts, as on the big
 //                       step title of The solution)
 //   summary             the pixel cursor runs back along each line and erases it, the new text types
-//                       on behind the same cursor (text-fx.ts cursorReveal). When the new text has
-//                       more or fewer lines, its box glides to the new height (no one-line jump).
+//                       on behind the same cursor (text-fx.ts cursorReveal). On the phone it changes
+//                       letter by letter instead, line under line (user, 2026-12-08). When the new text
+//                       has more or fewer lines, its box glides to the new height (no one-line jump).
 //   KPI numbers         count from the old number to the new one
 //   short words         the rail labels, KPI labels, the text under the KPI numbers, table cells and
 //                       the names of the sources: a character that is the same stays, one that
@@ -27,6 +28,7 @@ import { cursorReveal, type Fx } from './text-fx';
 import { FLIP, morphNumber, swapChars } from './text-swap';
 import { dotGrid, paintDots, sizeCanvas, type DotGrid } from './dot-grid';
 import { clamp, eio, eo, token } from './solution-util';
+import { isPhone } from './viewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -199,6 +201,58 @@ function paragraph(el: HTMLElement, a: string, b: string, at: number): Piece {
   };
 }
 
+/** phone: seconds the letters of one line of the summary take to turn over, left to right, and how long after the line above it starts */
+const LETTERS = { spread: 0.5, lineGap: 0.09 };
+
+/**
+ * a paragraph on the phone: it changes letter by letter, like the short words. The old and the new text
+ * are cut into the lines they make on screen, and line i turns into line i while it is held on one line,
+ * so no word jumps to another line on the way (a random letter is wider or narrower than the real one).
+ */
+function letters(el: HTMLElement, a: string, b: string, at: number, key: number): Piece {
+  let rows: HTMLElement[] = [];
+  let A: string[] = [];
+  let B: string[] = [];
+  let ha = 0;
+  let hb = 0;
+  /** the lines a text makes in the paragraph, and the height it takes */
+  const measure = (text: string) => {
+    el.textContent = text;
+    const split = SplitText.create(el, { type: 'lines' });
+    const lines = split.lines.map((l) => l.textContent ?? '');
+    split.revert();
+    el.textContent = text;
+    return { lines, height: el.getBoundingClientRect().height };
+  };
+  const prepare = () => {
+    el.style.height = '';
+    ({ lines: A, height: ha } = measure(a));
+    ({ lines: B, height: hb } = measure(b));
+    rows = Array.from({ length: Math.max(A.length, B.length) }, () => {
+      const row = document.createElement('span');
+      row.style.cssText = 'display:block;white-space:nowrap';
+      return row;
+    });
+    el.replaceChildren(...rows);
+    el.style.overflow = 'hidden';
+  };
+
+  return {
+    render(t) {
+      if (!rows.length) prepare();
+      const u = t - at;
+      rows.forEach((row, i) => set(row, swapChars(A[i] ?? '', B[i] ?? '', u - i * LETTERS.lineGap, LETTERS.spread, key + i, true)));
+      el.style.height = `${ha + (hb - ha) * eio(clamp(u / PARA_GLIDE))}px`;
+    },
+    done() {
+      rows = [];
+      el.textContent = b;
+      el.style.height = '';
+      el.style.overflow = '';
+    },
+  };
+}
+
 /**
  * A headline of any number of lines: dots cover the old lines, the text changes under them, the dots
  * clear. The cover is built once, before the first frame, and stays the same through the swap:
@@ -314,7 +368,15 @@ function headline(el: HTMLElement, a: string, b: string, at: number): Piece {
           draw(l, 1, ms > DOT_HOLD / 2 ? eo(clamp((ms - DOT_HOLD / 2) / DOT_OUT)) : 0);
         });
       }
-      if (Ha !== Hb) el.style.height = `${Ha + (Hb - Ha) * eio(clamp((u - swapAt) / glide))}px`;
+      if (Ha === Hb) return;
+      if (isPhone()) {
+        // The dots cover as many lines as the longer headline has. The box is that tall while they are
+        // there, or their last line lies on the summary under it: it grows as they sweep in, and shrinks
+        // once they have cleared.
+        const most = Math.max(Ha, Hb);
+        const h = u < swapAt + glide ? Ha + (most - Ha) * eio(clamp(u / 0.3)) : most + (Hb - most) * eio(clamp((u - swapAt - glide) / 0.28));
+        el.style.height = `${h}px`;
+      } else el.style.height = `${Ha + (Hb - Ha) * eio(clamp((u - swapAt) / glide))}px`;
     },
     done() {
       layer = null;
@@ -389,7 +451,9 @@ export function animateCaseText(after: CasePanels, before: CasePanels) {
   changed(pairs(after.main, before.main, '.cases__headline')).forEach((p) => add(headline(p.el, p.a, p.b, TM.headline.at)));
 
   // the summary and the photo under the menu
-  changed(pairs(after.ctx, before.ctx, '.cases__summary')).forEach((p) => add(paragraph(p.el, p.a, p.b, TM.summary.at)));
+  changed(pairs(after.ctx, before.ctx, '.cases__summary')).forEach((p) =>
+    add(isPhone() ? letters(p.el, p.a, p.b, TM.summary.at, 80) : paragraph(p.el, p.a, p.b, TM.summary.at)),
+  );
   pairs(after.ctx, before.ctx, '.cases__photo').forEach((p) => add(photo(p.el as HTMLImageElement, p.was.getAttribute('src') ?? '', TM.photo.at, TM.photo.dur)));
 
   // the four KPIs

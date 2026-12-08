@@ -50,7 +50,7 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
   .navlink:not(.navlink--set):focus-visible::after {
     content: '';
     position: absolute;
-    inset: -.4rem -1.15rem;
+    inset: -.33em -.95em;
     border: 2px solid var(--ink);
     pointer-events: none;
   }
@@ -62,8 +62,9 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
   }
 
   /*
-    ---- brackets: an upright 12px tall with two short ticks, drawn over the transparent glyph ----
-    2px thick like the corner marks on the rest of the page (user, 2026-12-08; the spec had 1px).
+    ---- brackets: an upright as tall as the text with two short ticks, drawn over the transparent glyph ----
+    2px thick like the corner marks on the rest of the page (user, 2026-12-08; the spec had 1px). The
+    sizes are in em, so they follow the text (14px since 2026-12-08).
   */
   .navlink__br {
     position: relative;
@@ -74,8 +75,8 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
   .navlink__br b {
     position: absolute;
     top: 0;
-    width: .4rem;
-    height: 1.2rem;
+    width: .333em;
+    height: 1em;
   }
   .navlink__br--l b {
     left: 0;
@@ -100,8 +101,8 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
   }
   .navlink__br .t1,
   .navlink__br .t2 {
-    /* 1px longer than the spec's 4px: the 2px upright eats that pixel, and on a small screen the foot would vanish */
-    width: calc(.4rem + 1px);
+    /* 1px longer than the spec's share: the 2px upright eats that pixel, and on a small screen the foot would vanish */
+    width: calc(.333em + 1px);
     height: 0;
     border-top: 2px solid var(--ink);
   }

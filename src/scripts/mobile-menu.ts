@@ -40,8 +40,6 @@ export function initMobileMenu(menu: HTMLElement) {
   openers.forEach((button) =>
     button.addEventListener('click', () => {
       from = button;
-      // on the orange hero an orange front would not show, so it is ink there
-      sweep.front(button.closest('.hero') ? '--ink' : '--orange');
       set(true);
       // the sheet is still hidden in this frame; focus once it can take it
       requestAnimationFrame(() => close.focus({ preventScroll: true }));

@@ -5,6 +5,9 @@
 //
 // The SVG is drawn in design pixels and scaled with the page. Its text is HTML (the chart/10
 // style), so it follows the same scale as every other text on the page.
+// Sizes and label places are given as numbers (custom properties, in rem) and --rk scales the drawing:
+// 1 on desktop (the Figma size), 0.85 on the phone. The labels keep their text size and their
+// distance above their line or ring (--ldy).
 import type { RadialChart } from '../../data/case-charts';
 
 interface Props {
@@ -17,11 +20,11 @@ const [bx, by, bw, bh] = chart.box;
 const [hx, hy] = chart.hub;
 const f = (n: number) => +n.toFixed(2);
 
-// ring labels sit just above each ring, 4.33 right of the hub
-const ringLabels = chart.rings.map(([r, text]) => ({ text, x: hx + 4.33, y: hy - r - 15.17 }));
+// ring labels sit just above each ring (15.17), 4.33 right of the hub
+const ringLabels = chart.rings.map(([r, text]) => ({ text, style: `--lx: ${f(hx / 10)}; --ldx: 0.433; --ly: ${f((hy - r - by) / 10)}; --ldy: 1.517` }));
 ---
 
-<div class="radial" role="img" aria-label={label} style={`width: ${bw / 10}rem; height: ${bh / 10}rem`}>
+<div class="radial" role="img" aria-label={label} style={`--rw: ${bw / 10}; --rh: ${bh / 10}`}>
   <svg class="radial__svg" viewBox={chart.box.join(' ')} preserveAspectRatio="none" aria-hidden="true">
     <g class="radial__rings">
       {chart.rings.map(([r]) => <circle cx={hx} cy={hy} r={r} />)}
@@ -40,17 +43,20 @@ const ringLabels = chart.rings.map(([r, text]) => ({ text, x: hx + 4.33, y: hy -
   </svg>
 
   {ringLabels.map((l) => (
-    <span class="radial__label radial__label--ring chart-10" style={`left: ${f(l.x / 10)}rem; top: ${f((l.y - by) / 10)}rem`}>{l.text}</span>
+    <span class="radial__label radial__label--ring chart-10" style={l.style}>{l.text}</span>
   ))}
   {chart.nodes.map((n) => (
-    <span class:list={['radial__label', 'chart-10', { 'is-hot': n.hot }]} style={`left: ${f(n.lx / 10)}rem; top: ${f((n.ly - by) / 10)}rem`}>{n.label}</span>
+    <span class:list={['radial__label', 'chart-10', { 'is-hot': n.hot }]} style={`--lx: ${f(n.lx / 10)}; --ly: ${f((n.cy - by) / 10)}; --ldy: ${f((n.cy - n.ly) / 10)}`}>{n.label}</span>
   ))}
 </div>
 
 <style>
   .radial {
+    --rk: 1;
     position: relative;
     flex: none;
+    width: calc(var(--rw) * var(--rk) * 1rem);
+    height: calc(var(--rh) * var(--rk) * 1rem);
   }
   .radial__svg {
     display: block;
@@ -98,6 +104,8 @@ const ringLabels = chart.rings.map(([r, text]) => ({ text, x: hx + 4.33, y: hy -
 
   .radial__label {
     position: absolute;
+    top: calc((var(--ly) * var(--rk) - var(--ldy, 0)) * 1rem);
+    left: calc((var(--lx) * var(--rk) + var(--ldx, 0)) * 1rem);
     color: rgba(232, 230, 224, 0.6);
     white-space: nowrap;
   }
@@ -106,5 +114,12 @@ const ringLabels = chart.rings.map(([r, text]) => ({ text, x: hx + 4.33, y: hy -
   }
   .radial__label.is-hot {
     color: var(--orange);
+  }
+
+  /* phone: about 20% smaller (user, 2026-12-08) */
+  @media (max-width: 767px) {
+    .radial {
+      --rk: 0.85;
+    }
   }
 </style>

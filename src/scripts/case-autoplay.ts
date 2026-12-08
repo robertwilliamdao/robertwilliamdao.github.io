@@ -7,7 +7,8 @@
 //   focus and while the tab is in the background. The pointer over the menu does not stop it.
 // - A click on a case opens it and starts its line from the beginning.
 // - When another case opens, everything that differs changes with a short animation: the two
-//   charts (case-charts-anim.ts) and the words, numbers and photo (case-text-anim.ts).
+//   charts (case-charts-anim.ts) and the words, numbers and photo (case-text-anim.ts). The menu
+//   tab only fades its colour (CSS in CaseStudies.astro).
 // - With prefers-reduced-motion nothing runs: the line keeps its static Figma length and the cases
 //   change only on a click.
 //
@@ -90,6 +91,7 @@ export function initCaseAutoplay(root: HTMLElement) {
     const beforeCtx = openPanel('cases__context');
     letGo();
     const card = before?.querySelector('.ccard');
+    // the phone keeps its tabs at the bottom, so the card being read must not jump
     const reading = isPhone() && !!card && card.getBoundingClientRect().top < window.innerHeight * 0.15;
     const was = reading ? tall(above()) : 0;
     if (reading) anchor(false);
@@ -104,7 +106,8 @@ export function initCaseAutoplay(root: HTMLElement) {
     if (tab && list.scrollWidth > list.clientWidth) {
       const a = tab.getBoundingClientRect();
       const b = list.getBoundingClientRect();
-      const by = a.left < b.left ? a.left - b.left : a.right > b.right ? a.right - b.right : 0;
+      const pad = parseFloat(getComputedStyle(list).paddingLeft) || 0; // the open tab stops at the page margin
+      const by = a.left < b.left + pad ? a.left - b.left - pad : a.right > b.right - pad ? a.right - b.right + pad : 0;
       if (by) list.scrollBy({ left: by, behavior: reduce.matches ? 'auto' : 'smooth' });
     }
     const id = buttons[i].dataset.caseId;

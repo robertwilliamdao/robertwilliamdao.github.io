@@ -21,7 +21,7 @@ const first = ready[0];
 ---
 
 <section class="cases" id="case-studies" aria-label="Case studies" data-cases data-duration={CASE_DURATION}>
-  {/* data-cover: the photo fills in from pixels as it scrolls into view (src/scripts/cover-pixels.ts); remove the attribute to switch it off */}
+  {/* data-cover: on desktop the photo fills in from pixels as it scrolls into view (src/scripts/cover-pixels.ts); remove the attribute to switch it off. On the phone it is simply there (user, 2026-12-08) */}
   <div class="cases__cover" data-cover>
     <div class="cases__cover-pixels">
       <img class="cases__cover-img" src="/images/case-cover.webp" alt="" width="1512" height="800" loading="lazy" />
@@ -60,12 +60,16 @@ const first = ready[0];
 
     {ready.map((c) => (
       <div class="cases__main" data-case-panel={c.id} hidden={c.id !== first.id}>
-        <h2 class="cases__headline display-64 m-display-36">{c.content.headline}</h2>
+        <div class="cases__header">
+          {/* the eyebrow of 665:6150; desktop only, the phone frame has none */}
+          <p class="cases__eyebrow section-label mono-14"><span class="section-label__text">success story</span></p>
+          <h2 class="cases__headline display-64 m-display-36">{c.content.headline}</h2>
+        </div>
 
         <div class="ccard">
           <div class="ccard__rail">
             <div class="ccard__rail-top">
-              <span class="ccard__icon" aria-hidden="true">
+              <span class="ccard__icon" aria-hidden="true" data-dots="00 01 10 11">
                 <i style="left:3px;top:0"></i><i style="left:10px;top:0"></i><i style="left:3px;top:7px"></i><i style="left:10px;top:7px"></i>
               </span>
               <span class="ccard__rail-label mono-14 m-mono-12">Case {c.num} / {c.content.label}</span>
@@ -130,14 +134,18 @@ const first = ready[0];
 
 <script>
   import { initCaseAutoplay } from '../scripts/case-autoplay';
-  // the cover photo fills in from pixels as it scrolls in, inside its own frame (src/scripts/cover-pixels.ts)
+  // the cover photo fills in from pixels as it scrolls in, inside its own frame (src/scripts/cover-pixels.ts); desktop only
   import { initCoverPixels } from '../scripts/cover-pixels';
   import { initCaseDrops } from '../scripts/case-drops';
+  // the dot icon on the card rail, drawn sharp at every screen scaling
+  import { initPixelIcons } from '../scripts/pixel-icons';
+  import { isPhone } from '../scripts/viewport';
   document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => {
+    initPixelIcons(el);
     initCaseDrops(el);
     initCaseAutoplay(el);
   });
-  document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => initCoverPixels(el));
+  if (!isPhone()) document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => initCoverPixels(el));
 </script>
 
 <style>
@@ -194,7 +202,7 @@ const first = ready[0];
   .cases__sidebar {
     display: flex;
     flex-direction: column;
-    min-height: 109.3rem;
+    min-height: 113.1rem; /* 1093 in Figma, plus the 3.8rem the eyebrow over the headline adds */
     padding: 8.4rem var(--grid-gutter) 2rem var(--grid-margin);
     border-right: 1px solid var(--cream-20);
     border-bottom: 1px solid var(--cream-20);
@@ -243,32 +251,10 @@ const first = ready[0];
   .cases__item.is-active .cases__link {
     color: var(--cream);
   }
-  .cases__item.is-active .cases__name {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-  }
-  .cases__item.is-active .cases__name::before {
-    content: '';
-    width: 5px;
-    height: 5px;
-    background: var(--orange);
-  }
-  /* the open case in the menu: its name comes up to cream and the orange square grows in (the text and the charts change in case-text-anim.ts and case-charts-anim.ts) */
+  /* a change of tab is only a colour fade: the open case comes up to cream, the one before goes back (user, 2026-12-08) */
   @media (prefers-reduced-motion: no-preference) {
     .cases__link {
-      transition: color 0.35s ease;
-    }
-    .cases__item.is-active .cases__name::before {
-      animation: case-mark 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-  }
-  @keyframes case-mark {
-    from {
-      transform: scale(0);
-    }
-    to {
-      transform: scale(1);
+      transition: color 0.45s ease; /* as the use-case arrows */
     }
   }
 
@@ -317,9 +303,17 @@ const first = ready[0];
     min-width: 0;
     padding-top: 8rem;
   }
+  .cases__header {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+  .cases__eyebrow,
+  .cases__headline {
+    padding: 0 3.3rem;
+  }
   .cases__headline {
     width: 92.7rem;
-    padding: 0 3.3rem;
   }
 
   .ccard {
@@ -346,6 +340,7 @@ const first = ready[0];
     position: relative;
     width: 17px;
     height: 10px;
+    color: var(--cream);
   }
   .ccard__icon i {
     position: absolute;
@@ -492,8 +487,12 @@ const first = ready[0];
       padding: 4.8rem 0 0;
     }
     .cases__sidebar,
-    .cases__main:not([hidden]) {
+    .cases__main:not([hidden]),
+    .cases__header {
       display: contents;
+    }
+    .cases__eyebrow {
+      display: none;
     }
     .cases__headline {
       order: 1;
@@ -730,7 +729,9 @@ const first = ready[0];
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scrollbar-width: none;
-      margin: 0 var(--grid-margin);
+      /* padding, not margin: the strip of tabs is as wide as the screen, so the tabs and their frame
+         run off the edge instead of being cut at the page margin (user, 2026-12-08) */
+      padding: 0 var(--grid-margin);
       transition: none;
     }
     .cases__list::-webkit-scrollbar {
@@ -768,17 +769,10 @@ const first = ready[0];
     .cases__item.is-active .cases__num {
       color: var(--ink);
     }
-    .cases__item.is-active .cases__name {
-      display: block;
-    }
-    .cases__item.is-active .cases__name::before {
-      display: none;
-    }
     .cases__bar {
       top: 0;
       bottom: auto;
       z-index: 1;
-      background: var(--orange);
     }
     .cases__item.is-active .cases__bar {
       width: 15.5rem;

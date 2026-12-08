@@ -65,18 +65,19 @@ import Footer from '../components/Footer.astro';
   initTextReveal();
 
   /*
-    The hero breaks up into pixels as it scrolls away, and the airport photo under it shows through
-    the holes. The break-up starts at the top of the page and is over when the bottom edge of the hero
-    has climbed to 30% of the screen height from the top (after about 70% of a screen of scrolling).
-    A smaller number there makes it slower. The squares that show before a pixel goes are ink,
-    because the hero is orange itself.
+    Desktop: the hero breaks up into pixels as it scrolls away, and the airport photo under it shows
+    through the holes. The break-up starts at the top of the page and is over when the bottom edge of
+    the hero has climbed to 30% of the screen height from the top (after about 70% of a screen of
+    scrolling). A smaller number there makes it slower. The squares that show before a pixel goes are
+    ink, because the hero is orange itself.
+    Phone: no break-up, the hero scrolls away whole like a curtain (user, 2026-12-08).
   */
   const HERO_END = 'bottom 30%';
 
   document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
     initRevealDepth(el);
     const hero = el.querySelector<HTMLElement>('.hero');
-    if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero', phone: true })) el.classList.add('is-pixels');
+    if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero' })) el.classList.add('is-pixels');
     // the airport is pinned from the start (under the hero), so only its exit is eased
     const airport = el.querySelector<HTMLElement>('.airport');
     const under = el.querySelector<HTMLElement>('.reveal__under');
@@ -173,6 +174,7 @@ import Footer from '../components/Footer.astro';
       its track starts with a lead of reveal + hold (--how-lead, HowItWorks.astro): step 01 plays
       in on a clock while the page waits, then the story scrolls on.
     The two lengths are first guesses from the spec (1100 and 900 design px): change them here.
+    The phone has its own, shorter break-up (see the phone block below).
 
     The solution -> Products is the same break-up the other way round. The track of The solution
     ends with --sol-exit of extra scrolling while its stage stays pinned and breaks up into pixels
@@ -229,16 +231,17 @@ import Footer from '../components/Footer.astro';
   }
 
   /*
-    People -> FAQ, the pinned version (src/scripts/team-exit.ts adds .is-pinned; without it, and in
-    the 'scroll' version set in Team.astro, nothing here applies). Same shape as The solution ->
+    People -> FAQ, desktop only (the phone scrolls from one to the other as usual, user, 2026-12-08).
+    The pinned version (src/scripts/team-exit.ts adds .is-pinned; without it, and in the 'scroll'
+    version set in Team.astro, nothing here applies). Same shape as The solution ->
     Products: People is sticky with its bottom edge on the bottom of the screen and stays for
     --tf-exit of scrolling (the empty .tf__hold) while it breaks up. The FAQ is pulled up by one
     screen, so it scrolls up under People and into the holes, and reaches the top when the last pixel
-    goes. --tf-exit was 100rem (70rem on the phone) until the user asked for it to end 20% sooner
-    (2026-12-08).
+    goes. A higher --tf-exit makes it slower. It was 80rem for part of 2026-12-08 (a phone request
+    that was applied here too); the user had desktop put back to 100rem the same day.
   */
   .tf {
-    --tf-exit: 80rem;
+    --tf-exit: 100rem;
   }
   .tf.is-pinned .tf__hold {
     height: var(--tf-exit);
@@ -257,16 +260,19 @@ import Footer from '../components/Footer.astro';
   }
 
   /*
-    Phone: Hero -> airport, What we do -> The solution and The solution -> Products run as on desktop
-    (asked 2026-12-08), with these differences.
+    Phone: Hero -> airport (without the pixel break-up of the hero), What we do -> The solution and The
+    solution -> Products run as on desktop (asked 2026-12-08), with these differences.
     The photo takes half a screen of the page and moves into that place from the first pixel of scroll
-    (user, 2026-12-08). It always reaches from the top of the screen to the top of What we do, so every
-    hole in the hero shows photo: one and a half screens tall and low at the start, half a screen at the
+    (user, 2026-12-08). It always reaches from the top of the screen to the top of What we do, so no gap
+    shows under the hero: one and a half screens tall and low at the start, half a screen at the
     top once the hero is gone (--p, reveal-depth.ts). Its box is a full screen while the hero covers it,
     and the lower half of the box is what stays on the page.
     The solution's intro paragraph is a block of its own above the stage. It is not held still: it
     starts just below the screen and slides up with the scroll while What we do breaks up (padding on
-    .how-intro, HowItWorks.astro). The break-up is shorter, so the paragraph is still on screen at its end.
+    .how-intro, HowItWorks.astro). The break-up lasts 72% of a screen of scrolling plus the 48 of the
+    intro's top padding, so it is over when "the solution" has climbed 72% of the screen from the bottom
+    edge. It was 60% for part of 2026-12-08; the user then asked for it 20% slower, still running when
+    "the solution" is 40% from the top.
     Pinned panels measure against 100lvh, the screen with the address bar slid away.
   */
   @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
@@ -288,7 +294,8 @@ import Footer from '../components/Footer.astro';
       transform: translateY(calc(max(0, 1 - 2 * var(--p, 1)) * 100%)) scale(calc(3 - 2 * var(--p, 1)));
     }
     .sol {
-      --sol-reveal: 70rem;
+      --sol-reveal: calc(72vh + 4.8rem);
+      --sol-reveal: calc(72svh + 4.8rem);
     }
     .sol__cover :global(.problem) {
       top: calc(100vh - var(--cover-h, 100vh));
@@ -302,17 +309,6 @@ import Footer from '../components/Footer.astro';
       margin-top: calc(-100lvh - var(--sol-reveal));
     }
     .sol :global(.pi) {
-      margin-top: -100vh;
-      margin-top: -100lvh;
-    }
-    .tf {
-      --tf-exit: 56rem;
-    }
-    .tf.is-pinned :global(.team) {
-      top: calc(100vh - var(--team-h, 100vh));
-      top: calc(100lvh - var(--team-h, 100lvh));
-    }
-    .tf.is-pinned :global(.faq) {
       margin-top: -100vh;
       margin-top: -100lvh;
     }

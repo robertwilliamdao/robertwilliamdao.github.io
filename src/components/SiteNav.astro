@@ -1,16 +1,16 @@
 ---
 // The sticky nav. Not in Figma: asked for by the user on 2026-12-07. Past the hero, scrolling up
 // slides it down and scrolling down puts it away; cream background, ink text. It repeats the hero
-// header (same links, same grid columns, same 49px), so keep the two looking alike.
+// header (same links, same grid columns, same 51px), so keep the two looking alike.
 // Behaviour: src/scripts/site-nav.ts. While it is out, <html> carries .has-site-nav and
 // --nav-shift is its height, for whatever is stuck near the top of the screen (the case menu).
 import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
 ---
 
-<header class="sitenav mono-12" inert>
+<header class="sitenav mono-14" inert>
   <a class="sitenav__logo" href="#top" aria-label="strata, back to top">
-    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="66" height="16" />
+    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />
   </a>
 
   <nav class="sitenav__nav sitenav__nav--primary" aria-label="Primary, sticky">
@@ -39,7 +39,7 @@ import NavLink from './NavLink.astro';
 
 <style>
   :global(html.has-site-nav) {
-    --nav-shift: 4.9rem;
+    --nav-shift: 5.1rem;
   }
 
   .sitenav {
@@ -52,7 +52,7 @@ import NavLink from './NavLink.astro';
     grid-template-columns: repeat(12, minmax(0, 1fr));
     align-items: center;
     column-gap: var(--grid-gutter);
-    height: 4.9rem;
+    height: 5.1rem;
     padding: 0 var(--grid-margin);
     border-bottom: 1px solid var(--ink-20);
     background: var(--cream);
@@ -81,8 +81,8 @@ import NavLink from './NavLink.astro';
   }
   .sitenav__logo img {
     display: block;
-    width: 6.6rem;
-    height: 1.6rem;
+    width: 7.38rem;
+    height: 1.8rem;
   }
 
   /* one line of text, links split by a slash with three spaces on each side (as in the hero) */

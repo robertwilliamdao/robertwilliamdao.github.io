@@ -15,6 +15,8 @@
 export const FLIP = 0.2;
 export const TICK = 0.045;
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+/** for running text: a small letter flips through small letters */
+const SMALL = 'abcdefghijklmnopqrstuvwxyz';
 
 /** a repeatable number from 0 to 1 for three whole numbers (so the same moment always looks the same) */
 function hash3(a: number, b: number, c: number) {
@@ -28,9 +30,9 @@ function hash3(a: number, b: number, c: number) {
   in both stays put; a character that differs waits for its turn (left to right over `spread`
   seconds, with a little jitter), flips through random letters for FLIP seconds, then shows the
   new one. Where one word is longer, its extra slots flip from or to nothing. `key` tells words
-  apart so that two words do not flip in step.
+  apart so that two words do not flip in step. `keepCase` is for text that is not set in capitals.
 */
-export function swapChars(a: string, b: string, t: number, spread: number, key: number) {
+export function swapChars(a: string, b: string, t: number, spread: number, key: number, keepCase = false) {
   if (a === b) return b;
   const n = Math.max(a.length, b.length);
   let out = '';
@@ -43,8 +45,11 @@ export function swapChars(a: string, b: string, t: number, spread: number, key: 
     }
     const s = (n > 1 ? j / (n - 1) : 0) * spread + hash3(key, j, 7) * 0.06;
     if (t < s) out += ca;
-    else if (t >= s + FLIP) out += cb;
-    else out += GLYPHS[Math.floor(hash3(key, j, 11 + Math.floor((t - s) / TICK)) * GLYPHS.length)];
+    else if (t >= s + FLIP || (keepCase && cb === ' ')) out += cb; // in a sentence a space lands at once, so words keep their shape
+    else {
+      const from = keepCase && !/[A-Z0-9]/.test(cb || ca) ? SMALL : GLYPHS;
+      out += from[Math.floor(hash3(key, j, 11 + Math.floor((t - s) / TICK)) * from.length)];
+    }
   }
   return out;
 }

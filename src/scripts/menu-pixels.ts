@@ -2,7 +2,8 @@
   How the phone menu comes and goes (user, 2026-12-08): square pixels slide in from the right until
   they are the whole sheet, and leave the same way, back to the right. They are the pixels of the page
   transitions (pixel-breakup.ts): 15 across, a ragged front, each one orange for a moment before it
-  turns into the sheet (ink on the orange hero, as the hero's own break-up does).
+  turns into the sheet. Orange is the only colour, wherever the menu is opened from (user, 2026-12-08),
+  also on the orange hero.
 
   The sheet is cut with clip-path: path() made of the pixels that have arrived, so the logo and the
   titles show exactly where a pixel has landed. The coloured ones are drawn on a canvas inside the sheet.
@@ -48,7 +49,7 @@ export function createSweep(sheet: HTMLElement) {
   canvas.setAttribute('aria-hidden', 'true');
   sheet.appendChild(canvas);
   const ctx = canvas.getContext('2d')!;
-  let front = token('--orange');
+  const front = token('--orange');
 
   const state = { p: 0 };
   let W = 0;
@@ -99,10 +100,6 @@ export function createSweep(sheet: HTMLElement) {
   };
 
   return {
-    /** the colour token of the front: orange, or ink where the page behind is orange (the hero) */
-    front(name: string) {
-      front = token(name);
-    },
     /** bring the sheet in or take it out; turning round in the middle goes back from where it is */
     to(open: boolean, instant: boolean, done?: () => void) {
       gsap.killTweensOf(state);

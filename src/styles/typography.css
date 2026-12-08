@@ -160,13 +160,13 @@
 /*
   ---------- phone (Figma mobile frame 665:20110) ----------
   A text that changes style on the phone gets a second class after its desktop one:
-  class="display-90 m-display-60". The m- classes do nothing above 767px. Keep the desktop class
-  first (scripts/check.mjs reads it). display 60 / 44 / 32 / 18 and button 20 are plain sizes in the
+  class="display-90 m-display-56". The m- classes do nothing above 767px. Keep the desktop class
+  first (scripts/check.mjs reads it). display 44 / 32 / 18 and button 20 are plain sizes in the
   mobile frame, not Figma text styles; the others are.
 */
 @media (max-width: 767px) {
   .m-display-90,
-  .m-display-60,
+  .m-display-56,
   .m-display-48,
   .m-display-44,
   .m-display-36,
@@ -178,7 +178,7 @@
     text-transform: uppercase;
   }
   .m-display-90 { font-size: calc(90 * var(--ts, .1rem)); }
-  .m-display-60 { font-size: calc(60 * var(--ts, .1rem)); }
+  .m-display-56 { font-size: calc(56 * var(--ts, .1rem)); }
   .m-display-48 { font-size: calc(48 * var(--ts, .1rem)); }
   .m-display-44 { font-size: calc(44 * var(--ts, .1rem)); }
   .m-display-36 { font-size: calc(36 * var(--ts, .1rem)); }

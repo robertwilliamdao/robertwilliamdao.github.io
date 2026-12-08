@@ -39,10 +39,10 @@ const specs = [
 
   <header class="hero__header">
     <a class="hero__logo" href="#top" aria-label="strata, back to top">
-      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="66" height="16" />
+      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />
     </a>
 
-    <nav class="hero__nav hero__nav--primary mono-12" aria-label="Primary">
+    <nav class="hero__nav hero__nav--primary mono-14" aria-label="Primary">
       <ul>
         {header.map((item) => (
           <li class="hero__nav-item">
@@ -52,7 +52,7 @@ const specs = [
       </ul>
     </nav>
 
-    <div class="hero__nav-right mono-12">
+    <div class="hero__nav-right mono-14">
       <NavLink class="hero__nav-link hero__nav-item" href="#request-demo" label="Request a demo" bracketed data-demo-trigger />
     </div>
 
@@ -63,7 +63,7 @@ const specs = [
   <div class="hero__left">
     <div class="hero__content">
       <div class="hero__intro">
-        <h1 class="hero__title display-90 m-display-60" id="hero-title">
+        <h1 class="hero__title display-90 m-display-56" id="hero-title">
           <span class="hero__line"><span class="txt">Give your</span></span>
           <span class="hero__line"><span class="txt">AI data it</span></span>
           <span class="hero__line"><span class="txt">can trust</span></span>
@@ -98,7 +98,7 @@ const specs = [
     <noscript><img class="hero__fallback" src="/graphics/hero/hero-graphic.svg" alt="" width="890" height="928" /></noscript>
   </div>
 
-  <!-- the hero darkens as it scrolls away (index.astro); it lies inside the hero, so it breaks up into pixels with it -->
+  <!-- the hero darkens as it scrolls away (index.astro); it lies inside the hero, so on desktop it breaks up into pixels with it -->
   <div class="hero__dim" aria-hidden="true"></div>
 </section>
 
@@ -133,7 +133,7 @@ const specs = [
     */
     display: grid;
     grid-template-columns: calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + 1px) minmax(0, 1fr);
-    grid-template-rows: calc(49 * var(--u)) minmax(0, 1fr);
+    grid-template-rows: calc(51 * var(--u)) minmax(0, 1fr);
     height: 100vh;
     height: 100svh;
     overflow: hidden;
@@ -142,10 +142,11 @@ const specs = [
   }
 
   /*
-    Scrolling away (index.astro, src/scripts/scroll-breakup.ts): the hero breaks up into pixels over
-    the airport photo. The dimming is a layer inside the hero (opacity follows --p, the share of the
-    hero that has scrolled away, set on .reveal), and the squares that show before a pixel goes are
-    drawn on a canvas that the script adds as the last child of the hero.
+    Scrolling away (index.astro, src/scripts/scroll-breakup.ts): on desktop the hero breaks up into
+    pixels over the airport photo (the phone scrolls it away whole). The dimming is a layer inside the
+    hero (opacity follows --p, the share of the hero that has scrolled away, set on .reveal), and the
+    squares that show before a pixel goes are drawn on a canvas that the script adds as the last child
+    of the hero.
   */
   .hero__dim {
     display: none;
@@ -214,8 +215,8 @@ const specs = [
   }
   .hero__logo img {
     display: block;
-    width: calc(66 * var(--u));
-    height: calc(16 * var(--u));
+    width: calc(73.8 * var(--u));
+    height: calc(18 * var(--u));
   }
 
   /* navigation: one line of text, links split by a slash with three spaces on each side */

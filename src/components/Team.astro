@@ -1,22 +1,36 @@
 ---
-// "People" grid (Figma 530:81353, 1512x982). Nine people, three per row.
+// "People" grid (Figma 665:6574, phone 703:66487). Nine people, three per row, each with a short
+// description (the user's text). Desktop: it shows in the column left of the rule while a photo is
+// hovered (or its person has keyboard focus), and the other faces are partly covered by orange pixels. Phone: it shows under the row
+// of the person that was tapped, the first one open on load, as drawn. Both: src/scripts/team-people.ts.
 // Portraits: /images/people/<slug>.webp (from the .png, npm run images), 240x240 (shown at 120x120 for sharp screens).
 const people = [
-  ['Mara Lindqvist', 'Co-founder, CEO'],
-  ['Tomás Reyes', 'Co-founder, CTO'],
-  ['Priya Natarajan', 'Head of Product'],
-  ['Kenji Ota', 'Head of Aviation'],
-  ['Amara Okafor', 'Head of Data'],
-  ['Lukas Brandt', 'Head of Security'],
-  ['Sofia Marchetti', 'Design Lead'],
-  ['Daniel Asante', 'Field Engineer'],
-  ['Lena Varga', 'Account Lead'],
+  ['Mara Lindqvist', 'Co-founder, CEO', 'Mara ran data operations for a ground handler across 9 European airports before starting strata. The idea came from watching ops, finance and crew planning argue over three versions of the same flight.'],
+  ['Tomás Reyes', 'Co-founder, CTO', 'Tomás built the first version of the strata layer from his kitchen table in 2023. Before that, he spent ten years designing data platforms for airlines and freight networks.'],
+  ['Priya Natarajan', 'Head of Product', 'Priya decides what strata builds next, and she starts every quarter by sitting with ops teams at a working airport. Her rule for new features: a station manager should understand them without training.'],
+  ['Kenji Ota', 'Head of Aviation', 'Kenji spent 12 years in airline operations control, from night shift dispatcher to head of the ops centre. Kenji now makes sure strata speaks the language of gates, turnarounds and delay codes.'],
+  ['Amara Okafor', 'Head of Data', "Amara leads the team that maps each customer's sources, owners and definitions. Every number strata returns can be traced back to the system and the person who owns it."],
+  ['Lukas Brandt', 'Head of Security', "Lukas built strata's access model, which checks every question against the asker's permissions before any answer goes out. Lukas also leads the SOC 2 and ISO 27001 audits."],
+  ['Sofia Marchetti', 'Design Lead', 'Sofia designs how people ask strata questions and read its answers, on desktop and on the ramp. Before strata, Sofia designed tools for air traffic control and rail dispatch.'],
+  ['Daniel Asante', 'Field Engineer', "Daniel connects strata to each new customer's systems, from SAP to the spreadsheet a station keeps on one laptop. Most connections go live in the first two weeks."],
+  ['Lena Varga', 'Account Lead', "Lena works with airlines and handlers from the first call to the first answer in production. Lena's customers include 3 of the 5 largest ground handlers in Central Europe."],
 ];
 const slug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
+// phone: two people to a row, and a description takes the full row under its pair
+const all = people.map(([name, role, bio], i) => ({
+  name,
+  role,
+  // the last two words are held together (.person__tail), so no word is left alone on a last line
+  lead: bio.split(' ').slice(0, -2).join(' '),
+  tail: bio.split(' ').slice(-2).join(' '),
+  id: slug(name),
+  order: Math.floor(i / 2) * 3 + (i % 2),
+  bioOrder: Math.floor(i / 2) * 3 + 2,
+}));
+const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
 ---
 
-{/* data-team-breakup: the whole section breaks up into pixels as the page scrolls past it, and the cream of the page shows through (src/scripts/scroll-breakup.ts); remove the attribute to switch it off */}
+{/* data-team-breakup: on desktop the whole section breaks up into pixels as the page scrolls past it, and the cream of the page shows through (src/scripts/scroll-breakup.ts); remove the attribute to switch it off. The phone scrolls into the FAQ as usual (user, 2026-12-08) */}
 <section class="team" id="team" aria-labelledby="team-headline" data-team-breakup>
   <header class="team__header">
     <div class="team__label mono-16 m-mono-14"><i aria-hidden="true"></i><span>People</span></div>
@@ -26,10 +40,17 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
   <div class="team__grid">
     {rows.map((row) => (
       <ul class="team__row">
-        {row.map(([name, role]) => (
+        {row.map((p) => (
           <li class="person">
-            <img class="person__photo" src={`/images/people/${slug(name)}.webp`} alt="" width="120" height="120" loading="lazy" />
-            <p class="person__text mono-14"><span class="person__name">{name}</span><span class="person__role">{role}</span></p>
+            <button class="person__card" type="button" style={`--order: ${p.order}`} aria-describedby={`bio-${p.id}`} data-person>
+              <span class="person__face">
+                <img class="person__photo" src={`/images/people/${p.id}.webp`} alt="" width="120" height="120" loading="lazy" />
+              </span>
+              <span class="person__text mono-14"><span class="person__name">{p.name}</span><span class="person__role">{p.role}</span></span>
+            </button>
+            <div class:list={['person__bio', { 'is-on': p.order === 0 }]} id={`bio-${p.id}`} style={`--order: ${p.bioOrder}`} data-bio>
+              <p class="person__bio-text body-18-medium m-body-16-medium">{p.lead} <span class="person__tail">{p.tail}</span></p>
+            </div>
           </li>
         ))}
       </ul>
@@ -40,6 +61,10 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
 <script>
   import { initScrollBreakup } from '../scripts/scroll-breakup';
   import { initTeamExit } from '../scripts/team-exit';
+  import { initTeamPeople } from '../scripts/team-people';
+  import { isPhone } from '../scripts/viewport';
+
+  document.querySelectorAll<HTMLElement>('.team').forEach(initTeamPeople);
 
   /*
     Two versions of People -> FAQ, both kept (2026-12-07):
@@ -75,6 +100,7 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
   const asked = new URLSearchParams(window.location.search).get('team');
   const mode = asked === 'scroll' || asked === 'pinned' ? asked : TEAM_EXIT;
   document.querySelectorAll<HTMLElement>('[data-team-breakup]').forEach((el) => {
+    if (isPhone()) return;
     if (mode === 'pinned') initTeamExit(el);
     else initScrollBreakup(el, { start: START, end: END, name: 'team' });
   });
@@ -170,15 +196,39 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
   }
 
   .person {
-    display: flex;
-    gap: 1.2rem;
     height: 12rem;
   }
-  .person__photo {
+  .person__card {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2rem;
+    width: 100%;
+    height: 12rem;
+    text-align: left;
+    /* only the photo answers the pointer (team-people.ts) */
+    cursor: default;
+  }
+  /* the face and the pixels that cover it (the canvas is added by team-people.ts) */
+  .person__face {
+    position: relative;
+    display: block;
     flex: none;
     width: 12rem;
     height: 12rem;
+    cursor: pointer;
+  }
+  .person__photo {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
+  }
+  .person__face :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
   .person__text {
     display: flex;
@@ -188,15 +238,42 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
   .person__role {
     color: var(--cream-a40);
   }
+  /*
+    The description of the person under the pointer, in the empty column left of the rule: 20 under the
+    top hairline, from the page margin to a gutter and a margin short of the rule (333 wide at 1512).
+    All nine lie on the same spot (the grid is the only positioned box around them).
+  */
+  .person__bio {
+    position: absolute;
+    top: 2rem;
+    left: var(--grid-margin);
+    width: calc(var(--grid-left) - var(--grid-margin) - 2 * var(--grid-gutter));
+    visibility: hidden;
+  }
+  .person__bio.is-on {
+    visibility: visible;
+  }
+  .person__tail {
+    white-space: nowrap;
+  }
+  /* on desktop nothing is open until a person is hovered (the first one is open on the phone only) */
+  @media (min-width: 768px) {
+    .person__bio:not([data-live]) {
+      visibility: hidden;
+    }
+  }
 
   /*
-    ---------- phone (Figma 686:35080) ----------
+    ---------- phone (Figma 703:66487) ----------
     Two columns of square portraits with the name under each. The three desktop rows dissolve into
-    one grid, and the desktop rules are not drawn.
+    one grid, and the desktop rules are not drawn. The open description takes a row of its own under
+    its pair: a hairline 16 below the names, then the text 16 below the line. The 20 between rows is a
+    margin under each part, not a row gap, so a description can fold away to nothing (team-people.ts).
   */
   @media (max-width: 767px) {
     .team {
-      padding: 4.8rem 0;
+      /* 48 under the last row, 20 of it is that row's own margin */
+      padding: 4.8rem 0 2.8rem;
     }
     .team__header {
       gap: 2rem;
@@ -211,7 +288,7 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
     .team__grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 2rem var(--grid-gutter);
+      column-gap: var(--grid-gutter);
       height: auto;
       padding: 0 var(--grid-margin);
     }
@@ -219,17 +296,37 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
     .team__grid::after {
       display: none;
     }
-    .team__row {
+    .team__row,
+    .person {
       display: contents;
     }
-    .person {
+    .person__card {
+      order: var(--order);
+      align-self: start;
       flex-direction: column;
       height: auto;
+      margin-bottom: 2rem;
     }
-    .person__photo {
+    .person__face {
       width: 100%;
       height: auto;
       aspect-ratio: 1;
+    }
+    .person__bio {
+      position: static;
+      display: none;
+      order: var(--order);
+      grid-column: 1 / -1;
+      width: auto;
+      margin: -0.4rem 0 2rem;
+      overflow: hidden;
+    }
+    .person__bio.is-on {
+      display: block;
+    }
+    .person__bio-text {
+      padding-top: 1.6rem;
+      border-top: 1px solid var(--cream-a20);
     }
   }
 </style>

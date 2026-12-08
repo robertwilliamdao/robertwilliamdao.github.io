@@ -10,8 +10,8 @@
   of the pixels filled so far, so the text and the art change colour exactly where a pixel has landed.
   Nothing else moves. The pixels are solid and touch: no gap, no inset, no fade.
 
-  The grid is 10 columns across the card (15 in the reference; asked half again as big, 2026-12-08),
-  square pixels, as many rows as the card height needs (the last
+  The grid is 15 columns across the card as in the reference, 10 on a phone (half again as big, asked
+  for the phone on 2026-12-08), square pixels, as many rows as the card height needs (the last
   row is cut by the card's bottom edge). Every pixel edge is moved to a whole CSS px, and two neighbours
   use the same number for the edge they share, so no seam can open. A pixel is filled while p >= its
   threshold; the thresholds are the recipe of the reference (top first, clusters, crumbly edges, a little
@@ -31,8 +31,8 @@ import { gsap } from 'gsap';
 import { noiseField, rng } from './solution-util';
 import { isPhone } from './viewport';
 
-/** pixels across a card */
-const COLS = 10;
+/** pixels across a card (the phone's are half again as big) */
+const COLS = isPhone() ? 10 : 15;
 /** ms for the colour to fill a card */
 const FILL_MS = 600;
 /** ms for the colour to clear again */

@@ -8,12 +8,13 @@ const times = [
   ['With strata', '5 sec'],
 ];
 
-// squares: [left, top] of the 3px squares in the 17x10 rail icon
+// dots: which squares the 17x10 rail icon shows (src/scripts/pixel-icons.ts); spot is where each one sits
+const spot: Record<string, [number, number]> = { c: [7, 3], '00': [3, 0], '01': [3, 7], '10': [10, 0], '11': [10, 7] };
 const cards = [
   {
     rail: 'P-01 / DEPLOYMENT',
     doc: 'DOC. 001 / 004',
-    squares: [[7, 3]],
+    dots: 'c',
     body: 'strata sits on top of the systems you already run. You move no data and rebuild nothing, and most teams see a first result within 30 days of kickoff.',
     rows: [
       ['Setup', 'On existing stack'],
@@ -30,7 +31,7 @@ const cards = [
   {
     rail: 'P-02 / BUILD',
     doc: 'DOC. 002 / 004',
-    squares: [[3, 0], [10, 7]],
+    dots: '00 11',
     body: 'A new data product used to take months of back and forth between teams. strata has already mapped your sources and owners, so your team starts from working data.',
     rows: [
       ['Data products', 'Ready-to-use'],
@@ -46,7 +47,7 @@ const cards = [
   {
     rail: 'P-03 / CONNECT',
     doc: 'DOC. 003 / 004',
-    squares: [[3, 0], [3, 7], [10, 0]],
+    dots: '00 01 10',
     body: 'Your data lives in CRMs, warehouses, spreadsheets and internal tools. strata connects to each one where it sits, so you skip building a pipeline for every source.',
     rows: [
       ['CRM', 'Connected'],
@@ -63,7 +64,7 @@ const cards = [
   {
     rail: 'P-04 / TRUST',
     doc: 'DOC. 004 / 004',
-    squares: [[3, 0], [3, 7], [10, 0], [10, 7]],
+    dots: '00 01 10 11',
     body: "Domain experts sign off every definition, and each answer follows the asker's access rules. People and AI agents read from the same verified source.",
     rows: [
       ['Verified by', 'Domain experts'],
@@ -112,9 +113,9 @@ const cards = [
           <div class="card__rail">
             <div class="card__rail-labels">
               <div class="card__rail-top">
-                <span class="card__icon" aria-hidden="true">
-                  {c.squares.map(([l, t]) => (
-                    <i style={`left:${l}px;top:${t}px`}></i>
+                <span class="card__icon" aria-hidden="true" data-dots={c.dots}>
+                  {c.dots.split(' ').map((d) => (
+                    <i style={`left:${spot[d][0]}px;top:${spot[d][1]}px`}></i>
                   ))}
                 </span>
                 <span class="card__rail-label mono-14 m-mono-12">{c.rail}</span>
@@ -157,8 +158,11 @@ const cards = [
 <script>
   // the left panel glides into its pin and out of it (src/scripts/smooth-pin.ts)
   import { initSmoothPin } from '../scripts/smooth-pin';
+  // the dot icons on the card rails, drawn sharp at every screen scaling
+  import { initPixelIcons } from '../scripts/pixel-icons';
 
   document.querySelectorAll<HTMLElement>('.problem').forEach((section) => {
+    initPixelIcons(section);
     const panel = section.querySelector<HTMLElement>('.problem__left');
     const cards = section.querySelector<HTMLElement>('.problem__cards');
     // no eased release: the section is pinned at its bottom edge while it breaks up (solution-reveal.ts)
@@ -293,6 +297,7 @@ const cards = [
     position: relative;
     width: 17px;
     height: 10px;
+    color: var(--ink);
   }
   .card__icon i {
     position: absolute;

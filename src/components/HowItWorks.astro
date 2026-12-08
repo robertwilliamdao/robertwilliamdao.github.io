@@ -153,7 +153,7 @@ const first = steps[0];
             <span data-bind="status-1">{first.status[1]}</span>
             <span data-bind="status-2">{first.status[2]}</span>
           </p>
-          <p class="how__title display-100 m-display-44"><span class="how__title-line"><span class="txt" data-bind="title">{first.title}</span></span></p>
+          <p class="how__title display-90 m-display-44"><span class="how__title-line"><span class="txt" data-bind="title">{first.title}</span></span></p>
         </div>
       </div>
     </div>
@@ -741,7 +741,7 @@ const first = steps[0];
       display: flex;
       flex-direction: column;
       gap: 2rem;
-      padding: 2rem var(--grid-margin) 6rem;
+      padding: 4.8rem var(--grid-margin) 6rem; /* 48 and 60, Figma 677:27524 */
       background: var(--ink);
       color: var(--cream);
     }
@@ -753,7 +753,7 @@ const first = steps[0];
       gap: 2rem;
       height: 100vh;
       height: 100svh;
-      padding-bottom: 1.2rem;
+      padding-bottom: 2rem; /* 20, Figma 677:27530 */
     }
     .how__sidebar,
     .how__sidebar-content,
@@ -830,12 +830,12 @@ const first = steps[0];
       display: none;
     }
   }
-  /* an empty screen before the text: it starts just below the screen when What we do begins to break
-     (after the block above, which sets the intro's padding) */
+  /* an empty screen before the text, then the 48 of the block: it starts below the screen when What we do
+     begins to break (after the block above, which sets the intro's padding) */
   @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
     .how-intro {
-      padding-top: 100vh;
-      padding-top: 100svh;
+      padding-top: calc(100vh + 4.8rem);
+      padding-top: calc(100svh + 4.8rem);
     }
   }
 </style>
