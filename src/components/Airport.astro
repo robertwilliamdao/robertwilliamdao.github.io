@@ -97,4 +97,24 @@ const rows = [
   .airport__value {
     text-align: right;
   }
+
+  /*
+    Phone (Figma 677:30135): the photo alone, no frame and no spec table. Half a screen tall (asked
+    2026-12-08; Figma draws it 520 on an 852 screen). index.astro makes the box a full screen while the
+    hero covers it; this height is what reduced motion shows.
+    Figma crops a taller version of the shot; this is the desktop export, framed on the aircraft.
+  */
+  @media (max-width: 767px) {
+    .airport {
+      height: 50vh;
+      height: 50svh;
+    }
+    .airport__image {
+      object-position: 36% 50%;
+    }
+    .airport__box,
+    .airport__specs {
+      display: none;
+    }
+  }
 </style>

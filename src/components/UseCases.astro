@@ -13,20 +13,26 @@ const cards = [
   ['Data teams', 'Publish a data product once and let every team reuse it, instead of rebuilding the same pipeline.', '/graphics/icons/icon-data.svg', 'sage', 360],
   ['AI teams', 'Give your agents one governed source with clear definitions, so they stop guessing.', '/graphics/icons/icon-ai.svg', 'green', 360],
 ];
+
+// The arrow of the prev / next buttons (Figma 686:34665): nine 3.6px squares on a 5 x 5 grid in an 18px box,
+// the same arrow the other buttons build on hover (button-fx.ts). One path, so touching squares show no seam.
+const ARROW = [[0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [2, 0], [3, 1], [3, 3], [2, 4]];
+const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6z`).join('');
 ---
 
 <section class="uc" id="use-cases" aria-labelledby="uc-headline" data-carousel>
   <div class="uc__header">
     <div class="uc__heading">
       <div class="section-label mono-14"><span class="section-label__text">In practice</span></div>
-      <h2 class="uc__headline display-80" id="uc-headline" data-reveal="headline">What your teams ask strata</h2>
+      <h2 class="uc__headline display-80 m-display-48" id="uc-headline" data-reveal="headline">What your teams ask strata</h2>
     </div>
     <div class="uc__arrows">
+      <span class="uc__progress" aria-hidden="true"><i data-progress></i></span>
       <button class="uc__arrow" type="button" aria-label="Previous" data-prev disabled>
-        <svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M17 7H1M7 1L1 7l6 6" stroke="currentColor" /></svg>
+        <svg class="uc__arrow-icon uc__arrow-icon--prev" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={arrow} /></svg>
       </button>
       <button class="uc__arrow" type="button" aria-label="Next" data-next>
-        <svg width="17" height="14" viewBox="0 0 17 14" fill="none" aria-hidden="true"><path d="M0 7h16M10 1l6 6-6 6" stroke="currentColor" /></svg>
+        <svg class="uc__arrow-icon" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={arrow} /></svg>
       </button>
     </div>
   </div>
@@ -90,27 +96,45 @@ const cards = [
   .uc__heading {
     display: flex;
     flex-direction: column;
-    gap: 2.7rem;
+    gap: 2.4rem;
     width: 68.4rem;
   }
   .uc__arrows {
     display: flex;
-    gap: 8px;
+    gap: .8rem;
   }
   .uc__arrow {
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: 4.8rem;
+    height: 4.8rem;
     background: var(--cream);
     border: 1px solid var(--cream);
     color: var(--ink);
   }
+  /* an arrow with nowhere to go: outline only, outline and arrow in cream/a20 */
   .uc__arrow:disabled {
+    background: transparent;
+    border-color: var(--cream-a20);
+    color: var(--cream-a20);
     cursor: default;
   }
-  .uc__arrow:disabled svg {
-    opacity: 0.4;
+  /* a soft fade between the two states, both ways (user, 2026-12-08) */
+  @media (prefers-reduced-motion: no-preference) {
+    .uc__arrow {
+      transition:
+        background-color 0.45s ease,
+        border-color 0.45s ease,
+        color 0.45s ease;
+    }
+  }
+  .uc__arrow-icon {
+    display: block;
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+  .uc__arrow-icon--prev {
+    transform: scaleX(-1);
   }
 
   .uc__track {
@@ -241,5 +265,76 @@ const cards = [
   .uc__desc {
     max-width: var(--desc-w);
     color: var(--cream-a80);
+  }
+  /* the line beside the arrows is the phone's */
+  .uc__progress {
+    display: none;
+  }
+
+  /*
+    ---------- phone (Figma 686:34531) ----------
+    One card in view with the next one peeking, swiped with a finger. The card in view wears its
+    colour (it fills in from pixels, use-cases-hover.ts). Under the row: a line for how far along it
+    is, then the arrows. The header box dissolves so the arrows can go below the cards.
+  */
+  @media (max-width: 767px) {
+    .uc {
+      display: flex;
+      flex-direction: column;
+      padding: 4.8rem 0;
+    }
+    .uc__header {
+      display: contents;
+    }
+    .uc__heading {
+      gap: 2rem;
+      width: auto;
+      padding: 0 var(--grid-margin);
+      margin-bottom: 4.4rem;
+    }
+    .uc__track {
+      order: 1;
+      grid-auto-columns: 100%;
+      padding: 0 var(--grid-margin);
+      scroll-padding-inline: var(--grid-margin);
+    }
+    .uc__card {
+      height: 44rem;
+    }
+    .uc__card:first-child {
+      border-left: 1px solid var(--cream-20);
+    }
+    .uc__icon {
+      top: 7.4rem;
+      width: 20rem;
+      height: 20rem;
+    }
+    .uc__desc {
+      max-width: none;
+    }
+    .uc__arrows {
+      order: 2;
+      align-items: center;
+      margin-top: 3.2rem;
+      padding: 0 var(--grid-margin);
+    }
+    .uc__progress {
+      display: block;
+      flex: 1;
+      height: 1px;
+      margin-right: 1.2rem;
+      background: var(--cream-a20);
+    }
+    .uc__progress i {
+      display: block;
+      width: calc(var(--at, .2) * 100%);
+      height: 1px;
+      background: var(--cream);
+    }
+  }
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .uc__progress i {
+      transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
   }
 </style>

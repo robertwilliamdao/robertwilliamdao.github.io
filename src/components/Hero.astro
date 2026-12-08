@@ -6,7 +6,8 @@
 // --u is one Figma pixel (.1rem, the page scale; see .hero below). Text uses the text-style
 // classes from typography.css.
 //
-// Layout: a 56px header across the frame (logo, nav, request a demo) with a hairline under it,
+// Layout: a 49px header across the frame (logo, three links, request a demo; Figma 665:1022,
+// 2026-12-08) with a hairline under it,
 // then two columns. The left column ends on the 4th grid column (498 at 1512) with a hairline on
 // its right edge; the picture takes the rest.
 //
@@ -16,15 +17,9 @@
 // .is-intro rules below). With reduced motion the class is never set and the hero is simply
 // there, with the picture drawn in its end state. Without JavaScript the exported picture
 // (hero-graphic.svg) shows instead, from the <noscript> in the graphic slot.
-const primary = [
-  { label: 'Platform', href: '#', bracket: true },
-  { label: 'Products', href: '#' },
-  { label: 'Solutions', href: '#' },
-];
-const secondary = [
-  { label: 'Success stories', href: '#' },
-  { label: 'Security', href: '#' },
-];
+// the links are shared with the sticky bar (SiteNav.astro)
+import { header } from '../data/nav';
+import NavLink from './NavLink.astro';
 
 const specs = [
   ['Platform', 'Strata'],
@@ -44,42 +39,36 @@ const specs = [
 
   <header class="hero__header">
     <a class="hero__logo" href="#top" aria-label="strata, back to top">
-      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="82.6667" height="17.6667" />
+      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="66" height="16" />
     </a>
 
     <nav class="hero__nav hero__nav--primary mono-12" aria-label="Primary">
       <ul>
-        {primary.map((item) => (
+        {header.map((item) => (
           <li class="hero__nav-item">
-            <a class:list={['hero__nav-link', { 'is-bracket': item.bracket }]} href={item.href}>{item.label}</a>
+            <NavLink class="hero__nav-link" href={item.href} label={item.label} />
           </li>
         ))}
       </ul>
     </nav>
 
     <div class="hero__nav-right mono-12">
-      <nav class="hero__nav hero__nav--secondary" aria-label="Secondary">
-        <ul>
-          {secondary.map((item) => (
-            <li class="hero__nav-item">
-              <a class="hero__nav-link" href={item.href}>{item.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <a class="hero__nav-link hero__nav-item is-bracket" href="#request-demo" data-demo-trigger>Request a demo</a>
+      <NavLink class="hero__nav-link hero__nav-item" href="#request-demo" label="Request a demo" bracketed data-demo-trigger />
     </div>
+
+    <!-- phone only: opens MobileMenu.astro -->
+    <button type="button" class="hero__menu mono-12" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
   </header>
 
   <div class="hero__left">
     <div class="hero__content">
       <div class="hero__intro">
-        <h1 class="hero__title display-90" id="hero-title">
+        <h1 class="hero__title display-90 m-display-60" id="hero-title">
           <span class="hero__line"><span class="txt">Give your</span></span>
           <span class="hero__line"><span class="txt">AI data it</span></span>
           <span class="hero__line"><span class="txt">can trust</span></span>
         </h1>
-        <p class="hero__lede body-28">
+        <p class="hero__lede body-28 m-body-20">
           strata connects the systems you already run into one layer your AI can answer from.
         </p>
       </div>
@@ -99,7 +88,7 @@ const specs = [
     </div>
 
     <a class="hero__cta" href="#request-demo" data-demo-trigger data-btn="primary">
-      <span class="hero__cta-mask" data-btn-label><span class="hero__cta-label button-28">Request a demo</span></span>
+      <span class="hero__cta-mask" data-btn-label><span class="hero__cta-label button-28 m-button-20">Request a demo</span></span>
       <span class="hero__cta-icon" data-btn-icon aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </a>
   </div>
@@ -144,7 +133,7 @@ const specs = [
     */
     display: grid;
     grid-template-columns: calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + 1px) minmax(0, 1fr);
-    grid-template-rows: calc(56 * var(--u)) minmax(0, 1fr);
+    grid-template-rows: calc(49 * var(--u)) minmax(0, 1fr);
     height: 100vh;
     height: 100svh;
     overflow: hidden;
@@ -201,7 +190,7 @@ const specs = [
     grid-template-columns: repeat(12, minmax(0, 1fr));
     align-items: center;
     column-gap: var(--grid-gutter);
-    /* the hairline takes the last pixel, so the content centres in the 55px above it */
+    /* the hairline takes the last pixel, so the content centres in the 48px above it */
     padding: 0 var(--grid-margin) 1px;
   }
   /* the horizontal rule under the header is one line across the frame */
@@ -225,8 +214,8 @@ const specs = [
   }
   .hero__logo img {
     display: block;
-    width: calc(82.6667 * var(--u));
-    height: calc(17.6667 * var(--u));
+    width: calc(66 * var(--u));
+    height: calc(16 * var(--u));
   }
 
   /* navigation: one line of text, links split by a slash with three spaces on each side */
@@ -244,16 +233,9 @@ const specs = [
     grid-column: 9 / span 4;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     min-width: 0;
     white-space: pre;
-  }
-  /* the current item and the call to action sit in square brackets */
-  .hero__nav-link.is-bracket::before {
-    content: '[ ' / '';
-  }
-  .hero__nav-link.is-bracket::after {
-    content: ' ]' / '';
   }
   /*
     Made by the intro script (nav-fx.ts), so Astro's scoping does not reach them. The real label
@@ -453,6 +435,72 @@ const specs = [
     object-fit: cover;
   }
 
+  /*
+    ---------- phone (Figma 665:20111, 393x852) ----------
+    One column: header 39, the picture (takes the spare height), headline and lede, the button.
+    No nav links and no spec table there. The divider becomes the line above the headline.
+  */
+  .hero__menu {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: calc(39 * var(--u)) minmax(0, 1fr) auto;
+    }
+    .hero__header {
+      display: flex;
+      justify-content: space-between;
+    }
+    .hero__logo img {
+      width: calc(57.4 * var(--u)); /* the wordmark of 690:47641 at the phone frame's share of the desktop one */
+      height: auto;
+    }
+    .hero__nav,
+    .hero__nav-right,
+    .hero__specs {
+      display: none;
+    }
+    .hero__menu {
+      display: block;
+    }
+    .hero__graphic {
+      grid-row: 2;
+      margin: 0;
+    }
+    .hero__left {
+      grid-row: 3;
+    }
+    .hero__left::after {
+      bottom: auto;
+      left: 0;
+      width: auto;
+      height: 1px;
+      transform: scaleX(var(--rule-v, 1));
+      transform-origin: left;
+    }
+    .hero__content {
+      flex: none;
+      gap: 0;
+      padding: calc(32 * var(--u)) var(--page-pad);
+    }
+    .hero__intro {
+      gap: calc(20 * var(--u));
+    }
+    .hero__lede {
+      width: auto;
+    }
+    .hero__cta {
+      padding: calc(14 * var(--u)) calc(16 * var(--u));
+    }
+    .hero__cta-icon {
+      grid-template-columns: repeat(2, calc(4 * var(--u)));
+      grid-template-rows: repeat(2, calc(4 * var(--u)));
+      width: calc(16 * var(--u));
+      height: calc(16 * var(--u));
+    }
+  }
+
   /* ---------- intro: start states ---------- */
   /*
     <html> carries .is-intro from before the first paint until the intro ends (Base.astro,
@@ -465,11 +513,12 @@ const specs = [
   :global(.is-intro) .hero__header {
     --rule: 0;
   }
-  /* the CTA rises from its bottom edge */
+  /* the CTA wipes in from its left edge */
   :global(.is-intro) .hero__cta {
-    clip-path: inset(100% 0 0 0);
+    clip-path: inset(0 100% 0 0);
   }
   :global(.is-intro) .hero__logo,
+  :global(.is-intro) .hero__menu,
   :global(.is-intro) .hero__nav-item,
   :global(.is-intro) .hero__title,
   :global(.is-intro) .hero__lede,

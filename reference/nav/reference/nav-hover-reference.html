@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>strata · nav hover (reference)</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#CF5F33;color:#1E1E1E;min-height:100vh}
+  /* header, Figma 611:59896: 1512 × 49, padding 16 / 20, 1px ink bottom rule, Monark 12 / 12, 2%, uppercase */
+  header{width:1512px;height:49px;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid #1E1E1E;font:400 12px/12px Monark,monospace;letter-spacing:.02em;text-transform:uppercase}
+  .brand{width:478px;font-size:22px;letter-spacing:-.02em;line-height:16px}
+  .navp{width:516px;padding-left:20px;display:flex;align-items:center}
+  .navr{width:478px;display:flex;justify-content:space-between;align-items:center}
+  .grp{display:flex;align-items:center}
+  .sep{white-space:pre}
+  a.ni{position:relative;display:inline-block;color:inherit;text-decoration:none;cursor:pointer;white-space:pre}
+  .ch{display:inline-block;text-align:center;white-space:pre}
+
+  /* ---- brackets: no brackets at rest (current page and CTA included); drawn on hover ---- */
+  .br{display:inline-block;white-space:pre;position:relative;color:transparent}   /* the glyph only holds the room */
+  .br b{position:absolute;top:0;width:4px;height:12px}
+  .br.l b{left:0}.br.r b{right:0}
+  .br i{position:absolute;display:block;background:#1E1E1E}
+  .br .v{width:1px;height:100%;top:0}
+  .br .t1,.br .t2{height:1px;width:4px}
+  .br .t1{top:0}.br .t2{bottom:0}
+  .br.l .v{left:0}.br.l .t1,.br.l .t2{left:0;transform-origin:0 0}
+  .br.r .v{right:0}.br.r .t1,.br.r .t2{right:0;transform-origin:100% 0}
+  /* out (leave): ticks retract first (100ms), then the upright shrinks to its middle (140ms, 60ms delay) */
+  .br .v{transform:scaleY(0);transition:transform .14s cubic-bezier(.65,0,.35,1) .06s}
+  .br .t1,.br .t2{transform:scaleX(0);transition:transform .1s cubic-bezier(.33,1,.68,1)}
+  /* in (hover): the upright grows from its middle (180ms, power3 in-out), then the ticks run out (140ms, power3 out, 140ms delay) */
+  a.ni:hover .br .v{transform:none;transition:transform .18s cubic-bezier(.65,0,.35,1) 0s}
+  a.ni:hover .br .t1,a.ni:hover .br .t2{transform:none;transition:transform .14s cubic-bezier(.33,1,.68,1) .14s}
+
+  .ctrl{position:fixed;right:12px;bottom:12px}
+  .ctrl button{font:12px/1 ui-monospace,monospace;text-transform:uppercase;background:#E8E6E0;border:0;padding:9px 11px;cursor:pointer}
+  .ctrl button.on{background:#E2572B}
+  .slow *{transition-duration:.6s !important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">STR◈TA</div>
+  <div class="navp"><div class="grp"><a class="ni">Platform</a><span class="sep">   /   </span><a class="ni">Products</a><span class="sep">   /   </span><a class="ni">Solutions</a></div></div>
+  <div class="navr">
+    <div class="grp"><a class="ni">Success stories</a><span class="sep">   /   </span><a class="ni">Security</a></div>
+    <a class="ni">Request a demo</a>
+  </div>
+</header>
+<div class="ctrl"><button id="slow">Slow ×4: off</button></div>
+<script src="nav-hover.js"></script>
+</body>
+</html>

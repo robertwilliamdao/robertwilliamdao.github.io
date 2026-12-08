@@ -35,7 +35,7 @@ const first = ready[0];
           {items.map((c) => (
             <li class:list={['cases__item', { 'is-active': c.id === first.id }]}>
               <button
-                class="cases__link mono-16"
+                class="cases__link mono-16 m-mono-12"
                 type="button"
                 data-case-id={c.id}
                 aria-current={c.id === first.id ? 'true' : undefined}
@@ -52,7 +52,7 @@ const first = ready[0];
 
       {ready.map((c) => (
         <div class="cases__context" data-case-panel={c.id} hidden={c.id !== first.id}>
-          <p class="cases__summary body-18-medium">{c.content.summary}</p>
+          <p class="cases__summary body-18-medium m-body-18">{c.content.summary}</p>
           <img class="cases__photo" src={c.content.photo} alt="" width="334" height="360" loading="lazy" />
         </div>
       ))}
@@ -60,7 +60,7 @@ const first = ready[0];
 
     {ready.map((c) => (
       <div class="cases__main" data-case-panel={c.id} hidden={c.id !== first.id}>
-        <h2 class="cases__headline display-64">{c.content.headline}</h2>
+        <h2 class="cases__headline display-64 m-display-36">{c.content.headline}</h2>
 
         <div class="ccard">
           <div class="ccard__rail">
@@ -68,9 +68,9 @@ const first = ready[0];
               <span class="ccard__icon" aria-hidden="true">
                 <i style="left:3px;top:0"></i><i style="left:10px;top:0"></i><i style="left:3px;top:7px"></i><i style="left:10px;top:7px"></i>
               </span>
-              <span class="ccard__rail-label mono-14">Case {c.num} / {c.content.label}</span>
+              <span class="ccard__rail-label mono-14 m-mono-12">Case {c.num} / {c.content.label}</span>
             </div>
-            <span class="ccard__rail-label mono-14">{c.doc}</span>
+            <span class="ccard__rail-label mono-14 m-mono-12">{c.doc}</span>
           </div>
 
           <div class="ccard__body">
@@ -79,20 +79,36 @@ const first = ready[0];
                 <li class="kpi">
                   <p class="kpi__label mono-12">{label}</p>
                   <div class="kpi__body">
-                    <p class="kpi__value display-48" data-count={c.id === first.id ? '' : undefined}>{value}</p>
-                    <p class="kpi__text body-16">{text}</p>
+                    <p class="kpi__value display-48 m-display-36" data-count={c.id === first.id ? '' : undefined}>{value}</p>
+                    <p class="kpi__text body-16 m-body-14">{text}</p>
                   </div>
                 </li>
               ))}
             </ul>
 
             <div class="ccard__charts" data-case={c.id}>
-              <div class="chart">
+              {/* data-drop: on the phone each chart folds under its own header (the headers are not on desktop) */}
+              <div class="chart cdrop is-open" data-drop="answers">
                 <h3 class="chart__title body-24">{c.content.charts.answers.title}</h3>
-                <AnswerStems chart={c.content.charts.answers} />
+                <button class="cdrop__head body-18-medium" type="button" aria-expanded="true">{c.content.charts.answers.title}<i aria-hidden="true"></i></button>
+                <div class="cdrop__body">
+                  <div class="cdrop__inner">
+                    <div class="cdrop__scroll" data-chart-scroll>
+                      <AnswerStems chart={c.content.charts.answers} />
+                    </div>
+                    <span class="cdrop__bar" aria-hidden="true"><i data-chart-thumb></i></span>
+                  </div>
+                </div>
               </div>
               <span class="ccard__vline" aria-hidden="true"></span>
-              <SourceRadial chart={c.content.charts.sources} />
+              <div class="cradial cdrop" data-drop="sources">
+                <button class="cdrop__head body-18-medium" type="button" aria-expanded="false">Sources by domain<i aria-hidden="true"></i></button>
+                <div class="cdrop__body">
+                  <div class="cdrop__inner">
+                    <SourceRadial chart={c.content.charts.sources} />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="qtable mono-12">
@@ -116,7 +132,11 @@ const first = ready[0];
   import { initCaseAutoplay } from '../scripts/case-autoplay';
   // the cover photo fills in from pixels as it scrolls in, inside its own frame (src/scripts/cover-pixels.ts)
   import { initCoverPixels } from '../scripts/cover-pixels';
-  document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => initCaseAutoplay(el));
+  import { initCaseDrops } from '../scripts/case-drops';
+  document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => {
+    initCaseDrops(el);
+    initCaseAutoplay(el);
+  });
   document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => initCoverPixels(el));
 </script>
 
@@ -191,7 +211,14 @@ const first = ready[0];
   }
   .cases__list {
     position: sticky;
-    top: 2rem;
+    /* steps down while the sticky nav is out, so the nav does not cover the menu (SiteNav.astro) */
+    top: calc(2rem + var(--nav-shift, 0rem));
+    transition: top .45s cubic-bezier(.22, .61, .36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cases__list {
+      transition: none;
+    }
   }
 
   .cases__link {
@@ -408,6 +435,16 @@ const first = ready[0];
     gap: 3.2rem;
     min-width: 0;
   }
+  /* the wrappers of the phone fold-outs: on desktop they are not there */
+  .cdrop__head,
+  .cdrop__bar {
+    display: none;
+  }
+  .cradial,
+  .cradial .cdrop__body,
+  .cradial .cdrop__inner {
+    display: contents;
+  }
   /* questions table */
   .qtable__row {
     display: grid;
@@ -435,5 +472,327 @@ const first = ready[0];
   }
   .qtable__row .is-hot {
     color: var(--orange);
+  }
+
+  /*
+    ---------- phone (Figma 682:33205 cover, 682:34184 case) ----------
+    One column: headline, summary, the card (orange head, 2x2 figures, the questions as two columns,
+    the two charts folded under their headers), then the cases as tabs that stay at the bottom of the
+    screen until this section ends (user's note in the frame). The sidebar and the case panel dissolve
+    (display: contents), so their parts can take this order. The line over the tabs is the open case's
+    .cases__bar, placed against the tab bar, so the auto-play fills it as on desktop.
+  */
+  @media (max-width: 767px) {
+    .cases__cover {
+      height: 34rem;
+    }
+    .cases__body {
+      display: flex;
+      flex-direction: column;
+      padding: 4.8rem 0 0;
+    }
+    .cases__sidebar,
+    .cases__main:not([hidden]) {
+      display: contents;
+    }
+    .cases__headline {
+      order: 1;
+      width: auto;
+      padding: 0 var(--grid-margin);
+    }
+    .cases__context {
+      order: 2;
+      margin-top: 2.4rem;
+      padding: 0 var(--grid-margin);
+    }
+    .cases__summary {
+      width: auto;
+    }
+    .cases__photo {
+      display: none;
+    }
+
+    .ccard {
+      order: 3;
+      flex-direction: column;
+      min-height: 0;
+      margin: 4rem var(--grid-margin) 0;
+      padding-bottom: 1.6rem;
+      border: 1px solid var(--cream-a20);
+    }
+    .ccard__rail {
+      flex-direction: row;
+      width: auto;
+      padding: 0.8rem 1.6rem;
+      border-bottom: 1px solid var(--cream-a20);
+    }
+    .ccard__icon {
+      display: none;
+    }
+    .ccard__rail-label {
+      writing-mode: horizontal-tb;
+      transform: none;
+    }
+    .ccard__body {
+      flex: none;
+      gap: 0;
+      padding: 2.4rem 0 0;
+      border: 0;
+    }
+    .kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.8rem 2.4rem;
+      padding: 0 1.6rem;
+    }
+    .kpi {
+      gap: 2rem;
+    }
+
+    /* the table comes before the charts */
+    .qtable {
+      order: 1;
+      margin: 2.4rem 1.6rem 0;
+      padding-top: 2.4rem;
+      border-top: 1px solid var(--cream-a8);
+    }
+    .qtable__row {
+      grid-template-columns: 22rem minmax(0, 1fr) auto;
+      align-items: start;
+      min-height: 0;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid var(--cream-a8);
+      white-space: normal;
+    }
+    .qtable__row > span {
+      white-space: nowrap;
+    }
+    .qtable__row > span:first-child {
+      white-space: normal;
+    }
+    .qtable__row > span:nth-child(2),
+    .qtable__row > span:nth-child(3) {
+      display: none;
+    }
+    .qtable__row > span:nth-child(4) {
+      grid-column: 2;
+      justify-self: end;
+    }
+    /* "2 hrs → 8 sec": the arrow is drawn here, so the two figures stay as they are in the data */
+    .qtable__row > span:last-child::before {
+      content: '\00a0→\00a0' / '';
+    }
+    .qtable__row .is-dim {
+      color: var(--cream);
+    }
+    .qtable__row:has(.is-hot) .is-dim {
+      color: var(--orange);
+    }
+    .qtable__row:last-child {
+      min-height: 0;
+      border-bottom: 0;
+    }
+    .qtable__row--head {
+      min-height: 0;
+      padding: 0 0 1.2rem;
+      border-bottom: 0;
+    }
+    .qtable__row--head .is-dim {
+      color: var(--cream-a60);
+    }
+
+    /* the two fold-outs */
+    .ccard__charts {
+      order: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 2.4rem;
+      height: auto;
+      margin: 2.4rem 1.6rem 0;
+    }
+    .ccard__charts::before,
+    .ccard__charts::after,
+    .ccard__vline,
+    .chart__title {
+      display: none;
+    }
+    .chart,
+    .cradial {
+      display: block;
+    }
+    .cradial .cdrop__body {
+      display: grid;
+    }
+    .cradial .cdrop__inner {
+      display: flex;
+      justify-content: center;
+    }
+    .cdrop {
+      border-top: 1px solid var(--cream-a8);
+    }
+    .cdrop__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 1.4rem 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      text-align: left;
+    }
+    /* minus when open, plus when closed: 12px with 2px bars */
+    .cdrop__head i {
+      position: relative;
+      flex: none;
+      width: 12px;
+      height: 12px;
+    }
+    .cdrop__head i::before,
+    .cdrop__head i::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 0;
+      width: 12px;
+      height: 2px;
+      background: currentColor;
+    }
+    .cdrop__head i::after {
+      transform: rotate(90deg);
+    }
+    .cdrop.is-open .cdrop__head i::after {
+      transform: none;
+    }
+    .cdrop__body {
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
+    }
+    .cdrop.is-open .cdrop__body {
+      grid-template-rows: 1fr;
+      visibility: visible;
+    }
+    .cdrop__inner {
+      min-height: 0;
+      overflow: hidden;
+    }
+    /* the chart keeps its 704px and is swiped sideways; the line under it shows where you are */
+    .cdrop__scroll {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .cdrop__scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .cdrop__scroll > :global(.stems) {
+      width: 70.4rem;
+    }
+    .cdrop__bar {
+      position: relative;
+      display: block;
+      height: 1px;
+      margin: 1.2rem 0 0.8rem;
+      background: var(--cream-a20);
+    }
+    .cdrop__bar i {
+      position: absolute;
+      top: 0;
+      left: calc(var(--at, 0) * 100%);
+      width: calc(var(--size, .48) * 100%);
+      height: 2px;
+      background: var(--cream);
+    }
+
+    /* the cases: tabs at the bottom of the screen */
+    .cases__menu {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      order: 4;
+      flex: none;
+      margin-top: 4.8rem;
+      padding: 1.2rem 0 calc(1.2rem + env(safe-area-inset-bottom, 0px));
+      background: var(--ink);
+    }
+    .cases__menu::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 1px;
+      background: var(--cream-20);
+    }
+    .cases__list {
+      position: static;
+      display: flex;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      margin: 0 var(--grid-margin);
+      transition: none;
+    }
+    .cases__list::-webkit-scrollbar {
+      display: none;
+    }
+    /* the frame round the tabs is drawn tab by tab, so it travels with them as they are swiped */
+    .cases__item {
+      flex: none;
+      width: 12rem;
+      border-top: 1px solid var(--cream-a20);
+      border-bottom: 1px solid var(--cream-a20);
+      border-left: 1px solid var(--cream-a20);
+    }
+    .cases__item:last-child {
+      border-right: 1px solid var(--cream-a20);
+    }
+    .cases__link {
+      position: static;
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0.4rem;
+      height: 4.4rem;
+      padding: 0 1.3rem;
+      border: 0;
+      color: var(--cream);
+    }
+    .cases__num {
+      color: var(--cream-a60);
+    }
+    .cases__item.is-active {
+      background: var(--orange);
+    }
+    .cases__item.is-active .cases__link,
+    .cases__item.is-active .cases__num {
+      color: var(--ink);
+    }
+    .cases__item.is-active .cases__name {
+      display: block;
+    }
+    .cases__item.is-active .cases__name::before {
+      display: none;
+    }
+    .cases__bar {
+      top: 0;
+      bottom: auto;
+      z-index: 1;
+      background: var(--orange);
+    }
+    .cases__item.is-active .cases__bar {
+      width: 15.5rem;
+    }
+    .cases.is-playing .cases__item.is-active .cases__bar {
+      width: 100%;
+    }
+  }
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .cdrop__body {
+      transition: grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.5s;
+    }
+    .cdrop.is-open .cdrop__body {
+      transition: grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+    }
   }
 </style>

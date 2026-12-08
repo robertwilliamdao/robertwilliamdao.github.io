@@ -1,4 +1,4 @@
-/* strata Products layer stack motion. Source of truth for every number. */
+/* strata Products layer stack motion, desktop + mobile. Source of truth for every number. */
 /* The four product graphics are one stack: Foundation (layer 1, bottom) → Marketplace (2) → Governance (3) → AI Agents (4, top).
    Each SVG from Figma already holds the layers below it at 30% and the empty levels above as ghost outlines.
    Review notes applied:
@@ -17,7 +17,50 @@ const BASE = 1 / 1.2;            // everything runs 1.2× faster than the timing
 const SWEEP = 380;               // a skipped layer's sweep, centre to corners
 const DOWN = 1.2;                // going down the stack (reverse playback) runs 1.2× faster than going up
 const rate = s => s.dir < 0 ? DOWN : 1;
-let SKIPFX = 'fade';             // how a skipped layer goes: 'fade' (default) or 'sweep'
+let SKIPFX = 'fade';
+/* MOBILE: only two levels show at a time, in a fixed window: the bottom slot and the top slot.
+   Step 1: Foundation + the empty level above it. Step n (2–4): layer n on top, layer n − 1 (30%) below it.
+   The window's bottom level wb = max(0, n − 1). When it changes, the whole stack slides down (or up) one level
+   while the box edges climb (or sink), so it reads as one motion: the old bottom layer leaves through the bottom of the window. */
+const MOB = document.body.dataset.mobile === '1';   // the mobile 2-level window (set data-mobile="1" on body)
+function mobPrep(svg, i, out, dim, lowerOut, items, risers) {
+  const [PB, PR, PF, PLf] = corners(out.d0), H = PF[1] - PB[1], Y0 = PB[1] + LIFT * i;   // Y0: top corner of level 0
+  const pad = 6, y1 = Y0 - LIFT - pad, y2 = Y0 + H + pad;
+  svg.setAttribute('viewBox', `${(PLf[0] - pad).toFixed(2)} ${y1.toFixed(2)} ${(PR[0] - PLf[0] + 2 * pad).toFixed(2)} ${(y2 - y1).toFixed(2)}`);
+  svg.removeAttribute('width'); svg.removeAttribute('height');
+  // everything moves in one camera group, clipped to the window (the box's verticals run beyond it)
+  let defs = svg.querySelector('defs'); if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
+  const cp = document.createElementNS(NS, 'clipPath'); cp.id = 'mwin'; cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
+  // the clip is the 2-level box itself: top slot's back corner, its sides, down to the bottom slot's sides and front corner.
+  // So the box's verticals stop at the bottom layer, as in Figma 677:27665.
+  const d0 = LIFT * i, e = 1.5, P = [
+    [PB[0], PB[1] + d0 - LIFT - e], [PR[0] + e, PR[1] + d0 - LIFT - e], [PR[0] + e, PR[1] + d0 + e],
+    [PF[0], PF[1] + d0 + e], [PLf[0] - e, PLf[1] + d0 + e], [PLf[0] - e, PLf[1] + d0 - LIFT - e]];
+  const r = document.createElementNS(NS, 'polygon'); r.setAttribute('points', P.map(p => p.map(v => v.toFixed(2)).join(',')).join(' ')); cp.appendChild(r); defs.appendChild(cp);
+  const clip = document.createElementNS(NS, 'g'), cam = document.createElementNS(NS, 'g'); clip.setAttribute('clip-path', 'url(#mwin)');
+  [...svg.children].filter(e => e !== defs).forEach(e => cam.appendChild(e)); clip.appendChild(cam); svg.appendChild(clip);
+  // tag every level-bound element with its level, so levels outside the window can fade
+  const skip = new Set([...items.map(it => it.e), ...risers.map(r => r.e), ...lowerOut.map(o => o.e), ...dim]);
+  const tags = [];
+  dim.forEach((g, k) => tags.push({ e: g, k, kind: 'dim' }));
+  lowerOut.forEach(o => tags.push({ e: o.e, k: o.k, kind: 'lo', o }));
+  [...cam.children].forEach(e => {
+    if (skip.has(e) || e.tagName !== 'path') return;
+    const b = e.getBBox(); if (b.width < 360) return;             // verticals: the clip handles them
+    tags.push({ e, k: Math.round((Y0 - b.y) / LIFT), kind: 'gh' });  // ghost and box outlines
+  });
+  return { cam, tags };
+}
+function mobFrame(s, lv) {
+  const wb = Math.max(0, s.base - 1 + lv);                         // bottom level of the window, moves with the box edges
+  s.mob.cam.setAttribute('transform', `translate(0 ${(LIFT * wb).toFixed(2)})`);
+  for (const g of s.mob.tags) {
+    const vis = g.k < wb ? clamp(1 - (wb - g.k)) : g.k > wb + 1 ? clamp(1 - (g.k - wb - 1)) : 1;
+    if (g.kind === 'dim') g.e.style.opacity = (+g.e.getAttribute('opacity') * vis).toFixed(3);
+    else if (g.kind === 'lo') { const o = g.e.style.opacity === '' ? 1 : +g.e.style.opacity; g.e.style.opacity = (o * vis).toFixed(3); }
+    else g.e.style.opacity = vis.toFixed(3);
+  }
+}             // how a skipped layer goes: 'fade' (default) or 'sweep'
 let SLOW = BASE, cur = -1, scene = null;
 
 // a simple closed 4-corner shape? return its corners, so it can grow out of them
@@ -110,7 +153,8 @@ function build(i, mode, base) {    // mode: 'build' (animate in), 'static' (show
       sweep.push({ k, g, r1, r2, cx, cy, a, bh, tp: 120 + lo * R - 80, L1: line(svg), L2: line(svg) });
     }
   }
-  scene = { i, hops, X, base: i - hops, lowerOut, sweep, mode: 'reveal', svg, dim, items, cells, out, PL, ov, risers, top, END, t0: performance.now(), dir: 1, done: false, instant: mode === 'static' || i === 0 };
+  const mob = MOB ? mobPrep(svg, i, out, dim, lowerOut, items, risers) : null;
+  scene = { i, hops, X, base: i - hops, lowerOut, sweep, mob, mode: 'reveal', svg, dim, items, cells, out, PL, ov, risers, top, END, t0: performance.now(), dir: 1, done: false, instant: mode === 'static' || i === 0 };
 }
 
 /* ---------- build-in ---------- */
@@ -165,6 +209,7 @@ function frame(now) {
       }
       else if (it.kind === 'cell') it.e.style.opacity = eo(clamp((t - it.t0) / 200));                       // short fade per cell, rows overlap: smooth, still in order
     }
+    if (s.mob) mobFrame(s, lv);
   }
   requestAnimationFrame(frame);
 }

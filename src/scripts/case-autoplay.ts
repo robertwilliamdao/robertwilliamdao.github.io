@@ -16,6 +16,7 @@
 
 import { animateCaseCharts } from './case-charts-anim';
 import { animateCaseText } from './case-text-anim';
+import { isPhone } from './viewport';
 
 const DEFAULT_DURATION = 20000;
 
@@ -45,17 +46,67 @@ export function initCaseAutoplay(root: HTMLElement) {
     return i;
   };
 
+  /*
+    Phone: the headline and the summary over the card are longer in one case than in another. When they
+    are above the screen (you are reading the card), the page moves with their height, so the card stays
+    where it is. When you can see them, they glide and push the card, as on desktop.
+  */
+  const above = () => Array.from(root.querySelectorAll<HTMLElement>('.cases__main:not([hidden]) .cases__headline, .cases__context:not([hidden])'));
+  const tall = (els: HTMLElement[]) => els.reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+  let holding: ResizeObserver | null = null;
+  let release = 0;
+  /* Chrome moves the page for such a change on its own (scroll anchoring) and Safari does not: it is
+     switched off while the card is held, so the page moves once, the same in both. */
+  const anchor = (on: boolean) => (document.documentElement.style.overflowAnchor = on ? '' : 'none');
+  const letGo = () => {
+    window.clearTimeout(release);
+    holding?.disconnect();
+    holding = null;
+    anchor(true);
+  };
+  const holdCard = (was: number) => {
+    const els = above();
+    let total = was;
+    let rest = 0;
+    const follow = () => {
+      const now = tall(els);
+      rest += now - total;
+      total = now;
+      const px = Math.round(rest);
+      if (!px) return;
+      rest -= px;
+      window.scrollBy({ top: px, behavior: 'instant' });
+    };
+    follow();
+    holding = new ResizeObserver(follow); // runs after layout and before paint, so no frame shows the shift
+    els.forEach((el) => holding!.observe(el));
+    release = window.setTimeout(letGo, 2600); // the change of the words takes 2.2 s
+  };
+
   /** show case i: the menu state and its panels */
   const show = (i: number) => {
     const openPanel = (cls: string) => panels.find((p) => p.classList.contains(cls) && !p.hidden) ?? null;
     const before = openPanel('cases__main');
     const beforeCtx = openPanel('cases__context');
+    letGo();
+    const card = before?.querySelector('.ccard');
+    const reading = isPhone() && !!card && card.getBoundingClientRect().top < window.innerHeight * 0.15;
+    const was = reading ? tall(above()) : 0;
+    if (reading) anchor(false);
     buttons.forEach((b, k) => {
       const on = k === i;
       b.closest('.cases__item')?.classList.toggle('is-active', on);
       if (on) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
+    // phone: the tabs are wider than the screen, so the open one is brought into view (sideways only)
+    const tab = buttons[i].closest<HTMLElement>('.cases__item');
+    if (tab && list.scrollWidth > list.clientWidth) {
+      const a = tab.getBoundingClientRect();
+      const b = list.getBoundingClientRect();
+      const by = a.left < b.left ? a.left - b.left : a.right > b.right ? a.right - b.right : 0;
+      if (by) list.scrollBy({ left: by, behavior: reduce.matches ? 'auto' : 'smooth' });
+    }
     const id = buttons[i].dataset.caseId;
     panels.forEach((p) => {
       p.hidden = p.dataset.casePanel !== id;
@@ -66,6 +117,7 @@ export function initCaseAutoplay(root: HTMLElement) {
       animateCaseCharts(after, before);
       animateCaseText({ main: after, ctx: openPanel('cases__context') }, { main: before, ctx: beforeCtx });
     }
+    if (reading && before !== after) holdCard(was);
   };
 
   /** the line runs only while the menu is visible and nobody is holding it with the keyboard */

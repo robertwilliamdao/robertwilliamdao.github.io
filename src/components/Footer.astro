@@ -2,8 +2,12 @@
 // section-footer. Figma node 654:58 (2026-12-07; before: 530:81464), 1512x994, orange field with ink
 // hairlines. Footer photo: the user's footer-image.png (870x502) in public/images; the frame is now
 // 811x502, so the photo is cropped a little on both sides, as in Figma.
+// The legal row at the bottom follows Figma 665:20104 (2026-12-08): all three texts in ink, and
+// "about this concept" underlined, without the square brackets.
+// A column marked 'soon' shows a "Coming soon" label on the mouse, the same chip as "Drag" on the use
+// cases (user, 2026-12-08), and a click on its links does nothing.
 const nav = [
-  ['Products', ['Foundation', 'Marketplace', 'Governance', 'AI Agents']],
+  ['Products', ['Foundation', 'Marketplace', 'Governance', 'AI Agents'], 'soon'],
   ['Solutions', ['Aviation', 'Cargo', 'Transport', 'Energy']],
   ['Success stories', ['Velora', 'Kestrel Air', 'Meridian Air', 'Sahra Air']],
 ];
@@ -17,9 +21,9 @@ const contact = [
   <div class="foot__cta-row">
     <img class="foot__image" src="/images/footer-image.webp" alt="" width="870" height="502" loading="lazy" />
     <div class="foot__cta">
-      <h2 class="foot__headline display-80" data-reveal="headline">See strata on your<br />own data</h2>
+      <h2 class="foot__headline display-80 m-display-48" data-reveal="headline">See strata on your<br />own data</h2>
       <a class="foot__demo" href="#request-demo" data-demo-trigger data-btn="primary">
-        <span class="button-28" data-btn-label>request a demo</span>
+        <span class="button-28 m-button-20" data-btn-label>request a demo</span>
         <i class="foot__demo-icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
       </a>
     </div>
@@ -31,11 +35,11 @@ const contact = [
 
   <div class="foot__info">
     <nav class="foot__nav" aria-label="Footer">
-      {nav.map(([heading, links]) => (
+      {nav.map(([heading, links, soon]) => (
         <div class="foot__col">
-          <h3 class="foot__col-title mono-14">{heading}</h3>
-          <ul class="foot__links">
-            {(links as string[]).map((l) => <li><a class="body-24" href="#">{l}</a></li>)}
+          <h3 class="foot__col-title mono-14 m-mono-12">{heading}</h3>
+          <ul class="foot__links" data-soon={soon ? '' : undefined}>
+            {(links as string[]).map((l) => <li><a class="body-24" href="#" aria-label={soon ? `${l}, coming soon` : undefined}>{l}</a></li>)}
           </ul>
         </div>
       ))}
@@ -46,7 +50,7 @@ const contact = [
         <div class="foot__contact-row">
           {row.map(([label, kind, value]) => (
             <div class={`foot__item foot__item--${kind}`}>
-              <p class="foot__item-label mono-14">{label}</p>
+              <p class="foot__item-label mono-14 m-mono-12">{label}</p>
               {kind === 'email' || kind === 'hotline'
                 ? <a class="foot__item-value body-24" href={kind === 'email' ? `mailto:${value}` : `tel:${value.replace(/\s/g, '')}`}>{value}</a>
                 : <p class="foot__item-value body-24" set:html={value} />}
@@ -59,10 +63,26 @@ const contact = [
 
   <div class="foot__legal mono-12">
     <p>strata, a concept by moew studio</p>
-    <a href="#">[ about this concept ]</a>
+    <a href="#">about this concept</a>
     <p>© 2026 moew studio</p>
   </div>
+
+  <span class="foot__soon section-label mono-14" aria-hidden="true" data-soon-label><span class="section-label__text">Coming soon</span></span>
 </footer>
+
+<script>
+  import { cursorLabel } from '../scripts/cursor-label';
+  const foot = document.querySelector<HTMLElement>('.foot');
+  const label = foot?.querySelector<HTMLElement>('[data-soon-label]');
+  foot?.querySelectorAll<HTMLElement>('[data-soon]').forEach((list) => {
+    // nothing to open yet, so the click stays where it is instead of jumping to the top of the page
+    list.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a')) e.preventDefault();
+    });
+    // the label is the cursor here, like "Drag" on the use cases (user, 2026-12-08)
+    if (label && cursorLabel(list, label, { focus: true })) foot.classList.add('foot--cursor');
+  });
+</script>
 
 <style>
   .foot {
@@ -200,6 +220,32 @@ const contact = [
     gap: 0.4rem;
   }
 
+  /* the "Coming soon" area is the block of words, not the whole width of the column */
+  .foot__links[data-soon] {
+    align-self: flex-start;
+  }
+  /* the label stands in for the mouse pointer over these words */
+  .foot--cursor .foot__links[data-soon],
+  .foot--cursor .foot__links[data-soon] a {
+    cursor: none;
+  }
+  /* only with a mouse or a keyboard on a mouse machine (the script adds .foot--cursor) */
+  .foot .foot__soon {
+    display: none; /* (.section-label sets display: flex; this rule is the stronger one) */
+  }
+  .foot.foot--cursor .foot__soon {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    padding: 0.9rem 1.2rem 0.9rem 1rem;
+    background: var(--cream);
+    color: var(--ink);
+    pointer-events: none;
+    will-change: transform;
+  }
+
   .foot__contact {
     display: flex;
     flex-direction: column;
@@ -224,6 +270,95 @@ const contact = [
     justify-content: space-between;
     height: 4.5rem;
     padding: 0 var(--page-pad);
-    color: var(--ink-a60);
+  }
+  /* the first line's box is 214 wide in Figma, which is what puts the middle link at 741 of 1512 */
+  .foot__legal p:first-child {
+    width: 21.4rem;
+  }
+  /* "about this concept" is underlined as in Figma; 1px like every line on the page */
+  .foot__legal a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+  /*
+    ---------- phone (Figma 686:35554) ----------
+    Everything in one column: photo, headline, the demo bar, the colour strip, the links in two
+    columns, the contact lines, then the legal lines.
+  */
+  @media (max-width: 767px) {
+    .foot__cta-row,
+    .foot__info {
+      display: block;
+      height: auto;
+    }
+    .foot__cta-row > :first-child,
+    .foot__info > :first-child {
+      border-right: 0;
+    }
+    .foot__image {
+      display: block;
+      height: 30rem;
+      border-bottom: 1px solid var(--ink);
+    }
+    .foot__cta {
+      padding: 0;
+    }
+    .foot__headline {
+      width: auto;
+      max-width: calc(29.4rem + 2 * var(--grid-margin));
+      padding: 3.2rem var(--grid-margin);
+    }
+    .foot__demo {
+      padding: 1.4rem 1.6rem;
+    }
+    .foot__demo-icon,
+    .foot__demo-icon b {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+    .foot__demo-icon b {
+      width: 0.4rem;
+      height: 0.4rem;
+    }
+    .foot__strip {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .foot__strip::before {
+      display: none;
+    }
+    .foot__strip-kraft {
+      grid-column: 3;
+    }
+    .foot__nav {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3.2rem 4rem;
+      padding: 3.2rem var(--grid-margin);
+      border-bottom: 1px solid var(--ink);
+    }
+    .foot__contact {
+      gap: 3.2rem;
+      padding: 3.2rem var(--grid-margin);
+    }
+    .foot__contact-row {
+      display: contents;
+    }
+    .foot__item {
+      align-items: flex-start;
+    }
+    .foot__legal {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.8rem;
+      height: auto;
+      padding: 1.6rem var(--grid-margin) calc(1.6rem + env(safe-area-inset-bottom, 0px));
+    }
+    .foot__legal p:first-child {
+      grid-column: 1 / -1;
+      width: auto;
+    }
+    .foot__legal a {
+      justify-self: start;
+    }
   }
 </style>

@@ -10,7 +10,8 @@
   of the pixels filled so far, so the text and the art change colour exactly where a pixel has landed.
   Nothing else moves. The pixels are solid and touch: no gap, no inset, no fade.
 
-  The grid is 15 columns across the card, square pixels, as many rows as the card height needs (the last
+  The grid is 10 columns across the card (15 in the reference; asked half again as big, 2026-12-08),
+  square pixels, as many rows as the card height needs (the last
   row is cut by the card's bottom edge). Every pixel edge is moved to a whole CSS px, and two neighbours
   use the same number for the edge they share, so no seam can open. A pixel is filled while p >= its
   threshold; the thresholds are the recipe of the reference (top first, clusters, crumbly edges, a little
@@ -28,9 +29,10 @@
 */
 import { gsap } from 'gsap';
 import { noiseField, rng } from './solution-util';
+import { isPhone } from './viewport';
 
 /** pixels across a card */
-const COLS = 15;
+const COLS = 10;
 /** ms for the colour to fill a card */
 const FILL_MS = 600;
 /** ms for the colour to clear again */
@@ -72,10 +74,11 @@ interface Card {
   el: HTMLElement;
   face: HTMLElement;
   index: number;
-  /** pointer is over the card / the card has keyboard focus / a tap has switched it on */
+  /** pointer is over the card / the card has keyboard focus / a tap has switched it on / it is the card in view on a phone */
   hover: boolean;
   focus: boolean;
   tap: boolean;
+  front: boolean;
   /** progress now, and where it is going (0 or 1) */
   p: number;
   target: number;
@@ -170,6 +173,7 @@ export function initUseCasesHover(root: HTMLElement) {
     hover: false,
     focus: false,
     tap: false,
+    front: false,
     p: 0,
     target: 0,
     rows: 0,
@@ -194,7 +198,7 @@ export function initUseCasesHover(root: HTMLElement) {
   };
 
   const update = (c: Card) => {
-    c.target = c.hover || c.focus || c.tap ? 1 : 0;
+    c.target = c.hover || c.focus || c.tap || c.front ? 1 : 0;
     if (c.p === c.target) return;
     if (reduced.matches) {
       c.p = c.target;
@@ -276,7 +280,7 @@ export function initUseCasesHover(root: HTMLElement) {
     });
     // a tap toggles the fill (a swipe on the carousel is not a click)
     c.el.addEventListener('click', (e) => {
-      if ((e as PointerEvent).pointerType !== 'touch') return;
+      if (isPhone() || (e as PointerEvent).pointerType !== 'touch') return;
       c.tap = !c.tap;
       update(c);
     });
@@ -291,6 +295,27 @@ export function initUseCasesHover(root: HTMLElement) {
     });
     layout(c);
     ro.observe(c.el);
+  }
+
+  // phone: no pointer to hover with, so the card in view wears its colour (once the row is on screen)
+  if (isPhone() && track) {
+    let seen = false;
+    const front = () => {
+      const at = Math.round(track.scrollLeft / (cards[0].el.getBoundingClientRect().width || 1));
+      for (const c of cards) {
+        c.front = seen && c.index === at;
+        update(c);
+      }
+    };
+    track.addEventListener('scroll', front, { passive: true });
+    new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        seen = true;
+        front();
+      },
+      { threshold: 0.5 },
+    ).observe(track);
   }
 
   // dev only: freeze a card at a progress, to compare a frame with the reference (window.__ucFill(card, p))

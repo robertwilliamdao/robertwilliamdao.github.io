@@ -122,9 +122,11 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
 
   /* ---------- the parts ---------- */
   const logo = q('.hero__logo');
-  const navItems = qa('.hero__nav-item'); // five links, then the request a demo link, left to right
+  const menu = q('.hero__menu'); // phone only, where it stands in for the links
+  const navItems = qa('.hero__nav-item'); // the links, then the request a demo link, left to right
   // each item is the link itself (request a demo) or a list item that holds it
-  const navFx: Fx[] = navItems.map((item, i) => labelFlip(item.matches('a') ? item : item.querySelector<HTMLElement>('a')!, 31 + i));
+  // it writes into the link's word only; the brackets around it (NavLink.astro) stay as they are
+  const navFx: Fx[] = navItems.map((item, i) => labelFlip((item.matches('a') ? item : item.querySelector('a')!).querySelector<HTMLElement>('.navlink__word')!, 31 + i));
   const title = q('.hero__title');
   const specHead = q('.hero__spec-heading');
   const rows = qa('.hero__spec-row');
@@ -153,6 +155,7 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   /* the logo wipes in from its left edge; each nav link switches on (its slash and brackets with it)
      and its label writes itself in, letter by letter, left to right */
   tl.set(logo, { visibility: 'visible' }, 4.2);
+  tl.set(menu, { visibility: 'visible' }, 4.28);
   tl.fromTo(logo, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4 }, 4.2);
   navItems.forEach((item, i) => {
     const at = 4.28 + i * 0.06;
@@ -167,8 +170,8 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   /* "Specs:" and the spec rows wipe in left to right */
   tl.fromTo([specHead, ...rows], { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4, stagger: 0.05 }, 5.1);
 
-  /* CTA rises from its bottom edge */
-  tl.fromTo(cta, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.5 }, 5.2);
+  /* CTA wipes in from its left edge, like the spec rows above it */
+  tl.fromTo(cta, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.5 }, 5.2);
 
   /* 5.8: hover and click go live (hero-graphic.ts reads the clock). Scroll is released a little later. */
   tl.call(finish, [], UNLOCK_AT);
@@ -182,7 +185,7 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
     navFx.forEach((fx) => fx.done());
     split.revert();
     // the CTA's start clip is also in the .is-intro CSS, so its inline clip goes in the same step as the class
-    gsap.set([logo, ...navItems, title, lede, specHead, ...rows], { clearProps: 'visibility' });
+    gsap.set([logo, menu, ...navItems, title, lede, specHead, ...rows], { clearProps: 'visibility' });
     gsap.set([logo, cta, specHead, ...rows], { clearProps: 'clipPath' });
     root.classList.remove('is-intro');
     lenis()?.start();

@@ -418,7 +418,10 @@ export function animateCaseText(after: CasePanels, before: CasePanels) {
     cells.forEach((cell, c) => {
       const a = cellsWas[c] ? textOf(cellsWas[c]) : '';
       const b = textOf(cell);
-      if (a !== b) add(flip(cell, a, b, TM.table.at + r * TM.table.rowGap, TM.table.spread, 100 + r * 5 + c));
+      if (a === b) return;
+      // the question wraps on the phone, so it holds its height like the text under a KPI; the rest are one line
+      const change = c === 0 ? flipText : flip;
+      add(change(cell, a, b, TM.table.at + r * TM.table.rowGap, TM.table.spread, 100 + r * 5 + c));
     });
   });
 

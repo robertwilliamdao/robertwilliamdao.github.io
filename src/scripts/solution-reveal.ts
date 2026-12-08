@@ -20,6 +20,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBreakup } from './pixel-breakup';
+import { screenHeight } from './viewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -57,7 +58,7 @@ export function initSolutionReveal(sol: HTMLElement) {
   const st = ScrollTrigger.create({
     trigger: cover,
     // the pin starts when the bottom edge of What we do reaches the bottom of the screen
-    start: () => `top+=${Math.max(0, problem.offsetHeight - window.innerHeight)} top`,
+    start: () => `top+=${Math.max(0, problem.offsetHeight - screenHeight())} top`,
     end: () => `+=${hold.offsetHeight}`,
     invalidateOnRefresh: true,
     onRefresh: (self) => {

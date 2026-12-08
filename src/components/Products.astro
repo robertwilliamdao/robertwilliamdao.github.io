@@ -2,14 +2,13 @@
 // Products header + accordion (first half of section-products-industries, Figma 530:79287).
 // Node 530:79288 header, 530:79293 body. The accordion shows one item open at a time and swaps
 // the layered graphic (states: 530:79311, 540:77931, 540:87452, 540:87834).
+// The inside of an open item follows the newer frame 665:5700: no layer counter, barcode or status.
 const items = [
   {
     name: 'strata Foundation',
     meta: 'ST-01',
     title: 'the base layer',
     body: 'The layer every other product sits on. strata connects your sources, turns raw tables into data products and maps how it all fits together, so every team and agent reads from the same version.',
-    serial: 'ST-01-FDN',
-    lot: 'Lot 0214',
     chart: ['Sources connected', '214'],
     rows: [['CRM', '48', 113], ['ERP', '36', 84], ['Billing', '22', 52], ['Support', '18', 42], ['Docs', '64', 150], ['Warehouse', '26', 61]],
     graphic: '/graphics/products/product-layers.svg',
@@ -19,8 +18,6 @@ const items = [
     meta: 'ST-02',
     title: 'the data shelf',
     body: 'Teams publish data products to one catalog and other teams pick them up. Each product shows its owner, its sources and its last change, so nobody rebuilds a table that already exists.',
-    serial: 'ST-02-MKT',
-    lot: 'Lot 0036',
     chart: ['Data products', '36'],
     rows: [['Operations', '12', 150], ['Finance', '8', 100], ['Cargo', '6', 75], ['Safety', '4', 50], ['Commercial', '4', 50], ['HR', '2', 25]],
     graphic: '/graphics/products/data-shelf.svg',
@@ -30,8 +27,6 @@ const items = [
     meta: 'ST-03',
     title: 'the rule book',
     body: 'Set who sees what once, by team, role or field. strata checks those rules on every question and logs each answer, so an audit takes one afternoon, not a whole quarter.',
-    serial: 'ST-03-GOV',
-    lot: 'Lot 0046',
     chart: ['Policies set', '46'],
     rows: [['Finance', '12', 150], ['HR', '9', 113], ['Operations', '8', 100], ['Security', '7', 88], ['Cargo', '6', 75], ['Legal', '4', 50]],
     graphic: '/graphics/products/rule-book.svg',
@@ -41,8 +36,6 @@ const items = [
     meta: 'ST-04',
     title: 'the ai layer',
     body: 'Connect your assistants and in-house agents to strata through one API. Each agent answers from the same layer as your people and sees only what its owner can see.',
-    serial: 'ST-04-AGT',
-    lot: 'Lot 0026',
     chart: ['Agents connected', '26'],
     rows: [['Assistants', '9', 150], ['Ops bots', '6', 100], ['Search', '5', 83], ['Reporting', '3', 50], ['Support', '2', 33], ['Other', '1', 17]],
     graphic: '/graphics/products/ai-layer.svg',
@@ -53,7 +46,7 @@ const items = [
 <div class="products" id="products">
   <header class="products__header">
     <div class="section-label mono-14"><span class="section-label__text">Products</span></div>
-    <h2 class="products__headline display-80" data-reveal="headline">Four products.<br />One layer.</h2>
+    <h2 class="products__headline display-80 m-display-48" data-reveal="headline">Four products.<br />One layer.</h2>
   </header>
 
   <div class="products__body" data-products>
@@ -74,8 +67,8 @@ const items = [
         <section class:list={['acc__item', { 'is-open': i === 0 }]} style={`--v:${i === 0 ? 1 : 0}`} data-item>
           <h3 class="acc__head">
             <button class="acc__trigger" type="button" id={`product-tab-${i + 1}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`}>
-              <span class="acc__name button-16">{it.name}</span>
-              <span class="acc__meta mono-14">
+              <span class:list={['acc__name', 'button-16', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.name}</span>
+              <span class="acc__meta mono-14 m-mono-12">
                 <span>{it.meta}</span>
                 <i class="acc__icon" aria-hidden="true"></i>
               </span>
@@ -87,29 +80,16 @@ const items = [
           <div class="acc__content">
             <div class="acc__top">
               <div class="acc__intro">
-                <p class="acc__title display-56">{it.title}</p>
-                <div class="acc__layer">
-                  <p class="acc__layer-label mono-12">Layer {String(i + 1).padStart(2, '0')} / 04</p>
-                  <div class="acc__dots" aria-hidden="true">
-                    {items.map((_, d) => <i class:list={{ 'is-on': d === i }}></i>)}
-                  </div>
-                </div>
+                <p class="acc__title display-56 m-display-36">{it.title}</p>
               </div>
 
               <div class="acc__details">
                 <p class="acc__box body-16-medium corners">{it.body}</p>
-                <div class="acc__spec mono-14">
-                  <div class="acc__code">
-                    <img src="/graphics/deco/barcode.svg" alt="" width="177" height="28" />
-                    <p class="acc__serial"><span>{it.serial}</span><span>{it.lot}</span></p>
-                  </div>
-                  <p class="acc__status"><span>Status</span><span class="acc__status-v">Live</span></p>
-                </div>
               </div>
             </div>
 
             <div class="acc__bottom">
-              <div class="acc__chart mono-14">
+              <div class="acc__chart mono-14 m-mono-12">
                 <p class="acc__chart-head"><span>{it.chart[0]}</span><span class="acc__chart-v">{it.chart[1]}</span></p>
                 <ul class="acc__rows">
                   {it.rows.map(([label, value, w]) => (
@@ -246,9 +226,6 @@ const items = [
     transform: scaleX(var(--v, 0));
     transform-origin: 0 50%;
   }
-  .acc__item.is-open .acc__meta {
-    color: var(--ink);
-  }
 
   /* plus / minus, 14px, 2px bars */
   .acc__icon {
@@ -300,80 +277,16 @@ const items = [
   }
 
   .acc__intro {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     width: 30rem;
-    height: 20.5rem;
-  }
-  .acc__layer {
-    display: flex;
-    flex-direction: column;
-    gap: 0.8rem;
-  }
-  .acc__layer-label {
-    color: var(--ink-a60);
-  }
-  .acc__dots {
-    display: flex;
-    gap: 0.8rem;
-  }
-  .acc__dots i {
-    position: relative;
-    width: 1.8rem;
-    height: 1.8rem;
-    border: 1px solid var(--ink-20);
-  }
-  .acc__dots i.is-on {
-    border-color: var(--ink);
-  }
-  .acc__dots i.is-on::after {
-    content: '';
-    position: absolute;
-    inset: 0.3rem;
-    background: var(--orange);
   }
 
   .acc__details {
-    display: flex;
-    flex-direction: column;
-    gap: 3.2rem;
     width: 29rem;
   }
   .acc__box {
     --corner-size: 10px;
     padding: 1.2rem 1.6rem;
   }
-  .acc__spec {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-  }
-  .acc__code {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .acc__code img {
-    width: 17.7rem;
-    height: 2.8rem;
-  }
-  .acc__serial {
-    display: flex;
-    flex-direction: column;
-    width: 9.8rem;
-  }
-  .acc__serial span + span {
-    color: var(--ink-a60);
-  }
-  .acc__status {
-    display: flex;
-    gap: 1.6rem;
-  }
-  .acc__status span:first-child {
-    color: var(--ink-a60);
-  }
-
   .acc__chart {
     display: flex;
     flex-direction: column;
@@ -414,5 +327,119 @@ const items = [
   }
   .acc__meter.is-hot i {
     background: var(--orange);
+  }
+
+  /*
+    ---------- phone (Figma 677:27599 header, 677:27604 accordion) ----------
+    One column. The layered picture sits inside the open tab, under "learn more" (products-motion.ts
+    moves it there). It is a window two levels tall, 280 wide in a 300 high box (Figma 677:27665,
+    spec reference/products section 7): the same exports as on desktop, cropped and slid by
+    products-layers.ts. Every tab is the same height.
+  */
+  @media (max-width: 767px) {
+    .products {
+      padding-top: 6.4rem;
+    }
+    .products__header {
+      gap: 2rem;
+      width: auto;
+      margin-bottom: 4.4rem;
+    }
+    .products__body {
+      display: block;
+      height: auto;
+      border: 0;
+    }
+    .acc {
+      border: 1px solid var(--ink-20);
+      /* the script moves the page while a tab opens; the browser's own scroll anchoring must not add to it */
+      overflow-anchor: none;
+    }
+    /* 16 all round, open or closed (user's note in the mobile frame) */
+    .acc__trigger,
+    .acc__item.is-open .acc__trigger {
+      padding: 1.6rem;
+    }
+    .acc__meta {
+      gap: 1.2rem;
+    }
+    .acc__icon {
+      width: 12px;
+      height: 12px;
+      background-size: 12px 2px;
+      background-position: 0 5px;
+    }
+    .acc__icon::after {
+      inset: 0 5px;
+    }
+
+    /* 453 of text and chart, then the picture's 300 */
+    .acc__panel {
+      height: calc(var(--v, 0) * 75.3rem);
+    }
+    .acc__content {
+      justify-content: flex-start;
+      gap: 3.2rem;
+      height: 75.3rem;
+      padding: 2.4rem 2rem;
+    }
+    .acc__top,
+    .acc__bottom {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .acc__top {
+      gap: 2.4rem;
+    }
+    .acc__bottom {
+      gap: 3.2rem;
+    }
+    .acc__intro,
+    .acc__details,
+    .acc__chart {
+      width: auto;
+    }
+    .acc__box {
+      padding: 0;
+    }
+    .acc__box.corners::after {
+      display: none;
+    }
+    .acc__row {
+      grid-template-columns: minmax(0, 1fr) 15rem minmax(0, 1fr);
+    }
+    .acc__bottom .cta {
+      width: 100%;
+      padding: 1.6rem;
+    }
+
+    .fig {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      height: 30rem;
+      margin-top: auto;
+    }
+    .fig__svg {
+      width: 28rem;
+      height: auto;
+    }
+    .fig__svg :global(svg) {
+      height: auto;
+      overflow: hidden;
+    }
+    /* until the script has the files: the first export, masked to the same two levels */
+    .fig__img {
+      position: absolute;
+      bottom: 2.84rem;
+      left: calc(50% - 14.06rem);
+      width: 28.12rem;
+      height: 40.46rem;
+      clip-path: polygon(50% 39.7%, 100% 59.7%, 100% 80%, 50% 100%, 0 80%, 0 59.7%);
+    }
+    .fig__cross {
+      display: none;
+    }
   }
 </style>

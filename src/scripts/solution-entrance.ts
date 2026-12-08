@@ -33,6 +33,7 @@ import { SplitText } from 'gsap/SplitText';
 import { cursorReveal, dotReveal, type Fx } from './text-fx';
 import { sol } from './solution-state';
 import { CHART_FRAME_W, clamp, eo, fmtNum, hexRgb, token } from './solution-util';
+import { isPhone } from './viewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -66,6 +67,19 @@ const PACE = [0, 0.28, 0.44, 0.72, 0.96, 1.25, 1.55, 1.98, 2.6, 3.25, 3.9];
 const LIVE_AT = 2.0;
 /** the reveal must fall below this before The solution resets to empty */
 const RESET_BELOW = 0.9;
+/*
+  Phone: only the map builds. While the stage scrolls up it shows the finished grid alone (rulers, lines,
+  crosses; no frame, no squares), and it goes on from there once the stage is pinned (user, 2026-12-08).
+  [share of the pinned scroll through step 01, second of the map]. Second 0.55 is the grid just before the
+  frame starts; the squares grow from 0.8 and the links travel from 1.7.
+*/
+const MAP_PACE: [number, number][] = [[0, 0.55], [0.35, 1.8], [1, 3.9]];
+const mapAt = (x: number) => {
+  const i = Math.max(1, MAP_PACE.findIndex(([at]) => x <= at));
+  const [x0, e0] = MAP_PACE[i - 1];
+  const [x1, e1] = MAP_PACE[i];
+  return e0 + (e1 - e0) * clamp((x - x0) / (x1 - x0));
+};
 
 /*
   Heights of the 49 stems of the chart, from the Figma hud-chart (y of the top of each stem in the
@@ -454,6 +468,26 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     enterIdle();
     sync();
   };
+
+  /*
+    Phone: the text of step 01 is simply there (user, 2026-12-08). Nothing on the page is built or taken
+    apart, so the change to step 02 and back plays like any other. Only the map follows the scroll.
+  */
+  if (isPhone() && !still) {
+    sol.R = 1;
+    sol.E = mapAt(0);
+    root.classList.add('is-live');
+    return {
+      refresh: () => {},
+      isDone: () => true,
+      finish: () => {},
+      // the caller redraws the scene right after
+      scrub: (k) => {
+        sol.E = k >= DONE_AT ? Infinity : mapAt(k);
+      },
+      chart: drawChart,
+    };
+  }
 
   solEl.addEventListener('sol:reveal', (ev) => {
     const { p } = (ev as CustomEvent<{ p: number; first: boolean }>).detail;

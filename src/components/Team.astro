@@ -19,8 +19,8 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
 {/* data-team-breakup: the whole section breaks up into pixels as the page scrolls past it, and the cream of the page shows through (src/scripts/scroll-breakup.ts); remove the attribute to switch it off */}
 <section class="team" id="team" aria-labelledby="team-headline" data-team-breakup>
   <header class="team__header">
-    <div class="team__label mono-16"><i aria-hidden="true"></i><span>People</span></div>
-    <h2 class="team__headline display-80" id="team-headline" data-reveal="headline">The team<br />behind strata</h2>
+    <div class="team__label mono-16 m-mono-14"><i aria-hidden="true"></i><span>People</span></div>
+    <h2 class="team__headline display-80 m-display-48" id="team-headline" data-reveal="headline">The team<br />behind strata</h2>
   </header>
 
   <div class="team__grid">
@@ -187,5 +187,49 @@ const rows = [people.slice(0, 3), people.slice(3, 6), people.slice(6, 9)];
   }
   .person__role {
     color: var(--cream-a40);
+  }
+
+  /*
+    ---------- phone (Figma 686:35080) ----------
+    Two columns of square portraits with the name under each. The three desktop rows dissolve into
+    one grid, and the desktop rules are not drawn.
+  */
+  @media (max-width: 767px) {
+    .team {
+      padding: 4.8rem 0;
+    }
+    .team__header {
+      gap: 2rem;
+      padding: 0 var(--grid-margin);
+      margin-bottom: 4.4rem;
+    }
+    .team__label i {
+      width: 5px;
+      height: 5px;
+      border-radius: 0;
+    }
+    .team__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem var(--grid-gutter);
+      height: auto;
+      padding: 0 var(--grid-margin);
+    }
+    .team__grid::before,
+    .team__grid::after {
+      display: none;
+    }
+    .team__row {
+      display: contents;
+    }
+    .person {
+      flex-direction: column;
+      height: auto;
+    }
+    .person__photo {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+    }
   }
 </style>

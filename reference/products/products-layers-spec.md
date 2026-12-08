@@ -1,19 +1,26 @@
-# Products: layer stack graphic motion spec (v2)
+# Products: layer stack graphic motion spec (v2.1, desktop + mobile)
 
 This version replaces v1. **What changed since v1:**
 - **One animation per click:** a jump of several layers is now a skip, not a chain of single steps.
 - **Retarget mid-way:** a click during an animation retargets it from where it is, with no flash.
 - **Going down:** runs 1.2× faster.
+- **v2.1, mobile:** a 2-level window version (section 7), with the same engine behind a flag.
 
 **Files to read:**
 - this spec;
-- `reference/products-layers.js` (about 230 lines), which is the source of truth for every number. Port it; do not re-derive it.
+- `reference/products-layers.js` (about 270 lines; desktop and mobile in one), which is the source of truth for every number. Port it; do not re-derive it.
 
 **Do not open:**
 - `reference/svg-data.js` (1.3 MB): the 4 SVGs as strings, for the reference page only;
 - the `svg/*.svg` files: these are the production assets. Only inline them.
 
-**To watch it:** open `reference/products-layers-reference.html` and click the tabs. Slow ×4 helps.
+**Do not open `reference/fonts.css`** either: it is base64 font data for the mobile reference page.
+
+**To watch it:**
+- desktop: open `reference/products-layers-reference.html` and click the tabs;
+- mobile: open `reference/products-layers-mobile-reference.html` and tap the accordion rows.
+
+Slow ×4 helps on both.
 
 **Figma:**
 - Section: `section-products-industries` (`530:79287`).
@@ -108,7 +115,7 @@ Four SVGs stack bottom to top:
 
 - **`prefers-reduced-motion`:** swap to the finished SVG of the open item.
 - **Graphic:** `aria-hidden="true"`. The accordion is the real, keyboard-accessible control.
-- **Mobile:** designs are coming. Do not build mobile yet.
+- **Mobile:** see section 7.
 
 ## 5. Open items (variables; list them in your report)
 
@@ -128,3 +135,35 @@ Four SVGs stack bottom to top:
 - the finished level 4.
 
 **Performance:** fps during a 1→4 skip at 1512.
+
+**Mobile, at 393:**
+- 2 screenshots next to the mobile reference: step 3 finished, and 2→3 mid-slide.
+- Check that the verticals never show below the bottom layer.
+
+## 7. Mobile: 2 levels at a time
+
+**Figma:** `section-products-industries / mobile 393` (`677:27598`), accordion `677:27604`. The graphic is `Frame 365` (`677:27665`, 327 × 300), with the stack at 280 wide. It sits inside the open accordion item. Only step 1 is drawn in Figma; the other steps follow these rules.
+
+**What shows:** a fixed window of 2 levels, a bottom slot and a top slot.
+
+| Step | Bottom slot | Top slot |
+|---|---|---|
+| 1 | Foundation | Empty level (ghost frame), as in Figma |
+| 2 | Foundation at 30% | Marketplace |
+| 3 | Marketplace at 30% | Governance |
+| 4 | Governance at 30% | AI Agents |
+
+The window's bottom level is `wb = max(0, step index − 1)`, 0-based.
+
+**How it is built** (`MOB` flag, `mobPrep()` / `mobFrame()`): the same `build()` and the same timeline as desktop, plus three things.
+1. **Camera:** every element moves in one group, translated by `LIFT × wb`. The `viewBox` is cropped to the 2-level box.
+2. **Clip:** a hexagon, the 2-level box outline: the top slot's back corner and sides, down to the bottom slot's sides and front corner. The box's verticals therefore stop at the bottom layer.
+3. **Level fade:** every level-bound element (dim groups, full-ink outlines, ghost and box diamonds) is tagged with its level. Its opacity is multiplied by its visibility in the window: 1 inside, fading out over one level outside.
+
+**Motion:** `wb` moves with the box edges: `wb = max(0, base − 1 + lv)`, where `lv` is the rise progress in levels.
+- **1 → 2:** the window does not move. Marketplace builds into the empty top slot.
+- **2 → 3 and 3 → 4:** the stack slides down one level while the edges climb. The old bottom layer fades out through the bottom of the window, and the old top layer settles into the bottom slot at 30%.
+- **Going down:** the reverse playback; the stack slides up and the lower layer comes back in.
+- **Skips and retargets:** these behave as on desktop. The stack slides through the levels in one move.
+
+**Build note:** turn mobile on with the same breakpoint as the mobile layout. When the open accordion item changes, the graphic moves into the newly opened item and plays from the previous step, so it never restarts from step 1.

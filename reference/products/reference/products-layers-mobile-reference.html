@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>strata · Products layer stack · mobile (reference)</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#111;color:#1E1E1E}
+  .phone{width:393px;margin:24px auto;background:#E8E6E0;position:relative;padding:0 12px 24px;border-left:1px solid #C0BEB9;border-right:1px solid #C0BEB9}
+  .phone:before,.phone:after{content:'';position:absolute;top:0;bottom:0;width:1px;background:#1E1E1E;opacity:.15}
+  .cap{font:400 12px/1 Monark,monospace;letter-spacing:.02em;text-transform:uppercase;color:#E8E6E0;text-align:center;padding-top:14px}
+  /* the graphic: Figma 677:27665 is 327 × 300 inside the open item (layers-stack 280 × 242) */
+  .gfx{width:327px;height:300px;margin:0 auto;display:flex;align-items:center;justify-content:center}
+  #host{width:280px}
+  #host svg{width:280px;height:auto;display:block;overflow:hidden}
+  /* accordion headers, from Figma 677:27604 */
+  .acc{border-top:1px solid #1E1E1E;list-style:none}
+  .acc li{height:43px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #1E1E1E;font:400 14px/14px Monark,monospace;letter-spacing:.02em;text-transform:uppercase;cursor:pointer}
+  .acc li span{font-size:12px;opacity:.6;display:flex;gap:12px;align-items:center}
+  .acc li span:after{content:'+';font-size:18px;opacity:1}
+  .acc li.on{background:#E2572B;height:40px;font-size:12px;padding:0 12px}
+  .acc li.on span{opacity:1}.acc li.on span:after{content:'\2212'}
+  .ctrl{position:fixed;right:16px;bottom:16px;display:flex;gap:6px}
+  .ctrl button{font:12px/1 monospace;text-transform:uppercase;background:#E8E6E0;border:1px solid #1E1E1E;padding:9px 11px;cursor:pointer;color:#1E1E1E}
+  .ctrl button.on{background:#E2572B}
+</style>
+</head>
+<body data-mobile="1">
+<div class="cap">mobile 393 · products graphic · 2 levels at a time</div>
+<div class="phone">
+  <div class="gfx"><div id="host"></div></div>
+  <ul class="acc" id="tabs">
+    <li data-i="0" class="on">strata Foundation<span>ST-01</span></li>
+    <li data-i="1">Marketplace<span>ST-02</span></li>
+    <li data-i="2">Governance<span>ST-03</span></li>
+    <li data-i="3">AI Agents<span>ST-04</span></li>
+  </ul>
+</div>
+<div class="ctrl"><button id="replay">Replay</button><button id="auto">Auto-cycle: off</button><button id="slow">Slow ×4: off</button><button id="fx" style="display:none">Skipped layer: fade</button></div>
+<script src="svg-data.js"></script>
+<script src="products-layers.js"></script>
+</body>
+</html>

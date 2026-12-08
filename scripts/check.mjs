@@ -4,6 +4,9 @@
 
     node scripts/check.mjs [--sizes 1512x920,1280x720,1920x950] [--url http://localhost:4321]
 
+  Phone sizes (767 wide and under, e.g. --sizes 393x852,360x640) read the m- text classes, and only
+  the hero and how it works are held to one screen there.
+
   Per viewport, with reduced motion on (the page loads in its final state):
     console     console errors, page errors, requests that return 400 or more
     scale       computed font size / N for every text-style class (display-80 gives N = 80),
@@ -38,7 +41,8 @@ const fail = (msg) => {
 
 for (const [width, height] of sizes) {
   console.log(`\n${width}x${height}`);
-  const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+  const phone = width <= 767;
+  const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', isMobile: phone, hasTouch: phone });
   const page = await ctx.newPage();
   const problems = [];
   page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
@@ -55,7 +59,10 @@ for (const [width, height] of sizes) {
   const scale = await page.evaluate((exceptionRoots) => {
     const byClass = {};
     for (const el of document.querySelectorAll('[class]')) {
-      const m = String(el.getAttribute('class')).match(/\b(?:display|button|mono|body|chart)-(\d+)(?:-medium)?\b/);
+      const cls = String(el.getAttribute('class'));
+      // on the phone an m- class replaces the desktop one
+      const m = (innerWidth <= 767 && cls.match(/\bm-(?:display|button|mono|body)-(\d+)(?:-medium)?\b/))
+        || cls.match(/(?:^|\s)(?:display|button|mono|body|chart)-(\d+)(?:-medium)?(?=\s|$)/);
       if (!m || !el.textContent.trim()) continue;
       const exception = exceptionRoots.some((s) => el.closest(s));
       const key = m[0] + (exception ? ' (1.1x exception)' : '');
@@ -79,7 +86,7 @@ for (const [width, height] of sizes) {
   }
 
   // fit
-  for (const sel of PANELS) {
+  for (const sel of phone ? ['.hero', '.how__sticky'] : PANELS) {
     const r = await page.evaluate((s) => {
       const el = document.querySelector(s);
       if (!el) return null;

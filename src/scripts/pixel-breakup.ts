@@ -16,8 +16,11 @@
   Numbers to tune: COLS (pixels across), BEAT (how long the orange shows, as a share of p).
 */
 import { noiseField, rng, token } from './solution-util';
+import { isPhone, screenHeight } from './viewport';
 
-const COLS = 44; // 1512 / 44 = 34.36px pixels at the design width
+// 1512 / 29 = 52px squares at the design width, 393 / 15 = 26px on a phone (half again as big as the
+// first version, 44 and 22 columns; asked 2026-12-08)
+const COLS = isPhone() ? 15 : 29;
 const BEAT = 0.022;
 
 /** one threshold per pixel (progress at which it is cut out), bottom first, then clusters and crumbs */
@@ -214,7 +217,7 @@ export function createBreakup(o: {
     build() {
       W = target.offsetWidth;
       H = target.offsetHeight;
-      const vh = window.innerHeight;
+      const vh = screenHeight();
       TS = W / COLS;
       ROWS = Math.ceil((o.scrolls ? H : vh) / TS);
       topY = H - ROWS * TS;

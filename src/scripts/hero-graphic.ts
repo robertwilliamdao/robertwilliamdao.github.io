@@ -20,6 +20,7 @@
 
   Layers, in paint order: grid, lattice, axes, layer-1, layer-2, layer-3, matrix, nodes, hover.
 */
+import { isPhone } from './viewport';
 
 /* ---------- open items from the spec (section 6), built as variables ---------- */
 /** hover over the stack pulls the three layers apart */
@@ -58,6 +59,14 @@ const RECENTER = FIGMA_DZ - (DZ + STACK_OFF);
 const MATRIX_N = 11;
 const START_DY = -22 + RECENTER; // origin at the start: hero centre, 22 above it (469 in the 982 frame), moved by RECENTER
 const END_DY = -65 + RECENTER; // origin at the end: centre of the graphic slot, 65 above it (453), moved by RECENTER
+
+/*
+  Phone (Figma 665:20121): the same picture at this share of its size, so the stack is 332 wide in
+  the 393 frame, and its middle plane sits in the middle of the box. On a short screen it shrinks
+  further, so the whole stack (PHONE_STACK_H design units with some air) stays inside the box.
+*/
+const PHONE_SCALE = 0.66;
+const PHONE_STACK_H = 440;
 
 /* ---------- timing (seconds on the intro timeline) ---------- */
 const NODE_GROW = 0.5;
@@ -227,6 +236,9 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
   let s = 1; // screen px per design unit
   let slotLeft = 0;
   let slotTop = 0;
+  let slotBottom = 0;
+  let edgeLeft = 0; // where the picture is cut once it sits in its column
+  let edgeTop = 0;
   let start: Pt = [0, 0];
   let end: Pt = [0, 0];
   let dirty = true;
@@ -244,8 +256,23 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
     s = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10 || 1;
     slotLeft = sl.left - h.left;
     slotTop = sl.top - h.top;
-    start = [W / 2, H / 2 + START_DY * s];
-    end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 + END_DY * s];
+    slotBottom = sl.bottom - h.top;
+    // The slot starts 2px left of the divider and 2px above the header rule, as in Figma, where the left
+    // column covers that strip. Here the picture lies under both lines, so its lines showed on the far
+    // side of them: it is cut at the lines themselves (the slot's box without its negative margins).
+    const margin = getComputedStyle(slot);
+    edgeLeft = slotLeft - (parseFloat(margin.marginLeft) || 0);
+    edgeTop = slotTop - (parseFloat(margin.marginTop) || 0);
+    if (isPhone()) {
+      const px = s; // one design pixel of the phone frame
+      s = px * Math.min(PHONE_SCALE, sl.height / px / PHONE_STACK_H);
+      const drop = (DZ + STACK_OFF) * s; // the middle plane lies this far under the origin
+      start = [W / 2, H / 2 - drop];
+      end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 - drop + 2 * px];
+    } else {
+      start = [W / 2, H / 2 + START_DY * s];
+      end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 + END_DY * s];
+    }
     dirty = true;
   };
 
@@ -371,10 +398,12 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     // the left side and the top are masked off as the graphic moves into its column
-    const cl = slotLeft * mp;
-    const ct = slotTop * mp;
+    // (on the phone also the bottom, where the headline sits under the picture)
+    const cl = edgeLeft * mp;
+    const ct = edgeTop * mp;
+    const cb = H - (H - slotBottom) * mp;
     ctx.beginPath();
-    ctx.rect(cl, ct, W - cl, H - ct);
+    ctx.rect(cl, ct, W - cl, cb - ct);
     ctx.clip();
     ctx.translate(ox, oy);
     ctx.scale(s, s);

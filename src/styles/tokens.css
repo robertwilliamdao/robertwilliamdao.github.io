@@ -81,3 +81,19 @@
 html {
   font-size: min(calc(var(--vw, 1vw) * 100 / 151.2), calc(100svh / 92));
 }
+
+/*
+  Phone (Figma mobile frame 665:20110, 393 wide): the same system on a new base, so 1rem is 10 Figma
+  pixels of the 393 frame and a rem value in a phone rule is the Figma value / 10. No height cap:
+  only the hero and how it works are one screen tall there, and both give their spare height to the
+  picture. Side padding is 12px. The same query is in src/scripts/viewport.ts.
+*/
+@media (max-width: 767px) {
+  :root {
+    --grid-margin: 12px;
+    --grid-gutter: 12px;
+  }
+  html {
+    font-size: calc(var(--vw, 1vw) * 100 / 39.3);
+  }
+}

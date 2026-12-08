@@ -36,6 +36,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/*
+  Nothing may widen the page. Some effects draw a little past the end of a line (the pixel cursor of
+  text-fx.ts), and a phone zooms a page that is wider than the screen out to fit, then back, so the
+  whole screen jerks. `clip` cuts without making a scroll box, so sticky panels inside keep working.
+*/
+main,
+footer {
+  overflow-x: clip;
+}
+
 h1,
 h2,
 h3,

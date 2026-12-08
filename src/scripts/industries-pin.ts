@@ -19,6 +19,7 @@
 */
 import { gsap } from 'gsap';
 import { FLIP, swapChars } from './text-swap';
+import { isPhone } from './viewport';
 
 /** how close (px) the top edge must be to the sticky offset to count as pinned */
 const TOLERANCE = 0.75;
@@ -34,7 +35,7 @@ const LAST_EARLY = 0.25;
 
 export function initIndustriesPin(root: HTMLElement) {
   const cards = [...root.querySelectorAll<HTMLElement>('.card')];
-  if (!cards.length) return;
+  if (!cards.length || isPhone()) return; // the cards do not stick on the phone
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const labels = cards.map((card) => card.querySelector<HTMLElement>('.card__bar-text')!);

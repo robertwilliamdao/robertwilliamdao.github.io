@@ -1,0 +1,195 @@
+---
+// The open menu of the phone (Figma 686:37990 closed, 686:37679 with the lists folded out). Both
+// "Menu" buttons open it: the hero's and the sticky bar's. A cream sheet over the whole screen: the
+// logo, "close", and three titles that each fold their own list out; any of them can be open. The mark
+// at the right of a title is the FAQ's, and the line under an open one is drawn in ink the same way.
+// The sheet slides in from the right in pixels (src/scripts/menu-pixels.ts).
+// Behaviour: src/scripts/mobile-menu.ts. Not shown above 767px.
+//
+// The links in the lists have no page to go to, so they are "#" like the ones on the desktop bars.
+import { phoneMenu } from '../data/nav';
+import FoldMark from './FoldMark.astro';
+---
+
+<div class="mmenu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" inert>
+  <div class="mmenu__header">
+    <a class="mmenu__logo" href="#top" aria-label="strata, back to top">
+      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="66" height="16" loading="lazy" />
+    </a>
+    <button class="mmenu__close mono-12" type="button" data-menu-close>Close</button>
+  </div>
+
+  <!-- data-lenis-prevent: the page's smooth scroll is stopped while the menu is open; this list still scrolls -->
+  <nav class="mmenu__nav" aria-label="Menu" data-lenis-prevent>
+    <ul class="mmenu__list">
+      {phoneMenu.map((group, i) => (
+        <li class="mmenu__item">
+          <button class="mmenu__row" type="button" aria-expanded="false" aria-controls={`mmenu-sub-${i}`}>
+            <span class="display-36">{group.label}</span>
+            <FoldMark />
+          </button>
+          <div class="mmenu__fold" id={`mmenu-sub-${i}`}>
+            <div class="mmenu__fold-inner">
+              <ul class="mmenu__sub body-24">
+                {group.items.map((label) => (
+                  <li><a href="#">{label}</a></li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</div>
+
+<script>
+  import { initMobileMenu } from '../scripts/mobile-menu';
+  const menu = document.getElementById('mobile-menu');
+  if (menu) initMobileMenu(menu);
+</script>
+
+<style>
+  .mmenu {
+    display: none;
+  }
+  :global(html.has-menu) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 767px) {
+    .mmenu {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      z-index: 200; /* over the sticky bar */
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--cream);
+      color: var(--ink);
+      visibility: hidden;
+    }
+    /* on screen: from the first pixel in to the last pixel out (menu-pixels.ts cuts it in between) */
+    .mmenu.is-shown {
+      visibility: visible;
+    }
+    /* the orange front of the pixels; the script makes this canvas */
+    .mmenu > :global(.mmenu__beat) {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .mmenu__header {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      height: 3.8rem;
+      padding: 0 var(--grid-margin);
+    }
+    /* the new wordmark (690:47641, user 2026-12-08), the same one as everywhere, at the phone bar's size */
+    .mmenu__logo img {
+      display: block;
+      width: 5.74rem;
+      height: auto;
+    }
+    /* a 12px word with a finger-sized area around it */
+    .mmenu__close {
+      padding: 1.3rem 0 1.3rem 2rem;
+      border: 0;
+      background: none;
+      color: inherit;
+    }
+
+    /* the list scrolls when it is longer than the screen (all three open on a short phone) */
+    .mmenu__nav {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin-top: 4rem;
+      padding: 0 var(--grid-margin) calc(4rem + env(safe-area-inset-bottom, 0px));
+    }
+    .mmenu__list {
+      display: flex;
+      flex-direction: column;
+      gap: 3.2rem;
+    }
+    .mmenu__item {
+      position: relative;
+      padding-bottom: 3.2rem;
+      border-bottom: 1px solid var(--ink-20);
+    }
+    /* open: the line under it is ink, a second line laid over the ink/20 one (as in the FAQ) */
+    .mmenu__item::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: -1px;
+      left: 0;
+      height: 1px;
+      background: var(--ink);
+      transform: scaleX(0);
+      transform-origin: right;
+    }
+    .mmenu__item:has([aria-expanded='true'])::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+    .mmenu__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 3.2rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      text-align: left;
+    }
+
+    .mmenu__fold {
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
+    }
+    .mmenu__row[aria-expanded='true'] + .mmenu__fold {
+      grid-template-rows: 1fr;
+      visibility: visible;
+    }
+    .mmenu__fold-inner {
+      min-height: 0;
+      overflow: hidden;
+    }
+    .mmenu__sub {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      padding-top: 2.4rem;
+    }
+    .mmenu__sub a {
+      display: block;
+    }
+  }
+
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .mmenu__fold {
+      transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.45s;
+    }
+    .mmenu__row[aria-expanded='true'] + .mmenu__fold {
+      transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+    }
+    .mmenu__item::after {
+      transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+</style>

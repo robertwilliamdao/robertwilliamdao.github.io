@@ -12,7 +12,7 @@
       layer at a time (products-layers.ts).
     - inside the new panel only the chart in the bottom left plays: the big number counts up, then
       the six bars run out from the left one after the other while their numbers count with them.
-      Nothing else inside the panel moves (title, layer dots, paragraph, barcode and "learn more"
+      Nothing else inside the panel moves (title, paragraph and "learn more"
       are simply there as the panel opens).
   A second click while this plays ends the chart at once and starts from where the accordion and
   the picture are (no half states).
@@ -29,6 +29,7 @@
 import { gsap } from 'gsap';
 import { fmtNum } from './solution-util';
 import { initProductsLayers } from './products-layers';
+import { isPhone } from './viewport';
 
 /** seconds the open panel and the new one take to trade height */
 const ACC_TIME = 0.8;
@@ -42,6 +43,8 @@ const T = {
   bars: 0.6,
   barGap: 0.07,
   barTime: 0.8,
+  /** phone only: the picture is at the foot of the panel, so it waits to be uncovered before it moves */
+  picture: 0.55,
 };
 
 /** a panel that is already this open when its tab is clicked again does not replay its reveal */
@@ -74,6 +77,52 @@ export function initProducts(root: HTMLElement) {
 
   const gfx = initProductsLayers(fig, { urls, animate: !reduce, tab: cur });
 
+  /* ---------- phone: the picture lives inside the open tab ---------- */
+
+  const phone = isPhone();
+  const names = items.map((it) => it.querySelector<HTMLElement>('.acc__name')!);
+  const placeFig = (i: number) => {
+    if (!phone) return;
+    panels[i].querySelector('.acc__content')!.appendChild(fig);
+    names.forEach((el, k) => {
+      el.classList.toggle('m-mono-12', k === i);
+      el.classList.toggle('m-mono-14', k !== i);
+    });
+  };
+  placeFig(cur);
+
+  /*
+    A phone panel is about one screen tall, so the tapped tab glides to just under the sticky nav while
+    the panels trade height, and the open panel shows below it. (Holding the tab under the finger scrolled
+    the page back a whole panel, into the break-up above Products; user, 2026-12-08.) A finger or a wheel
+    on the page ends the glide.
+  */
+  let letGo: (() => void) | null = null;
+  const glideUp = (btn: HTMLElement) => {
+    letGo?.();
+    const from = btn.getBoundingClientRect().top;
+    const to = document.querySelector<HTMLElement>('.sitenav')?.offsetHeight ?? 0;
+    let held = true;
+    const release = () => {
+      held = false;
+      window.removeEventListener('touchstart', release);
+      window.removeEventListener('wheel', release);
+    };
+    window.addEventListener('touchstart', release, { passive: true });
+    window.addEventListener('wheel', release, { passive: true });
+    letGo = release;
+    return (t: number) => {
+      if (!held) return;
+      const move = btn.getBoundingClientRect().top - (from + (to - from) * t);
+      if (Math.abs(move) >= 0.5) {
+        const lenis = (window as unknown as { lenis?: { scrollTo(y: number, o: object): void } }).lenis;
+        if (lenis) lenis.scrollTo(window.scrollY + move, { immediate: true, force: true });
+        else window.scrollBy(0, move);
+      }
+      if (t >= 1) release();
+    };
+  };
+
   /* ---------- accordion ---------- */
 
   const setV = (i: number, value: number) => {
@@ -88,10 +137,13 @@ export function initProducts(root: HTMLElement) {
     accTween = null;
     const from = v.slice();
     const to = items.map((_, i) => (i === next ? 1 : 0));
+    const glide = phone ? glideUp(triggers[next]) : null;
     // the panel that is opening must be laid out (not display: none) before anything is built in it
     panels[next].hidden = false;
+    placeFig(next);
     if (!animate) {
       to.forEach((value, i) => setV(i, value));
+      glide?.(1);
       return from;
     }
     const p = { t: 0 };
@@ -99,9 +151,13 @@ export function initProducts(root: HTMLElement) {
       t: 1,
       duration: ACC_TIME,
       ease: 'power3.inOut',
-      onUpdate: () => to.forEach((end, i) => setV(i, from[i] + (end - from[i]) * p.t)),
+      onUpdate: () => {
+        to.forEach((end, i) => setV(i, from[i] + (end - from[i]) * p.t));
+        glide?.(p.t);
+      },
       onComplete: () => {
         to.forEach((end, i) => setV(i, end));
+        glide?.(1);
         accTween = null;
       },
     });
@@ -154,6 +210,15 @@ export function initProducts(root: HTMLElement) {
 
   /* ---------- tabs ---------- */
 
+  /* the picture goes to the layer of the open tab; on the phone, once the panel has uncovered it */
+  let pending: gsap.core.Tween | null = null;
+  const showLayer = (i: number) => {
+    pending?.kill();
+    pending = null;
+    if (!phone || reduce) gfx.go(i, !reduce);
+    else pending = gsap.delayedCall(T.picture, () => gfx.go(i, true));
+  };
+
   function open(next: number) {
     if (next === cur) return;
     // a click before the first reveal has played: show tab 01 as it is and go on from there
@@ -163,7 +228,7 @@ export function initProducts(root: HTMLElement) {
       it.classList.toggle('is-open', i === next);
       triggers[i].setAttribute('aria-expanded', String(i === next));
     });
-    gfx.go(next, !reduce);
+    showLayer(next);
     live?.settle();
     live = null;
     const from = slide(next, !reduce);

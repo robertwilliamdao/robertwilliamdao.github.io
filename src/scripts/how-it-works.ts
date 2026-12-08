@@ -25,6 +25,7 @@ import { initSolutionEntrance } from './solution-entrance';
 import { MAP_NODES, FRAME, drawMapExtras, nodeGrow } from './solution-map';
 import { initStepTransition } from './step-transition';
 import { initAsk, ASK_CELLS, BOX, chatPhase, chatLeft } from './how-ask';
+import { isPhone } from './viewport';
 
 /**
   The part at each end of a build segment where nothing moves, in p units (user, 2026-12-06: "the graphic almost freezes when
@@ -91,7 +92,10 @@ function fit() {
   // The canvas fills its box. One design pixel is one page-scale pixel (rem / 10), so the
   // picture keeps its Figma size and a wider or taller box just shows more of the lattice.
   const d = Math.min(window.devicePixelRatio || 1, 2);
-  const ds = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10 || 1;
+  const px = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10 || 1;
+  // Phone (Figma 677:27532): the whole stage scaled to the height of its box and cropped at the
+  // sides (0.59 on the 393x852 frame), not below 0.42 on a short screen.
+  const ds = isPhone() ? Math.max((cv.clientHeight || DH * px) / DH, .42 * px) : px;
   dsNow = ds;
   if (ask) ask.layout(ds);
   const cw = cv.clientWidth || DW * ds, ch = cv.clientHeight || DH * ds;
@@ -646,7 +650,7 @@ function draw() {
       if (f < 1) { const h = lAt(route, f), q = PJ(h[0], h[1], h0); g.fillStyle = rgba(ORANGE, 1); g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
     });
     // 3. at each side's meeting point a 5px square, and the line runs on to the chat box (the box and the square on its edge are DOM)
-    [-1, 1].forEach(sd => {
+    if (!isPhone()) [-1, 1].forEach(sd => {     // on the phone the boxes do not stand beside the layer
       const bus = PJ(sd * OUT, 0, h0), bf = chatPhase(PN, sd).line;
       if (bf <= 0) return;
       const edge = sd > 0 ? chatLeft(bus[0], sd) : chatLeft(bus[0], sd) + BOX.w;
@@ -805,6 +809,9 @@ const firstEl = q('.how__first');
 const first = () => (firstEl ? firstEl.offsetHeight : 0);
 const revealEl = q('.how__reveal');
 const reveal = () => (revealEl ? revealEl.offsetHeight : 0);
+// Phone: a screen is the stage's content, which stays the same when the address bar slides away
+const frameEl = q('.how__frame');
+const screenPx = () => (isPhone() ? frameEl.offsetHeight : window.innerHeight);
 // The scene is a function of four numbers (below). Far above or below the section they stop changing
 // (nothing built yet / the last frame), and then a scroll has nothing to redraw: the same full-screen
 // canvas used to be painted again on every scroll frame from Products down to the footer. `lastKey`
@@ -823,7 +830,7 @@ function onScroll() {
   // still, so the picture rests and nothing moves. The text changes in the middle of that stop
   // (a = how many middles have been passed), so each step has a quiet stretch before its text
   // changes and another after, to read.
-  const stepPx = stepVh / 100 * window.innerHeight;
+  const stepPx = stepVh / 100 * screenPx();
   const dw = dwellVh / stepVh;
   const u = (scrolled - first()) / stepPx;
   const uu = Math.max(0, u);

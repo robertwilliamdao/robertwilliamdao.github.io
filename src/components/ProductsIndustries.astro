@@ -33,4 +33,14 @@ import Industries from './Industries.astro';
   .pi__edge--right {
     right: var(--page-pad);
   }
+  /* phone (Figma 677:28560): they run from the top of the accordion (236 down) to the last card, and 64 of space follows */
+  @media (max-width: 767px) {
+    .pi {
+      padding-bottom: 6.4rem;
+    }
+    .pi__edge {
+      top: 23.6rem;
+      bottom: 6.4rem;
+    }
+  }
 </style>

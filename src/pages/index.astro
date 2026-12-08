@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import SiteNav from '../components/SiteNav.astro';
+import MobileMenu from '../components/MobileMenu.astro';
 import Hero from '../components/Hero.astro';
 import Airport from '../components/Airport.astro';
 import Problem from '../components/Problem.astro';
@@ -13,6 +15,9 @@ import Footer from '../components/Footer.astro';
 ---
 
 <Base title="strata">
+  <!-- comes down on scroll up, past the hero -->
+  <SiteNav />
+  <MobileMenu />
   <main>
     <div class="reveal">
       <Hero />
@@ -50,6 +55,11 @@ import Footer from '../components/Footer.astro';
   import { initSolutionExit } from '../scripts/solution-exit';
   import { initTextReveal } from '../scripts/text-reveal';
   import { initScrollBreakup } from '../scripts/scroll-breakup';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { isPhone } from '../scripts/viewport';
+
+  // the phone's address bar slides in and out as the page scrolls: that is not a resize to measure again
+  if (isPhone()) ScrollTrigger.config({ ignoreMobileResize: true });
 
   // headlines that show through the dot sweep and numbers that count up, when they scroll into view
   initTextReveal();
@@ -66,7 +76,7 @@ import Footer from '../components/Footer.astro';
   document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
     initRevealDepth(el);
     const hero = el.querySelector<HTMLElement>('.hero');
-    if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero' })) el.classList.add('is-pixels');
+    if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero', phone: true })) el.classList.add('is-pixels');
     // the airport is pinned from the start (under the hero), so only its exit is eased
     const airport = el.querySelector<HTMLElement>('.airport');
     const under = el.querySelector<HTMLElement>('.reveal__under');
@@ -224,10 +234,11 @@ import Footer from '../components/Footer.astro';
     Products: People is sticky with its bottom edge on the bottom of the screen and stays for
     --tf-exit of scrolling (the empty .tf__hold) while it breaks up. The FAQ is pulled up by one
     screen, so it scrolls up under People and into the holes, and reaches the top when the last pixel
-    goes.
+    goes. --tf-exit was 100rem (70rem on the phone) until the user asked for it to end 20% sooner
+    (2026-12-08).
   */
   .tf {
-    --tf-exit: 100rem;
+    --tf-exit: 80rem;
   }
   .tf.is-pinned .tf__hold {
     height: var(--tf-exit);
@@ -243,6 +254,68 @@ import Footer from '../components/Footer.astro';
     z-index: 0;
     margin-top: -100vh;
     margin-top: -100svh;
+  }
+
+  /*
+    Phone: Hero -> airport, What we do -> The solution and The solution -> Products run as on desktop
+    (asked 2026-12-08), with these differences.
+    The photo takes half a screen of the page and moves into that place from the first pixel of scroll
+    (user, 2026-12-08). It always reaches from the top of the screen to the top of What we do, so every
+    hole in the hero shows photo: one and a half screens tall and low at the start, half a screen at the
+    top once the hero is gone (--p, reveal-depth.ts). Its box is a full screen while the hero covers it,
+    and the lower half of the box is what stays on the page.
+    The solution's intro paragraph is a block of its own above the stage. It is not held still: it
+    starts just below the screen and slides up with the scroll while What we do breaks up (padding on
+    .how-intro, HowItWorks.astro). The break-up is shorter, so the paragraph is still on screen at its end.
+    Pinned panels measure against 100lvh, the screen with the address bar slid away.
+  */
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .reveal__under :global(.airport) {
+      height: 100vh;
+      height: 100svh;
+    }
+    .reveal__hold {
+      height: 50vh;
+      height: 50svh;
+    }
+    .reveal__under :global(.airport__image) {
+      top: 50%;
+      height: 50%;
+      transform-origin: 50% 100%;
+    }
+    .reveal.is-depth :global(.airport__image) {
+      /* 3x to 1x; the push down keeps its top edge on the top of the screen while the box is pinned */
+      transform: translateY(calc(max(0, 1 - 2 * var(--p, 1)) * 100%)) scale(calc(3 - 2 * var(--p, 1)));
+    }
+    .sol {
+      --sol-reveal: 70rem;
+    }
+    .sol__cover :global(.problem) {
+      top: calc(100vh - var(--cover-h, 100vh));
+      top: calc(100lvh - var(--cover-h, 100lvh));
+    }
+    .sol :global(.how) {
+      margin-top: 0;
+    }
+    .sol :global(.how-intro) {
+      margin-top: calc(-100vh - var(--sol-reveal));
+      margin-top: calc(-100lvh - var(--sol-reveal));
+    }
+    .sol :global(.pi) {
+      margin-top: -100vh;
+      margin-top: -100lvh;
+    }
+    .tf {
+      --tf-exit: 56rem;
+    }
+    .tf.is-pinned :global(.team) {
+      top: calc(100vh - var(--team-h, 100vh));
+      top: calc(100lvh - var(--team-h, 100lvh));
+    }
+    .tf.is-pinned :global(.faq) {
+      margin-top: -100vh;
+      margin-top: -100lvh;
+    }
   }
 
   /* reduced motion: no pinning, the sections follow each other as a plain list */

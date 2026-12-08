@@ -57,7 +57,9 @@ export function initUseCasesCarousel(root: HTMLElement) {
   let index = 0; // the card at the left edge, where the track is going
   let tween: gsap.core.Tween | null = null;
 
+  const progress = root.querySelector<HTMLElement>('[data-progress]'); // the phone's line
   const arrows = () => {
+    progress?.style.setProperty('--at', String((index + 1) / (last() + 1)));
     prev.disabled = index <= 0;
     next.disabled = index >= last();
   };

@@ -17,6 +17,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBreakup } from './pixel-breakup';
+import { screenHeight } from './viewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -33,8 +34,8 @@ export function initSolutionExit(how: HTMLElement) {
     trigger: how,
     // the stage is pinned for the last stretch of the track: from one screen plus the exit before
     // the track ends, to one screen before it ends
-    start: () => `bottom-=${window.innerHeight + exit.offsetHeight} top`,
-    end: () => `bottom-=${window.innerHeight} top`,
+    start: () => `bottom-=${screenHeight() + exit.offsetHeight} top`,
+    end: () => `bottom-=${screenHeight()} top`,
     invalidateOnRefresh: true,
     onRefresh: (self) => {
       breakup.build();

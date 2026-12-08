@@ -20,6 +20,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBreakup } from './pixel-breakup';
+import { isPhone } from './viewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,9 +35,11 @@ export function initScrollBreakup(
     beat?: string;
     /** dev only: the name for window.__scrollBreakup[name](0.5), which sets the break-up by hand */
     name?: string;
+    /** run it on the phone too */
+    phone?: boolean;
   },
 ): boolean {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if ((isPhone() && !o.phone) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
 
   const breakup = createBreakup({ target, scrolls: true, beat: o.beat });
   breakup.build();

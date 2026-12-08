@@ -1,0 +1,85 @@
+/*
+  Header hover, the letter scramble (the drawn brackets are CSS, in NavLink.astro). Ported from
+  reference/nav/reference/nav-hover.js, which is the source of truth for the numbers.
+
+  On pointer enter or keyboard focus every letter flips through random glyphs and they land left
+  to right. Leaving does nothing here; entering again starts over. Off with reduced motion, on
+  touch, and while the hero intro is writing the same labels in.
+
+  One difference from the reference: the word is split into letter boxes only while it scrambles,
+  and each box is measured at that moment. So the page scale, the fonts and a resize never leave a
+  stale width behind, and at rest the link is plain text.
+*/
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#/+-_:.';
+/** a scrambling letter changes glyph every 40ms */
+const FLIP = 40;
+/** letter i lands on its real glyph at this many ms */
+const SETTLE = (i: number) => 90 + 35 * i;
+
+export function initNavHover() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLAnchorElement>('a.navlink').forEach((link) => {
+    const word = link.querySelector<HTMLElement>('.navlink__word');
+    const label = link.getAttribute('aria-label');
+    if (!word || !label) return;
+    let raf = 0;
+
+    /** back to plain text */
+    const rest = () => {
+      word.textContent = label;
+      word.removeAttribute('style');
+    };
+
+    const play = () => {
+      if (reduced.matches || document.documentElement.classList.contains('is-intro')) return;
+      cancelAnimationFrame(raf);
+      rest();
+      const width = word.getBoundingClientRect().width;
+
+      // one box per letter, as wide as the letter is on screen, so random glyphs move nothing
+      const text = word.firstChild!;
+      const range = document.createRange();
+      const boxes = [...label].map((char, i) => {
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        const box = document.createElement('span');
+        box.className = 'navlink__ch';
+        box.textContent = char;
+        box.style.width = `${range.getBoundingClientRect().width}px`;
+        return box;
+      });
+      // the word keeps its own width too: the rounded boxes would add up to a fraction of a pixel more or less
+      word.style.display = 'inline-block';
+      word.style.width = `${width}px`;
+      word.replaceChildren(...boxes);
+
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        const t = Math.max(0, now - t0); // a frame can be stamped just before t0
+        let busy = false;
+        boxes.forEach((box, i) => {
+          const real = label[i];
+          if (real === ' ') return;
+          if (t >= SETTLE(i)) {
+            box.textContent = real;
+            return;
+          }
+          busy = true;
+          const step = Math.floor(t / FLIP);
+          box.textContent = GLYPHS[(step * 7 + i * 13 + ((i * step) % 5)) % GLYPHS.length];
+        });
+        if (busy) raf = requestAnimationFrame(tick);
+        else rest();
+      };
+      tick(t0);
+    };
+
+    link.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'touch') play();
+    });
+    link.addEventListener('focus', () => {
+      if (link.matches(':focus-visible')) play();
+    });
+  });
+}

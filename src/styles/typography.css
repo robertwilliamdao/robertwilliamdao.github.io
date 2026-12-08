@@ -156,3 +156,97 @@
 .body-18-medium { font-size: calc(18 * var(--ts, .1rem)); }
 .body-16,
 .body-16-medium { font-size: calc(16 * var(--ts, .1rem)); }
+
+/*
+  ---------- phone (Figma mobile frame 665:20110) ----------
+  A text that changes style on the phone gets a second class after its desktop one:
+  class="display-90 m-display-60". The m- classes do nothing above 767px. Keep the desktop class
+  first (scripts/check.mjs reads it). display 60 / 44 / 32 / 18 and button 20 are plain sizes in the
+  mobile frame, not Figma text styles; the others are.
+*/
+@media (max-width: 767px) {
+  .m-display-90,
+  .m-display-60,
+  .m-display-48,
+  .m-display-44,
+  .m-display-36,
+  .m-display-32,
+  .m-display-18 {
+    font-family: var(--font-display);
+    line-height: 90%;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .m-display-90 { font-size: calc(90 * var(--ts, .1rem)); }
+  .m-display-60 { font-size: calc(60 * var(--ts, .1rem)); }
+  .m-display-48 { font-size: calc(48 * var(--ts, .1rem)); }
+  .m-display-44 { font-size: calc(44 * var(--ts, .1rem)); }
+  .m-display-36 { font-size: calc(36 * var(--ts, .1rem)); }
+  .m-display-32 { font-size: calc(32 * var(--ts, .1rem)); }
+  .m-display-18 { font-size: calc(18 * var(--ts, .1rem)); }
+
+  .m-button-20 {
+    font-family: var(--font-display);
+    font-size: calc(20 * var(--ts, .1rem));
+    line-height: 100%;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  .m-mono-14,
+  .m-mono-12 {
+    font-family: var(--font-display);
+    line-height: 100%;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .m-mono-14 { font-size: calc(14 * var(--ts, .1rem)); }
+  .m-mono-12 { font-size: calc(12 * var(--ts, .1rem)); }
+
+  .m-body-24,
+  .m-body-20,
+  .m-body-18-medium {
+    font-family: var(--font-body);
+    font-weight: 500;
+    letter-spacing: -0.05em;
+  }
+  .m-body-24 {
+    font-size: calc(24 * var(--ts, .1rem));
+    line-height: 110%;
+  }
+  .m-body-20 {
+    font-size: calc(20 * var(--ts, .1rem));
+    line-height: 116%;
+  }
+  .m-body-18-medium {
+    font-size: calc(18 * var(--ts, .1rem));
+    line-height: 116%;
+  }
+  .m-body-16-medium {
+    font-family: var(--font-body);
+    font-size: calc(16 * var(--ts, .1rem));
+    font-weight: 500;
+    line-height: 116%;
+    letter-spacing: -0.05em;
+  }
+  .m-body-18,
+  .m-body-14 {
+    font-family: var(--font-body);
+    font-weight: 400;
+    letter-spacing: -0.05em;
+  }
+  .m-body-18 {
+    font-size: calc(18 * var(--ts, .1rem));
+    line-height: 116%;
+  }
+  .m-body-14 {
+    font-size: calc(14 * var(--ts, .1rem));
+    line-height: 110%;
+  }
+
+  /* the chat boxes of step 04 are about 30% smaller than the first phone version; their text goes
+     down less (about 22%), so it can still be read */
+  .ask-eyebrow { font-size: calc(8 * var(--ts, .1rem)); }
+  .ask-question { font-size: calc(10 * var(--ts, .1rem)); }
+  .ask-answer { font-size: calc(9 * var(--ts, .1rem)); }
+}

@@ -9,9 +9,11 @@
 // Column widths and the footnote under the headline come from the newer frame 654:2 (2026-12-07):
 // the list lines up with the footer headline, off the 12-column grid.
 //
-// Changes the user asked for on 2026-12-07 (not in the Figma frame): the 6px square on the right is
-// ink/20 while the item is closed and turns ink when it opens, and the ink divider is drawn in from
+// Asked for by the user on 2026-12-07 (not in the Figma frame): the ink divider is drawn in from
 // left to right as the answer opens (it is wiped out to the right when the item closes).
+//
+// The mark at the right end of a row is FoldMark.astro (a dot closed, a pixel arrow open); the phone
+// menu uses the same one.
 //
 // The answers below are PLACEHOLDERS written for the concept (the answer in the Figma frame is
 // copied from another project). Replace them here, keep each to about three lines at 520px.
@@ -49,15 +51,17 @@ const faqs = [
     a: 'Pricing follows the systems you connect and the teams that ask. Book a demo and we send a fixed quote after one call.',
   },
 ];
+
+import FoldMark from './FoldMark.astro';
 ---
 
 <section class="faq" id="faq" aria-labelledby="faq-headline" data-faq>
   <div class="faq__intro">
     <header class="faq__header">
-      <div class="faq__label mono-16"><i aria-hidden="true"></i><span>FAQ</span></div>
-      <h2 class="faq__headline display-80" id="faq-headline" data-reveal="headline">Questions we hear</h2>
+      <div class="faq__label mono-16 m-mono-14"><i aria-hidden="true"></i><span>FAQ</span></div>
+      <h2 class="faq__headline display-80 m-display-48" id="faq-headline" data-reveal="headline">Questions we hear</h2>
     </header>
-    <p class="faq__note body-28">Can't find your question here? Write to us at<br /><a href="mailto:support@strata.example">support@strata.example</a>.</p>
+    <p class="faq__note body-28 m-body-18-medium">Can't find your question here? Write to us at<br /><a href="mailto:support@strata.example">support@strata.example</a>.</p>
   </div>
 
   <ol class="faq__list">
@@ -66,13 +70,13 @@ const faqs = [
         <h3 class="faq__heading">
           <button class="faq__row" type="button" id={`faq-q-${i + 1}`} aria-expanded="false" aria-controls={`faq-a-${i + 1}`}>
             <span class="faq__index mono-14">{String(i + 1).padStart(2, '0')}</span>
-            <span class="faq__question body-24">{f.q}</span>
-            <i class="faq__icon" aria-hidden="true"></i>
+            <span class="faq__question body-24 m-body-18-medium">{f.q}</span>
+            <FoldMark />
           </button>
         </h3>
         <div class="faq__panel" id={`faq-a-${i + 1}`} role="region" aria-labelledby={`faq-q-${i + 1}`}>
           <div class="faq__panel-inner">
-            <p class="faq__answer body-20">{f.a}</p>
+            <p class="faq__answer body-20 m-body-16-medium">{f.a}</p>
           </div>
         </div>
       </li>
@@ -110,7 +114,7 @@ const faqs = [
   .faq__header {
     display: flex;
     flex-direction: column;
-    gap: 2.7rem;
+    gap: 2.4rem; /* eyebrow to headline, 24px on every section (the frame still shows 27) */
     width: 56.4rem;
   }
   .faq__label {
@@ -200,17 +204,6 @@ const faqs = [
   .faq__question {
     flex: 1 1 0;
   }
-  /* ink/20 while the item is closed, ink once it is open */
-  .faq__icon {
-    flex: none;
-    width: 6px;
-    height: 6px;
-    background: var(--ink-20);
-  }
-  .faq__item.is-open .faq__icon {
-    background: var(--ink);
-  }
-
   /*
     The answer. The panel is one grid row that goes from 0 to its own height, so the page below it
     makes room without a script measuring anything. Closed, it is hidden from screen readers and
@@ -252,8 +245,62 @@ const faqs = [
     .faq__item::after {
       transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    .faq__icon {
-      transition: background-color 0.3s ease;
+  }
+  /*
+    ---------- phone (Figma 686:35139) ----------
+    One column: heading, the questions with no numbers, then the line with the address. The intro box
+    dissolves so that line can go under the list.
+  */
+  @media (max-width: 767px) {
+    .faq {
+      display: flex;
+      flex-direction: column;
+      gap: 4.4rem;
+      padding: 4.8rem var(--grid-margin);
+    }
+    .faq__intro {
+      display: contents;
+    }
+    .faq__header {
+      gap: 2rem;
+      width: auto;
+    }
+    .faq__label i {
+      width: 5px;
+      height: 5px;
+      border-radius: 0;
+    }
+    .faq__headline {
+      width: 28rem;
+    }
+    .faq__note {
+      order: 1;
+    }
+    .faq__list {
+      padding: 0 0 1.2rem;
+    }
+    .faq__item,
+    .faq__item:not(:last-child) {
+      padding: 2rem 0;
+    }
+    .faq__item:first-child {
+      padding-top: 0;
+    }
+    .faq__item:last-child {
+      padding-bottom: 0;
+    }
+    .faq__row {
+      gap: 1.6rem;
+      height: auto;
+      min-height: 2.1rem;
+    }
+    .faq__index {
+      display: none;
+    }
+    .faq__answer {
+      width: auto;
+      margin: 0;
+      padding: 1.2rem 2rem 0 0;
     }
   }
 </style>

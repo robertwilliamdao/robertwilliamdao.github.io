@@ -27,10 +27,17 @@
 
   Reduced motion: no build, the finished export of the open item is swapped in.
 
+  Phone (spec v2.1, section 7): the same build and the same timeline, seen through a window two
+  levels tall (mobPrep / mobFrame). The stack slides down a level as the edges climb, so the open
+  layer is always in the top slot and the one before it in the bottom slot at 30%. Tab 1 shows
+  Foundation with the empty level above it.
+
   Numbers to tune: BASE (overall speed), DOWN (going down), CLIMB (extra climb per skipped level)
   and SWEEP (fade of a skipped level). Every time inside build() / draw() is the reference's,
   written in its own units (ms before BASE).
 */
+
+import { isPhone } from './viewport';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** the height of one level: the box's vertical edges rise this far from the level below */
@@ -128,6 +135,17 @@ interface Scene {
   /** the sort failed on this export: it is shown as it is */
   fallback?: boolean;
   onEnd?: (() => void) | null;
+  /** phone: the two-level window this build is seen through */
+  mob?: Window2 | null;
+}
+
+/** the group that slides, and everything that belongs to one level (so it can fade outside the window) */
+interface Window2 {
+  cam: SVGGElement;
+  tags: Array<
+    | { kind: 'dim' | 'ghost'; k: number; e: SVGGraphicsElement }
+    | { kind: 'lower'; k: number; e: SVGGraphicsElement; w: { o?: string } }
+  >;
 }
 
 /** a simple closed 4-corner shape? return its corners, so it can grow out of them */
@@ -161,6 +179,77 @@ function line(svg: SVGSVGElement, col = '#1C1C1B') {
   return p;
 }
 
+/*
+  Phone: crop the picture to a box two levels tall and put everything in one group that slides.
+  `i` is the level the export ends on, `out` the outline of that level.
+*/
+function mobPrep(svg: SVGSVGElement, i: number, out: Item, PL: Pt[], dim: SVGGraphicsElement[], lowerOut: Scene['lowerOut'], items: Item[], risers: Riser[]): Window2 {
+  const [PB, PR, PF, PLf] = PL;
+  const H = PF[1] - PB[1];
+  const Y0 = PB[1] + LIFT * i; // top corner of level 0
+  const pad = 6;
+  const y1 = Y0 - LIFT - pad;
+  const y2 = Y0 + H + pad;
+  svg.setAttribute('viewBox', `${(PLf[0] - pad).toFixed(2)} ${y1.toFixed(2)} ${(PR[0] - PLf[0] + 2 * pad).toFixed(2)} ${(y2 - y1).toFixed(2)}`);
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+  let defs = svg.querySelector('defs');
+  if (!defs) {
+    defs = document.createElementNS(NS, 'defs');
+    svg.insertBefore(defs, svg.firstChild);
+  }
+  // The clip is the two-level box itself: the top slot's back corner and sides, down to the bottom slot's
+  // sides and front corner. So the box's verticals stop at the bottom layer (Figma 677:27665).
+  const cp = document.createElementNS(NS, 'clipPath');
+  cp.id = 'products-window';
+  cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
+  const d0 = LIFT * i;
+  const e = 1.5;
+  const P: Pt[] = [
+    [PB[0], PB[1] + d0 - LIFT - e],
+    [PR[0] + e, PR[1] + d0 - LIFT - e],
+    [PR[0] + e, PR[1] + d0 + e],
+    [PF[0], PF[1] + d0 + e],
+    [PLf[0] - e, PLf[1] + d0 + e],
+    [PLf[0] - e, PLf[1] + d0 - LIFT - e],
+  ];
+  const shape = document.createElementNS(NS, 'polygon');
+  shape.setAttribute('points', P.map((p) => p.map((v) => v.toFixed(2)).join(',')).join(' '));
+  cp.appendChild(shape);
+  defs.appendChild(cp);
+  const clip = document.createElementNS(NS, 'g');
+  const cam = document.createElementNS(NS, 'g');
+  clip.setAttribute('clip-path', 'url(#products-window)');
+  [...svg.children].filter((el) => el !== defs).forEach((el) => cam.appendChild(el));
+  clip.appendChild(cam);
+  svg.appendChild(clip);
+  // tag everything that belongs to one level
+  const skip = new Set<Element>([...items.map((it) => it.e), ...risers.map((r) => r.e), ...lowerOut.map((o) => o.e), ...dim, out.e]);
+  const tags: Window2['tags'] = [];
+  dim.forEach((g, k) => tags.push({ kind: 'dim', k, e: g }));
+  lowerOut.forEach((w) => tags.push({ kind: 'lower', k: w.k, e: w.e, w }));
+  ([...cam.children] as SVGGraphicsElement[]).forEach((el) => {
+    if (skip.has(el) || el.tagName !== 'path') return;
+    const b = el.getBBox();
+    if (b.width < 360) return; // verticals: the clip handles them
+    tags.push({ kind: 'ghost', k: Math.round((Y0 - b.y) / LIFT), e: el }); // ghost and box outlines
+  });
+  return { cam, tags };
+}
+
+/** put the window at one moment: `lv` is how many levels the box edges have risen above the base */
+function mobFrame(s: Scene, lv: number) {
+  const wb = Math.max(0, s.base - 1 + lv); // the level in the bottom slot, moving with the edges
+  s.mob!.cam.setAttribute('transform', `translate(0 ${(LIFT * wb).toFixed(2)})`);
+  for (const g of s.mob!.tags) {
+    const vis = g.k < wb ? clamp(1 - (wb - g.k)) : g.k > wb + 1 ? clamp(1 - (g.k - wb - 1)) : 1;
+    let o = vis;
+    if (g.kind === 'dim') o = +(g.e.getAttribute('opacity') ?? 1) * vis;
+    else if (g.kind === 'lower') o = (g.w.o ? +g.w.o : 1) * vis; // draw() keeps its own value in w.o
+    g.e.style.opacity = o.toFixed(3);
+  }
+}
+
 interface Options {
   /** the four exports, level 0 first */
   urls: string[];
@@ -173,6 +262,7 @@ interface Options {
 export function initProductsLayers(fig: HTMLElement, opts: Options) {
   const host = fig.querySelector<HTMLElement>('.fig__svg')!;
   const animate = opts.animate;
+  const mobile = isPhone();
   const clock = { now: () => performance.now() };
   /** 1 / 1.2 normally; four times that is the "slow" used to photograph a build */
   let slow = BASE;
@@ -337,6 +427,8 @@ export function initProductsLayers(fig: HTMLElement, opts: Options) {
       }
     }
     scene = { i, hops, X, base: i - hops, lowerOut, sweep, svg, dim, items, cells, out, PL, ov, risers, top, END, t0: clock.now(), dir: 1, done: false, instant: mode === 'static' || i === 0 };
+    // last, once everything has been measured: it moves the elements into the sliding group
+    scene.mob = mobile ? mobPrep(svg, i, out, PL, dim, lowerOut, items, risers) : null;
 
     if (!counts[i]) {
       const c: Record<string, number> = {};
@@ -439,6 +531,7 @@ export function initProductsLayers(fig: HTMLElement, opts: Options) {
         else it.e.style.strokeDashoffset = String(it.len! * (1 - k));
       } else if (it.kind === 'cell') fade(it, eo(clamp((t - it.t0!) / 200))); // short fade per cell, rows overlap: smooth, still in order
     }
+    if (s.mob) mobFrame(s, lv);
   }
 
   /** the build runs DOWN times faster going down */

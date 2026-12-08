@@ -67,6 +67,12 @@ const steps = [
 const first = steps[0];
 ---
 
+<!-- phone only (Figma 677:27524): the intro of step 01 stands on its own above the stage and scrolls past -->
+<div class="how-intro">
+  <div class="section-label mono-14"><span class="section-label__text">the solution</span></div>
+  <p class="body-20">{first.intro}</p>
+</div>
+
 <section class="how" id="how-it-works" aria-label="How it works" data-how-it-works data-step="1" data-steps={JSON.stringify(steps)}>
   <span class="how__lead" aria-hidden="true"></span>
   <span class="how__reveal" aria-hidden="true"></span>
@@ -87,7 +93,7 @@ const first = steps[0];
             {first.readouts.map(([label, value]) => (
               <div class="how__readout" data-readout>
                 <dt class="mono-12" data-bind="label">{label}</dt>
-                <dd class="display-36" data-bind="value">{value}</dd>
+                <dd class="display-36 m-display-32" data-bind="value">{value}</dd>
               </div>
             ))}
           </dl>
@@ -96,7 +102,7 @@ const first = steps[0];
 
           <ol class="how__list">
             {names.map((name, i) => (
-              <li class="how__row spec-row mono-14" data-step-row data-state={i === 0 ? 'active' : 'queued'}>
+              <li class="how__row spec-row mono-14 m-mono-12" data-step-row data-state={i === 0 ? 'active' : 'queued'}>
                 <span class="how__num">{String(i + 1).padStart(2, '0')}</span>
                 <span class="how__name">{name}</span>
                 <span class="spec-row__leader" aria-hidden="true"><i class="how__fill"></i></span>
@@ -142,12 +148,12 @@ const first = steps[0];
           </div>
         </div>
         <div class="how__footer">
-          <p class="how__status mono-14">
+          <p class="how__status mono-14 m-mono-12">
             <span class="how__status-live" data-bind="status-0">{first.status[0]}</span>
             <span data-bind="status-1">{first.status[1]}</span>
             <span data-bind="status-2">{first.status[2]}</span>
           </p>
-          <p class="how__title display-100"><span class="how__title-line"><span class="txt" data-bind="title">{first.title}</span></span></p>
+          <p class="how__title display-100 m-display-44"><span class="how__title-line"><span class="txt" data-bind="title">{first.title}</span></span></p>
         </div>
       </div>
     </div>
@@ -697,5 +703,139 @@ const first = steps[0];
   }
   .how:not(.is-sol-pre) .how__rules {
     display: none;
+  }
+
+  /*
+    ---------- phone (Figma 677:27524 and 677:27530, one 393x852 screen) ----------
+    The stage keeps the scroll story. From the top: the picture with the status over its corner
+    (it takes the spare height), the step name, the four readouts, the step list. No mini chart,
+    and the intro text is the block above the stage, not part of it. The sidebar and the footer
+    dissolve (display: contents) so their parts can take this order in one column.
+  */
+  .how-intro {
+    display: none;
+  }
+  /*
+    The break-up from What we do, on the phone. The intro is pulled up under What we do (index.astro)
+    and scrolls with the page: it slides in from the bottom while the pixels break, the stage follows it
+    and pins for the five steps. So the track has no lead of its own.
+    The stage is as tall as the screen with the address bar gone, its content as tall as the screen
+    with the bar showing, so nothing is cut off and no strip opens under it.
+  */
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .how {
+      --how-lead: 0px;
+      height: calc((100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1vh + var(--how-exit));
+      height: calc(100lvh - 100svh + (100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1svh + var(--how-exit));
+    }
+    .how__reveal {
+      height: 0;
+    }
+    .how__sticky {
+      height: 100vh;
+      height: 100lvh;
+    }
+  }
+  @media (max-width: 767px) {
+    .how-intro {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      padding: 2rem var(--grid-margin) 6rem;
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    .how__frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      height: 100vh;
+      height: 100svh;
+      padding-bottom: 1.2rem;
+    }
+    .how__sidebar,
+    .how__sidebar-content,
+    .how__stage,
+    .how__footer {
+      display: contents;
+    }
+    .how__intro,
+    .how__hud-slot,
+    .how__footer::before {
+      display: none;
+    }
+    .how__scene {
+      order: 1;
+      margin-bottom: 1.2rem;
+    }
+    .how__title {
+      order: 2;
+      margin: 0 var(--grid-margin);
+      text-align: left;
+    }
+    .how__divider {
+      order: 3;
+      margin: 0 var(--grid-margin);
+    }
+    .how__readouts {
+      order: 4;
+      grid-template-rows: 4.5rem 5.6rem;
+      margin: 0 var(--grid-margin);
+    }
+    .how__readouts + .how__divider {
+      order: 5;
+    }
+    .how__list {
+      order: 6;
+      margin: 0 var(--grid-margin);
+    }
+    .how__state {
+      gap: 0.4rem;
+    }
+    .how__state i {
+      width: 0.4rem;
+      height: 0.4rem;
+    }
+    .how__status {
+      position: absolute;
+      z-index: 2;
+      top: 1.2rem;
+      left: var(--grid-margin);
+    }
+
+    /* step 04: no room beside the layer, so one chat sits above it and one below, with no line to it.
+       Both are small, so the layer shows between them: --u shrinks the inner spacing and corners with
+       the box (the text sizes are in typography.css). Both are pulled in towards the middle, clear of
+       the status text above and the headline below. On a short screen they move up or down only as
+       far as there is room: --free is the height left beside the two boxes and a gap between them */
+    .how__chat {
+      --u: .07rem;
+      --free: max(0px, 100% - 31.4rem);
+      left: calc(var(--grid-margin) + 1.5rem);
+      top: calc(6.6rem + min(2.5rem, var(--free) * .4));
+      width: 22rem;
+    }
+    .how__chat-question {
+      width: 18.6rem;
+    }
+    .how__chat[data-side='right'] {
+      left: auto;
+      right: calc(var(--grid-margin) + 1.5rem);
+      top: auto;
+      bottom: min(4rem, var(--free) * .6);
+    }
+    .how__chat-pin {
+      display: none;
+    }
+  }
+  /* an empty screen before the text: it starts just below the screen when What we do begins to break
+     (after the block above, which sets the intro's padding) */
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .how-intro {
+      padding-top: 100vh;
+      padding-top: 100svh;
+    }
   }
 </style>

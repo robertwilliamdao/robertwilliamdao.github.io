@@ -1,0 +1,133 @@
+---
+// The sticky nav. Not in Figma: asked for by the user on 2026-12-07. Past the hero, scrolling up
+// slides it down and scrolling down puts it away; cream background, ink text. It repeats the hero
+// header (same links, same grid columns, same 49px), so keep the two looking alike.
+// Behaviour: src/scripts/site-nav.ts. While it is out, <html> carries .has-site-nav and
+// --nav-shift is its height, for whatever is stuck near the top of the screen (the case menu).
+import { header } from '../data/nav';
+import NavLink from './NavLink.astro';
+---
+
+<header class="sitenav mono-12" inert>
+  <a class="sitenav__logo" href="#top" aria-label="strata, back to top">
+    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="66" height="16" />
+  </a>
+
+  <nav class="sitenav__nav sitenav__nav--primary" aria-label="Primary, sticky">
+    <ul>
+      {header.map((item) => (
+        <li class="sitenav__item">
+          <NavLink class="sitenav__link" href={item.href} label={item.label} />
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <div class="sitenav__right">
+    <NavLink class="sitenav__link" href="#request-demo" label="Request a demo" bracketed data-demo-trigger />
+  </div>
+
+  <!-- phone only, as in the hero header: opens MobileMenu.astro -->
+  <button type="button" class="sitenav__menu mono-12" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+</header>
+
+<script>
+  import { initSiteNav } from '../scripts/site-nav';
+  const nav = document.querySelector<HTMLElement>('.sitenav');
+  if (nav) initSiteNav(nav);
+</script>
+
+<style>
+  :global(html.has-site-nav) {
+    --nav-shift: 4.9rem;
+  }
+
+  .sitenav {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 100; /* over every section */
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+    column-gap: var(--grid-gutter);
+    height: 4.9rem;
+    padding: 0 var(--grid-margin);
+    border-bottom: 1px solid var(--ink-20);
+    background: var(--cream);
+    color: var(--ink);
+    /* put away above the screen */
+    visibility: hidden;
+    transform: translateY(-100%);
+    transition: transform .45s cubic-bezier(.22, .61, .36, 1), visibility 0s .45s;
+  }
+  .sitenav.is-open {
+    visibility: visible;
+    transform: none;
+    transition: transform .45s cubic-bezier(.22, .61, .36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sitenav,
+    .sitenav.is-open {
+      transition: none;
+    }
+  }
+
+  .sitenav__logo {
+    grid-column: 1 / span 4;
+    justify-self: start;
+    display: block;
+  }
+  .sitenav__logo img {
+    display: block;
+    width: 6.6rem;
+    height: 1.6rem;
+  }
+
+  /* one line of text, links split by a slash with three spaces on each side (as in the hero) */
+  .sitenav__nav ul {
+    display: flex;
+    white-space: pre;
+  }
+  .sitenav__item + .sitenav__item::before {
+    content: '   /   ' / '';
+  }
+  .sitenav__nav--primary {
+    grid-column: 5 / span 4;
+  }
+  .sitenav__right {
+    grid-column: 9 / span 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    white-space: pre;
+  }
+
+  /* phone: the hero's phone header (logo and Menu, 39px) */
+  .sitenav__menu {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    :global(html.has-site-nav) {
+      --nav-shift: 3.9rem;
+    }
+    .sitenav {
+      display: flex;
+      justify-content: space-between;
+      height: 3.9rem;
+    }
+    .sitenav__logo img {
+      width: 5.74rem;
+      height: auto;
+    }
+    .sitenav__nav,
+    .sitenav__right {
+      display: none;
+    }
+    .sitenav__menu {
+      display: block;
+    }
+  }
+</style>

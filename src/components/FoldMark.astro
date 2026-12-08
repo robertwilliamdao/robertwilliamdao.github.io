@@ -1,0 +1,66 @@
+---
+// The mark of a row that folds out (Figma "faq-toggle": FAQ 665:12003 with its annotations "not
+// active" and "active", and the phone menu 686:37679). Closed it is one 4px dot; open it is a pixel
+// arrow pointing down, 9 cells on a 5 x 5 grid in a 20px box. It moves on a click only, not on hover or
+// focus (user, 2026-12-08): the dot runs down to be the tip of the arrow and the rest of the arrow
+// comes in above it.
+//
+// It reads the state from the button around it (aria-expanded="true" is open) and takes that button's
+// text colour.
+
+// The arrow on the 5 x 5 grid. Its tip (2, 4) is the dot that sits in the middle while the row is
+// closed. The other cells, [column, row, step], come in step by step from the tip upwards.
+const BUILD = [[2, 3, 0], [1, 3, 0], [3, 3, 0], [2, 2, 1], [0, 2, 1], [4, 2, 1], [2, 1, 2], [2, 0, 3]];
+// the finished arrow as one shape: separate squares show hairlines between them where the page scale
+// puts their edges between two screen pixels, one shape does not
+const SOLID = [[2, 4], ...BUILD].map(([x, y]) => `M${x * 4} ${y * 4}h4v4h-4z`).join('');
+---
+
+<!-- the squares do the moving; the one-piece arrow covers them once they have arrived -->
+<svg class="mark" viewBox="0 0 20 20" aria-hidden="true">
+  <rect class="mark__tip" x="8" y="8" width="4" height="4" />
+  {BUILD.map(([x, y, k]) => <rect class="mark__fill" x={x * 4} y={y * 4} width="4" height="4" style={`--k: ${k}`} />)}
+  <path class="mark__solid" d={SOLID} />
+</svg>
+
+<style>
+  .mark {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    fill: currentColor;
+  }
+  .mark__fill,
+  .mark__solid {
+    opacity: 0;
+  }
+  :global([aria-expanded='true']) .mark__tip {
+    transform: translateY(8px); /* units of the 20 x 20 drawing, so it scales with the mark */
+  }
+  :global([aria-expanded='true']) :is(.mark__fill, .mark__solid) {
+    opacity: 1;
+  }
+
+  /*
+    Opening (420ms): the dot runs down for the first 220ms, then the rows of the arrow come in from the
+    tip upwards. Closing (320ms): the rows leave from the top down and the dot runs back up.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    .mark__tip {
+      transition: transform 0.18s cubic-bezier(0.65, 0, 0.35, 1) 0.14s;
+    }
+    .mark__fill {
+      transition: opacity 0.04s linear calc((3 - var(--k)) * 0.04s);
+    }
+    :global([aria-expanded='true']) .mark__tip {
+      transition: transform 0.22s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    :global([aria-expanded='true']) .mark__fill {
+      transition: opacity 0.05s linear calc(0.19s + var(--k) * 0.06s);
+    }
+    /* the one-piece arrow switches on when the last square is in, and off at once on closing */
+    :global([aria-expanded='true']) .mark__solid {
+      transition: opacity 0s linear 0.42s;
+    }
+  }
+</style>

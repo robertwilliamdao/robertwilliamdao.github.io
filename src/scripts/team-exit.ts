@@ -19,6 +19,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBreakup } from './pixel-breakup';
+import { screenHeight } from './viewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -41,8 +42,8 @@ export function initTeamExit(team: HTMLElement) {
     trigger: cover,
     // pinned for the last stretch of the cover: from one screen plus the exit before it ends, to one
     // screen before it ends
-    start: () => `bottom-=${window.innerHeight + hold.offsetHeight} top`,
-    end: () => `bottom-=${window.innerHeight} top`,
+    start: () => `bottom-=${screenHeight() + hold.offsetHeight} top`,
+    end: () => `bottom-=${screenHeight()} top`,
     invalidateOnRefresh: true,
     onRefresh: (self) => {
       measure();
