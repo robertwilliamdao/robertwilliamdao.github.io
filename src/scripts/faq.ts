@@ -4,7 +4,7 @@
   one closes it. The look of the open item (answer, solid divider) is CSS in Faq.astro, driven by
   the `is-open` class on the item, so with no script every item stays closed.
 */
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 export function initFaq(root: HTMLElement) {
   const items = Array.from(root.querySelectorAll<HTMLElement>('.faq__item'));
@@ -15,7 +15,7 @@ export function initFaq(root: HTMLElement) {
   };
 
   // the phone frame shows the first answer open
-  if (isPhone() && items[0]) set(items[0], true);
+  if ((isPhone() || isTablet()) && items[0]) set(items[0], true);
 
   items.forEach((item) => {
     item.querySelector<HTMLButtonElement>('.faq__row')?.addEventListener('click', () => {

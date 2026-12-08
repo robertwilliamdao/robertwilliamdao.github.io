@@ -116,6 +116,13 @@ const ringLabels = chart.rings.map(([r, text]) => ({ text, style: `--lx: ${f(hx 
     color: var(--orange);
   }
 
+  /* tablet (Figma 702:65131): 220 wide instead of 281, in the middle of the row */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .radial {
+      --rk: 0.783;
+      align-self: center;
+    }
+  }
   /* phone: about 20% smaller (user, 2026-12-08) */
   @media (max-width: 767px) {
     .radial {

@@ -250,3 +250,94 @@
   .ask-question { font-size: calc(10 * var(--ts, .1rem)); }
   .ask-answer { font-size: calc(9 * var(--ts, .1rem)); }
 }
+
+/*
+  ---------- tablet (Figma tablet frame 686:39014) ----------
+  Same idea as the phone: a text that changes style on the tablet gets a t- class after its desktop
+  one (class="display-90 m-display-48 t-display-56"). The t- classes do nothing outside 768px to
+  1100px. display 44 / 40 / 18, button 24 and body 14-medium are sizes of the tablet frame.
+*/
+@media (min-width: 768px) and (max-width: 1100px) {
+  .t-display-64,
+  .t-display-56,
+  .t-display-44,
+  .t-display-40,
+  .t-display-36,
+  .t-display-18 {
+    font-family: var(--font-display);
+    line-height: 90%;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .t-display-64 { font-size: calc(64 * var(--ts, .1rem)); }
+  .t-display-56 { font-size: calc(56 * var(--ts, .1rem)); }
+  .t-display-44 { font-size: calc(44 * var(--ts, .1rem)); }
+  .t-display-40 { font-size: calc(40 * var(--ts, .1rem)); }
+  .t-display-36 { font-size: calc(36 * var(--ts, .1rem)); }
+  .t-display-18 { font-size: calc(18 * var(--ts, .1rem)); }
+
+  .t-button-24,
+  .t-button-14 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .t-button-24 {
+    font-size: calc(24 * var(--ts, .1rem));
+    line-height: 90%;
+  }
+  .t-button-14 {
+    font-size: calc(14 * var(--ts, .1rem));
+    line-height: 100%;
+  }
+
+  .t-mono-14,
+  .t-mono-12 {
+    font-family: var(--font-display);
+    line-height: 100%;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .t-mono-14 { font-size: calc(14 * var(--ts, .1rem)); }
+  .t-mono-12 { font-size: calc(12 * var(--ts, .1rem)); }
+
+  .t-body-28,
+  .t-body-24,
+  .t-body-20,
+  .t-body-18,
+  .t-body-18-medium,
+  .t-body-16,
+  .t-body-16-medium,
+  .t-body-14-medium {
+    font-family: var(--font-body);
+    letter-spacing: -0.05em;
+  }
+  .t-body-28,
+  .t-body-24 {
+    font-weight: 500;
+    line-height: 110%;
+  }
+  .t-body-20,
+  .t-body-18-medium,
+  .t-body-16-medium,
+  .t-body-14-medium {
+    font-weight: 500;
+    line-height: 116%;
+  }
+  .t-body-18 {
+    font-weight: 400;
+    line-height: 116%;
+  }
+  .t-body-16 {
+    font-weight: 400;
+    line-height: 110%;
+  }
+  .t-body-28 { font-size: calc(28 * var(--ts, .1rem)); }
+  .t-body-24 { font-size: calc(24 * var(--ts, .1rem)); }
+  .t-body-20 { font-size: calc(20 * var(--ts, .1rem)); }
+  .t-body-18,
+  .t-body-18-medium { font-size: calc(18 * var(--ts, .1rem)); }
+  .t-body-16,
+  .t-body-16-medium { font-size: calc(16 * var(--ts, .1rem)); }
+  .t-body-14-medium { font-size: calc(14 * var(--ts, .1rem)); }
+}

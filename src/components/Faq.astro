@@ -58,10 +58,10 @@ import FoldMark from './FoldMark.astro';
 <section class="faq" id="faq" aria-labelledby="faq-headline" data-faq>
   <div class="faq__intro">
     <header class="faq__header">
-      <div class="faq__label mono-16 m-mono-14"><i aria-hidden="true"></i><span>FAQ</span></div>
-      <h2 class="faq__headline display-80 m-display-48" id="faq-headline" data-reveal="headline">Questions we hear</h2>
+      <div class="faq__label mono-16 m-mono-14 t-mono-14"><i aria-hidden="true"></i><span>FAQ</span></div>
+      <h2 class="faq__headline display-80 m-display-48 t-display-56" id="faq-headline" data-reveal="headline">Questions we hear</h2>
     </header>
-    <p class="faq__note body-28 m-body-18-medium">Can't find your question here? Write to us at<br /><a href="mailto:support@strata.example">support@strata.example</a>.</p>
+    <p class="faq__note body-28 m-body-18-medium t-body-20">Can't find your question here? Write to us at <br /><a href="mailto:support@strata.example">support@strata.example</a>.</p>
   </div>
 
   <ol class="faq__list">
@@ -70,13 +70,13 @@ import FoldMark from './FoldMark.astro';
         <h3 class="faq__heading">
           <button class="faq__row" type="button" id={`faq-q-${i + 1}`} aria-expanded="false" aria-controls={`faq-a-${i + 1}`}>
             <span class="faq__index mono-14">{String(i + 1).padStart(2, '0')}</span>
-            <span class="faq__question body-24 m-body-18-medium">{f.q}</span>
+            <span class="faq__question body-24 m-body-18-medium t-body-18-medium">{f.q}</span>
             <FoldMark />
           </button>
         </h3>
         <div class="faq__panel" id={`faq-a-${i + 1}`} role="region" aria-labelledby={`faq-q-${i + 1}`}>
           <div class="faq__panel-inner">
-            <p class="faq__answer body-20 m-body-16-medium">{f.a}</p>
+            <p class="faq__answer body-20 m-body-16-medium t-body-16-medium">{f.a}</p>
           </div>
         </div>
       </li>
@@ -246,6 +246,69 @@ import FoldMark from './FoldMark.astro';
       transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
   }
+  /*
+    ---------- tablet (Figma 686:44850) ----------
+    Two columns as on desktop: the list starts on the footer's split, the heading and the line with the
+    address are 320 wide. The questions have no numbers, and the first one is open on load (faq.ts).
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .faq {
+      grid-template-columns: calc(var(--end-split) - var(--grid-margin)) minmax(0, 1fr);
+      padding: 8rem var(--grid-margin);
+    }
+    .faq__intro {
+      min-height: 55.3rem;
+    }
+    .faq__header {
+      gap: 2rem;
+      width: auto;
+    }
+    .faq__label i {
+      width: 5px;
+      height: 5px;
+      border-radius: 0;
+    }
+    .faq__headline,
+    .faq__note {
+      width: 32rem;
+    }
+    .faq__note br {
+      display: none;
+    }
+    .faq__list {
+      padding-top: 3.6rem;
+    }
+    .faq__item {
+      padding: 2rem 0;
+    }
+    .faq__item:first-child {
+      padding-top: 0;
+    }
+    .faq__item:not(:last-child) {
+      padding-bottom: calc(2rem - 1px);
+    }
+    .faq__item:last-child {
+      padding-bottom: 0;
+    }
+    .faq__row {
+      gap: 0;
+      height: auto;
+      min-height: 2.1rem;
+    }
+    .faq__index {
+      display: none;
+    }
+    .faq__answer {
+      width: auto;
+      margin: 0;
+      padding: 1.2rem 2rem 0 0;
+    }
+    /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
+    .faq__answer {
+      max-width: 36.7rem;
+    }
+  }
+
   /*
     ---------- phone (Figma 686:35139) ----------
     One column: heading, the questions with no numbers, then the line with the address. The intro box

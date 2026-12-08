@@ -12,6 +12,8 @@
   on load. Tapping another person folds it away and unfolds theirs, while the tapped portrait stays
   where it is on the screen. No pixels over the faces: there is no hover to explain them.
 
+  Tablet (Figma 703:66303). The same as the phone, with three people to a row.
+
   Numbers to tune: COLS and COVER (the pixels), IN_MS, OUT_MS, TEXT_SPEED, LINE_GAP, LEAVE_MS.
   Reduced motion: everything switches at once.
 */
@@ -19,7 +21,7 @@ import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
 import { cursorReveal } from './text-fx';
 import { clamp, noiseField, rng, token } from './solution-util';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -327,7 +329,7 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
   });
 }
 
-/* ---------- phone: one description open under its row ---------- */
+/* ---------- phone and tablet: one description open under its row ---------- */
 
 function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
   /* how open each description is, 0 to 1 */
@@ -361,7 +363,7 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
     // the margins of the open state (Team.astro) shrink with the height, so nothing jumps when it is gone
     el.style.height = `${(el.firstElementChild as HTMLElement).offsetHeight * v}px`;
     el.style.marginTop = `${-0.4 * v}rem`;
-    el.style.marginBottom = `${2 * v}rem`;
+    el.style.marginBottom = `${(isTablet() ? 2.4 : 2) * v}rem`;
   };
 
   const choose = (i: number) => {
@@ -426,6 +428,6 @@ export function initTeamPeople(root: HTMLElement) {
   const cards = [...root.querySelectorAll<HTMLElement>('[data-person]')];
   const bios = [...root.querySelectorAll<HTMLElement>('[data-bio]')];
   if (!cards.length || cards.length !== bios.length) return;
-  if (isPhone()) initFold(cards, bios);
+  if (isPhone() || isTablet()) initFold(cards, bios);
   else initHover(root, cards, bios);
 }

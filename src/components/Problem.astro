@@ -20,10 +20,11 @@ const cards = [
       ['Setup', 'On existing stack'],
       ['Migration', 'None required'],
       ['Governance', 'Built-in'],
-      ['Status', 'Active', 'status'],
+      ['Status', 'Active', 'status'], // not in the tablet frame
     ],
     statLabel: 'From kickoff to first result',
     statLabelWidth: 157,
+    tabletLabelWidth: 107,
     stat: '30',
     statUnit: ' days',
     graphic: '/graphics/problem/card-p01-deployment.svg',
@@ -41,6 +42,7 @@ const cards = [
     ],
     statLabel: 'Faster to build a new data product',
     statLabelWidth: 163,
+    tabletLabelWidth: 127,
     stat: '10x',
     graphic: '/graphics/problem/card-p02-build.svg',
   },
@@ -56,8 +58,9 @@ const cards = [
       ['Internal tools', 'Connected'],
     ],
     // the hyphen shows on the phone, where the label is one line; desktop breaks there instead
-    statLabel: 'Ready<span class="card__hyphen">-</span><br />made connectors included',
+    statLabel: 'Ready<span class="card__hyphen">-</span><span class="card__space"> </span><br />made connectors included',
     statLabelWidth: 237,
+    tabletLabelWidth: 107,
     stat: '240+',
     graphic: '/graphics/problem/card-p03-connect.svg',
   },
@@ -74,6 +77,7 @@ const cards = [
     ],
     statLabel: 'Less time cleaning & preparing data',
     statLabelWidth: 197,
+    tabletLabelWidth: 141,
     stat: '70%',
     graphic: '/graphics/problem/card-p04-trust.svg',
   },
@@ -85,14 +89,14 @@ const cards = [
     <div class="problem__intro">
       <div class="problem__copy">
         <div class="section-label mono-14"><span class="section-label__text">What we do</span></div>
-        <p class="problem__body body-32 m-body-24">
+        <p class="problem__body body-32 m-body-24 t-body-20">
           strata turns the systems your teams already run into one layer that people and AI can ask. A question that waited twelve days for an export now gets a current answer in seconds.
         </p>
       </div>
 
       <ul class="problem__times corners">
         {times.map(([label, value], i) => (
-          <li class:list={['problem__time', 'mono-14', { 'is-strata': i === times.length - 1 }]}>
+          <li class:list={['problem__time', 'mono-14', 't-mono-12', { 'is-strata': i === times.length - 1 }]}>
             <span>{label}</span>
             <span class="spec-row__leader" aria-hidden="true"></span>
             <span>{value}</span>
@@ -101,7 +105,7 @@ const cards = [
       </ul>
     </div>
 
-    <h2 class="problem__headline display-90 m-display-48" id="problem-headline" data-reveal="headline">
+    <h2 class="problem__headline display-90 m-display-48 t-display-56" id="problem-headline" data-reveal="headline">
       <span>Your data exists. </span><span class="is-strong">Now it answers.</span>
     </h2>
   </div>
@@ -118,9 +122,9 @@ const cards = [
                     <i style={`left:${spot[d][0]}px;top:${spot[d][1]}px`}></i>
                   ))}
                 </span>
-                <span class="card__rail-label mono-14 m-mono-12">{c.rail}</span>
+                <span class="card__rail-label mono-14 m-mono-12 t-mono-12">{c.rail}</span>
               </div>
-              <span class="card__rail-label mono-14 m-mono-12">{c.doc}</span>
+              <span class="card__rail-label mono-14 m-mono-12 t-mono-12">{c.doc}</span>
             </div>
             <span class="card__rail-divider" aria-hidden="true"></span>
           </div>
@@ -128,10 +132,10 @@ const cards = [
           <div class="card__body">
             <div class="card__top">
               <div class="card__info">
-                <p class="card__text body-16-medium">{c.body}</p>
+                <p class="card__text body-16-medium t-body-14-medium">{c.body}</p>
                 <ul class="card__specs">
-                  {c.rows.map(([label, value, kind]) => (
-                    <li class="spec-row mono-14 m-mono-12">
+                  {c.rows.map(([label, value, kind], row) => (
+                    <li class:list={['spec-row', 'mono-14', 'm-mono-12', 't-mono-12', { 'card__row--no-tablet': c.rail.startsWith('P-01') && row === 3 }]}>
                       <span class="card__label">{label}</span>
                       <span class="spec-row__leader" aria-hidden="true"></span>
                       <span class:list={['card__value', { 'is-status': kind === 'status' }]}>
@@ -145,8 +149,8 @@ const cards = [
             </div>
 
             <div class="card__stat">
-              <p class="card__stat-label display-30 m-display-18" style={`--label-w: ${c.statLabelWidth / 10}rem`} set:html={c.statLabel} />
-              <p class="card__stat-value display-140 m-display-90" data-count>{c.stat}{c.statUnit && <span class="display-48 m-display-36">{c.statUnit}</span>}</p>
+              <p class="card__stat-label display-30 m-display-18 t-display-18" style={`--label-w: ${c.statLabelWidth / 10}rem; --label-w-tablet: ${c.tabletLabelWidth / 10}rem`} set:html={c.statLabel} />
+              <p class="card__stat-value display-140 m-display-90 t-display-64" data-count>{c.stat}{c.statUnit && <span class="display-48 m-display-36 t-display-36">{c.statUnit}</span>}</p>
             </div>
           </div>
         </li>
@@ -378,11 +382,116 @@ const cards = [
   .card__stat-label {
     width: var(--label-w);
   }
-  .card__stat-label :global(.card__hyphen) {
+  .card__stat-label :global(.card__hyphen),
+  .card__stat-label :global(.card__space) {
     display: none;
   }
   .card__stat-value {
     white-space: nowrap;
+  }
+
+  /*
+    ---------- tablet (Figma 699:63493, 834x1476) ----------
+    Two columns: the intro 280 wide, the cards 414. The intro stays pinned for the length of the cards,
+    with the headline on the bottom of the screen (annotation: "sticky bottom"). Each card has its two
+    codes on a line across the top, a small graphic beside the text and no vertical rail.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .problem {
+      grid-template-columns: minmax(0, 280fr) minmax(0, 414fr);
+      column-gap: 10rem;
+      --problem-end: 8rem;
+      --problem-base: 0.25rem;
+    }
+    .problem__left {
+      grid-column: 1;
+    }
+    .problem__intro {
+      gap: 4rem;
+    }
+    .problem__copy,
+    .problem__times,
+    .problem__headline {
+      width: auto;
+    }
+    .problem__copy {
+      gap: 2rem; /* annotation: "giảm gap thành 20px" */
+    }
+    .problem__times {
+      padding: calc(1.6rem - 1px);
+      --corner-size: 10px;
+    }
+    .problem__cards {
+      grid-column: 2;
+      padding-top: 2rem;
+    }
+    .card + .card {
+      margin-top: 2rem;
+    }
+    .card {
+      flex-direction: column;
+      gap: 2rem;
+      height: auto;
+      padding: calc(1.4rem - 1px) calc(2rem - 1px) calc(2rem - 1px);
+    }
+    .card__rail {
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--ink);
+    }
+    .card__rail-labels {
+      flex: 1;
+      flex-direction: row;
+      justify-content: space-between;
+      width: auto;
+    }
+    .card__icon,
+    .card__rail-divider {
+      display: none;
+    }
+    .card__rail-label {
+      writing-mode: horizontal-tb;
+      transform: none;
+    }
+    .card__body {
+      flex: none;
+      gap: 4rem;
+    }
+    .card__top {
+      gap: 3.2rem;
+      justify-content: flex-start;
+    }
+    .card__info {
+      flex: 0 1 22.2rem;
+      justify-content: flex-start;
+      gap: 2.4rem;
+      width: auto;
+      height: auto;
+    }
+    .card__row--no-tablet {
+      display: none;
+    }
+    .card__graphic {
+      width: 12rem;
+      height: 12rem;
+    }
+    .card__stat-label {
+      width: var(--label-w-tablet);
+    }
+    /* the tablet frame wraps the labels by their width, and writes "ready made" as two words */
+    .card__stat-label :global(br) {
+      display: none;
+    }
+    .card__stat-label :global(.card__space) {
+      display: inline;
+    }
+    .card__value.is-status {
+      min-height: 0;
+    }
+    /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
+    .problem__body,
+    .problem__headline {
+      max-width: 28rem;
+    }
   }
 
   /*

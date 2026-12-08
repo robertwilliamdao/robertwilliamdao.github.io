@@ -2,7 +2,8 @@
 // "People" grid (Figma 665:6574, phone 703:66487). Nine people, three per row, each with a short
 // description (the user's text). Desktop: it shows in the column left of the rule while a photo is
 // hovered (or its person has keyboard focus), and the other faces are partly covered by orange pixels. Phone: it shows under the row
-// of the person that was tapped, the first one open on load, as drawn. Both: src/scripts/team-people.ts.
+// of the person that was tapped, the first one open on load, as drawn; the tablet (703:66303) does the
+// same with three people to a row. Both: src/scripts/team-people.ts.
 // Portraits: /images/people/<slug>.webp (from the .png, npm run images), 240x240 (shown at 120x120 for sharp screens).
 const people = [
   ['Mara Lindqvist', 'Co-founder, CEO', 'Mara ran data operations for a ground handler across 9 European airports before starting strata. The idea came from watching ops, finance and crew planning argue over three versions of the same flight.'],
@@ -26,6 +27,9 @@ const all = people.map(([name, role, bio], i) => ({
   id: slug(name),
   order: Math.floor(i / 2) * 3 + (i % 2),
   bioOrder: Math.floor(i / 2) * 3 + 2,
+  // tablet: three people to a row
+  tOrder: Math.floor(i / 3) * 4 + (i % 3),
+  tBioOrder: Math.floor(i / 3) * 4 + 3,
 }));
 const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
 ---
@@ -33,8 +37,8 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
 {/* data-team-breakup: on desktop the whole section breaks up into pixels as the page scrolls past it, and the cream of the page shows through (src/scripts/scroll-breakup.ts); remove the attribute to switch it off. The phone scrolls into the FAQ as usual (user, 2026-12-08) */}
 <section class="team" id="team" aria-labelledby="team-headline" data-team-breakup>
   <header class="team__header">
-    <div class="team__label mono-16 m-mono-14"><i aria-hidden="true"></i><span>People</span></div>
-    <h2 class="team__headline display-80 m-display-48" id="team-headline" data-reveal="headline">The team<br />behind strata</h2>
+    <div class="team__label mono-16 m-mono-14 t-mono-14"><i aria-hidden="true"></i><span>People</span></div>
+    <h2 class="team__headline display-80 m-display-48 t-display-64" id="team-headline" data-reveal="headline">The team<br />behind strata</h2>
   </header>
 
   <div class="team__grid">
@@ -42,13 +46,13 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
       <ul class="team__row">
         {row.map((p) => (
           <li class="person">
-            <button class="person__card" type="button" style={`--order: ${p.order}`} aria-describedby={`bio-${p.id}`} data-person>
+            <button class="person__card" type="button" style={`--order: ${p.order}; --t-order: ${p.tOrder}`} aria-describedby={`bio-${p.id}`} data-person>
               <span class="person__face">
                 <img class="person__photo" src={`/images/people/${p.id}.webp`} alt="" width="120" height="120" loading="lazy" />
               </span>
               <span class="person__text mono-14"><span class="person__name">{p.name}</span><span class="person__role">{p.role}</span></span>
             </button>
-            <div class:list={['person__bio', { 'is-on': p.order === 0 }]} id={`bio-${p.id}`} style={`--order: ${p.bioOrder}`} data-bio>
+            <div class:list={['person__bio', { 'is-on': p.order === 0 }]} id={`bio-${p.id}`} style={`--order: ${p.bioOrder}; --t-order: ${p.tBioOrder}`} data-bio>
               <p class="person__bio-text body-18-medium m-body-16-medium">{p.lead} <span class="person__tail">{p.tail}</span></p>
             </div>
           </li>
@@ -62,7 +66,7 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   import { initScrollBreakup } from '../scripts/scroll-breakup';
   import { initTeamExit } from '../scripts/team-exit';
   import { initTeamPeople } from '../scripts/team-people';
-  import { isPhone } from '../scripts/viewport';
+  import { isPhone, isTablet } from '../scripts/viewport';
 
   document.querySelectorAll<HTMLElement>('.team').forEach(initTeamPeople);
 
@@ -100,7 +104,8 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   const asked = new URLSearchParams(window.location.search).get('team');
   const mode = asked === 'scroll' || asked === 'pinned' ? asked : TEAM_EXIT;
   document.querySelectorAll<HTMLElement>('[data-team-breakup]').forEach((el) => {
-    if (isPhone()) return;
+    // no break-up on the tablet either: the annotation in its frame says People -> FAQ has no transition
+    if (isPhone() || isTablet()) return;
     if (mode === 'pinned') initTeamExit(el);
     else initScrollBreakup(el, { start: START, end: END, name: 'team' });
   });
@@ -256,10 +261,77 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   .person__tail {
     white-space: nowrap;
   }
-  /* on desktop nothing is open until a person is hovered (the first one is open on the phone only) */
-  @media (min-width: 768px) {
+  /* on desktop nothing is open until a person is hovered (the first one is open on the phone and the tablet only) */
+  @media (min-width: 1101px) {
     .person__bio:not([data-live]) {
       visibility: hidden;
+    }
+  }
+
+  /*
+    ---------- tablet (Figma 703:66303) ----------
+    The phone's way with three people to a row: a tap on a photo opens that description under its
+    row, a hairline across the page 20 below the names and the text 20 below the line, 440 wide.
+    The rows are 24 apart, as margins, so a description can fold away to nothing.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .team {
+      /* 80 under the last row, 24 of it is that row's own margin */
+      padding: 8rem 0 5.6rem;
+    }
+    .team__header {
+      gap: 2rem;
+      padding: 0 var(--grid-margin);
+      margin-bottom: 5.6rem;
+    }
+    .team__label i {
+      width: 5px;
+      height: 5px;
+      border-radius: 0;
+    }
+    .team__grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+      height: auto;
+      padding: 0 var(--grid-margin);
+    }
+    .team__grid::before,
+    .team__grid::after {
+      display: none;
+    }
+    .team__row,
+    .person {
+      display: contents;
+    }
+    .person__card {
+      order: var(--t-order);
+      align-self: start;
+      flex-direction: column;
+      height: auto;
+      margin-bottom: 2.4rem;
+      cursor: pointer;
+    }
+    .person__face {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+    }
+    .person__bio {
+      position: static;
+      display: none;
+      order: var(--t-order);
+      grid-column: 1 / -1;
+      width: auto;
+      margin: -0.4rem 0 2.4rem;
+      overflow: hidden;
+    }
+    .person__bio.is-on {
+      display: block;
+    }
+    .person__bio-text {
+      padding: 2rem calc(100% - 44rem) 0 0;
+      border-top: 1px solid var(--cream-a20);
     }
   }
 

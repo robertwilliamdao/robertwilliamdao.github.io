@@ -33,7 +33,7 @@ import { SplitText } from 'gsap/SplitText';
 import { cursorReveal, dotReveal, type Fx } from './text-fx';
 import { sol } from './solution-state';
 import { CHART_FRAME_W, clamp, eo, fmtNum, hexRgb, token } from './solution-util';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -313,7 +313,9 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     const step = 70 * s;
     const x = sidebar.offsetWidth - 0.5;
     const y = footer.getBoundingClientRect().top - stage.getBoundingClientRect().top + 0.5;
-    const left = sidebar.offsetWidth;
+    // on the tablet the footer runs under the sidebar too, and the sidebar edge stops at it
+    const left = isTablet() ? 0 : sidebar.offsetWidth;
+    const bottom = isTablet() ? y - 0.5 : h;
     rules.strokeStyle = rgba(creamRgb, 0.2);
     rules.lineWidth = 1;
     rules.beginPath();
@@ -321,7 +323,7 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     // wave of the left ruler (the map is shorter than the stage), so the ticks bloom behind its end and never in front of it
     if (sol.R > 0) {
       rules.moveTo(x, Math.max(0, sol.ty));
-      rules.lineTo(x, Math.min(h, sol.ty + sol.R * (h - sol.ty)));
+      rules.lineTo(x, Math.min(bottom, sol.ty + sol.R * (h - sol.ty)));
     }
     const piece = (ax: number, ay: number, bx: number, by: number) => {
       const da = Math.hypot(ax - sol.ox, ay - sol.oy);

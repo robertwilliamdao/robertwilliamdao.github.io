@@ -94,6 +94,12 @@ const num = (px: number) => +(px / 10).toFixed(3); // design px as a number of r
     white-space: nowrap;
   }
 
+  /* tablet (Figma 702:64870): the grid lines are 55 apart instead of 65 */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .stems {
+      --sk: 0.846;
+    }
+  }
   /* phone: about 20% shorter (user, 2026-12-08) */
   @media (max-width: 767px) {
     .stems {

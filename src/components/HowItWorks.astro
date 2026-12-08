@@ -84,7 +84,7 @@ const first = steps[0];
         <div class="how__sidebar-content">
           <div class="how__intro">
             <div class="section-label mono-14"><span class="section-label__text">the solution</span></div>
-            <p class="how__intro-text body-20" data-bind="intro">{first.intro}</p>
+            <p class="how__intro-text body-20 t-body-18-medium" data-bind="intro">{first.intro}</p>
           </div>
 
           <hr class="how__divider" />
@@ -148,12 +148,12 @@ const first = steps[0];
           </div>
         </div>
         <div class="how__footer">
-          <p class="how__status mono-14 m-mono-12">
+          <p class="how__status mono-14 m-mono-12 t-mono-12">
             <span class="how__status-live" data-bind="status-0">{first.status[0]}</span>
             <span data-bind="status-1">{first.status[1]}</span>
             <span data-bind="status-2">{first.status[2]}</span>
           </p>
-          <p class="how__title display-90 m-display-44"><span class="how__title-line"><span class="txt" data-bind="title">{first.title}</span></span></p>
+          <p class="how__title display-90 m-display-44 t-display-64"><span class="how__title-line"><span class="txt" data-bind="title">{first.title}</span></span></p>
         </div>
       </div>
     </div>
@@ -703,6 +703,102 @@ const first = steps[0];
   }
   .how:not(.is-sol-pre) .how__rules {
     display: none;
+  }
+
+  /*
+    ---------- tablet (Figma 699:63441, one 834x984 screen) ----------
+    As on desktop, with the footer across the whole width, a 240 sidebar without the mini chart, the
+    four readouts in one column and a step list of names only: the active one has the orange square,
+    and each row's line (and its orange fill) runs under the name.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .how__frame {
+      grid-template-columns: calc(var(--vw, 1vw) * 24000 / 834) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .how__stage {
+      display: contents;
+    }
+    .how__sidebar {
+      grid-area: 1 / 1;
+      padding-right: calc(20 * var(--u) - 1px);
+    }
+    .how__scene {
+      grid-area: 1 / 2;
+      min-width: 0;
+    }
+    .how__footer {
+      grid-area: 2 / 1 / auto / -1;
+      min-height: calc(99 * var(--u));
+      padding: calc(20 * var(--u)) var(--grid-margin);
+    }
+    .how__sidebar-content {
+      gap: calc(32 * var(--u));
+    }
+    .how__readouts {
+      display: flex;
+      flex-direction: column;
+      gap: calc(24 * var(--u));
+      width: auto;
+    }
+    .how__hud-slot {
+      display: none;
+    }
+    .how__list {
+      gap: calc(8 * var(--u));
+      margin-top: auto;
+    }
+    .how__row {
+      position: relative;
+      flex-wrap: wrap;
+      gap: calc(8 * var(--u));
+    }
+    .how__num,
+    .how__state,
+    .how__state span {
+      display: none;
+    }
+    .how__row[data-state='active'] .how__state {
+      display: flex;
+      order: -1;
+    }
+    .how__state i {
+      width: 5px;
+      height: 5px;
+    }
+    .how__row .spec-row__leader {
+      --leader-h: 1px;
+      --leader-y: 0px;
+      order: 1;
+      flex: 0 0 100%;
+      margin: 0;
+    }
+    /* the frame has no line under the last name; its fill still needs the place */
+    .how__row:last-child .spec-row__leader {
+      --leader-color: transparent;
+      position: absolute;
+      top: calc(100% + .8rem);
+      right: 0;
+      left: 0;
+    }
+    /* step 04: no room beside the layer, so one chat sits above it and one below, with no line to it */
+    .how__chat {
+      left: var(--grid-margin);
+      top: calc(64 * var(--u));
+    }
+    .how__chat[data-side='right'] {
+      left: auto;
+      right: var(--grid-margin);
+      top: auto;
+      bottom: calc(48 * var(--u));
+    }
+    .how__chat-pin {
+      display: none;
+    }
+    /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
+    .how__intro-text {
+      max-width: 20rem;
+    }
   }
 
   /*

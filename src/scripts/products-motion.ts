@@ -29,7 +29,7 @@
 import { gsap } from 'gsap';
 import { fmtNum } from './solution-util';
 import { initProductsLayers } from './products-layers';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 /** seconds the open panel and the new one take to trade height */
 const ACC_TIME = 0.8;
@@ -77,12 +77,13 @@ export function initProducts(root: HTMLElement) {
 
   const gfx = initProductsLayers(fig, { urls, animate: !reduce, tab: cur });
 
-  /* ---------- phone: the picture lives inside the open tab ---------- */
+  /* ---------- phone and tablet: the picture lives inside the open tab ---------- */
 
   const phone = isPhone();
+  const inside = phone || isTablet();
   const names = items.map((it) => it.querySelector<HTMLElement>('.acc__name')!);
   const placeFig = (i: number) => {
-    if (!phone) return;
+    if (!inside) return;
     panels[i].querySelector('.acc__content')!.appendChild(fig);
     names.forEach((el, k) => {
       el.classList.toggle('m-mono-12', k === i);

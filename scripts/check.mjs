@@ -5,7 +5,8 @@
     node scripts/check.mjs [--sizes 1512x920,1280x720,1920x950] [--url http://localhost:4321]
 
   Phone sizes (767 wide and under, e.g. --sizes 393x852,360x640) read the m- text classes, and only
-  the hero and how it works are held to one screen there.
+  the hero and how it works are held to one screen there. Tablet sizes (768 to 1100 wide, e.g.
+  834x1194) read the t- text classes.
 
   Per viewport, with reduced motion on (the page loads in its final state):
     console     console errors, page errors, requests that return 400 or more
@@ -60,8 +61,9 @@ for (const [width, height] of sizes) {
     const byClass = {};
     for (const el of document.querySelectorAll('[class]')) {
       const cls = String(el.getAttribute('class'));
-      // on the phone an m- class replaces the desktop one
+      // on the phone an m- class replaces the desktop one, on the tablet a t- class does
       const m = (innerWidth <= 767 && cls.match(/\bm-(?:display|button|mono|body)-(\d+)(?:-medium)?\b/))
+        || (innerWidth > 767 && innerWidth <= 1100 && cls.match(/\bt-(?:display|button|mono|body)-(\d+)(?:-medium)?\b/))
         || cls.match(/(?:^|\s)(?:display|button|mono|body|chart)-(\d+)(?:-medium)?(?=\s|$)/);
       if (!m || !el.textContent.trim()) continue;
       const exception = exceptionRoots.some((s) => el.closest(s));

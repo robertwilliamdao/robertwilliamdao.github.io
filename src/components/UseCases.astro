@@ -24,7 +24,7 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
   <div class="uc__header">
     <div class="uc__heading">
       <div class="section-label mono-14"><span class="section-label__text">In practice</span></div>
-      <h2 class="uc__headline display-80 m-display-48" id="uc-headline" data-reveal="headline">What your teams ask strata</h2>
+      <h2 class="uc__headline display-80 m-display-48 t-display-56" id="uc-headline" data-reveal="headline">What your teams ask strata</h2>
     </div>
     <div class="uc__arrows">
       <span class="uc__progress" aria-hidden="true"><i data-progress></i></span>
@@ -51,7 +51,7 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
               <p class="uc__index mono-14">{String(i + 1).padStart(2, '0')}</p>
               <img class="uc__icon" src={icon} alt="" width="244" height="244" loading="lazy" draggable="false" />
               <div class="uc__copy">
-                <Title class="uc__title body-32">{title}</Title>
+                <Title class="uc__title body-32 t-body-28">{title}</Title>
                 <p class="uc__desc body-18">{desc}</p>
               </div>
             </div>
@@ -266,9 +266,69 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     max-width: var(--desc-w);
     color: var(--cream-a80);
   }
-  /* the line beside the arrows is the phone's */
+  /* the line beside the arrows is the phone's and the tablet's */
   .uc__progress {
     display: none;
+  }
+
+  /*
+    ---------- tablet (Figma 686:44707) ----------
+    The same row with 440px cards, so the third card is out of view and the second peeks in. As on the
+    phone, the line and the arrows go under the cards. A tap switches a card to its colour.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .uc {
+      display: flex;
+      flex-direction: column;
+      padding: 8rem 0;
+    }
+    .uc__header {
+      display: contents;
+    }
+    .uc__heading {
+      gap: 2rem;
+      width: auto;
+      padding: 0 var(--grid-margin);
+      margin-bottom: 5.6rem;
+    }
+    .uc__headline {
+      width: 52rem;
+    }
+    .uc__track {
+      order: 1;
+      grid-auto-columns: 44rem;
+    }
+    .uc__card {
+      height: 51.8rem;
+    }
+    .uc__icon {
+      top: 9.6rem;
+      width: 22rem;
+      height: 22rem;
+    }
+    /* one height for every card's text, so the names sit on one line across the row */
+    .uc__copy {
+      min-height: 11.4rem;
+    }
+    .uc__arrows {
+      order: 2;
+      align-items: center;
+      margin-top: 3.2rem;
+      padding: 0 var(--grid-margin);
+    }
+    .uc__progress {
+      display: block;
+      flex: 1;
+      height: 1px;
+      margin-right: 1.2rem;
+      background: var(--cream-a20);
+    }
+    .uc__progress i {
+      display: block;
+      width: calc(var(--at, .25) * 100%);
+      height: 1px;
+      background: var(--cream);
+    }
   }
 
   /*
@@ -332,7 +392,7 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
       background: var(--cream);
     }
   }
-  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  @media (max-width: 1100px) and (prefers-reduced-motion: no-preference) {
     .uc__progress i {
       transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
     }

@@ -28,7 +28,7 @@ import { cursorReveal, type Fx } from './text-fx';
 import { FLIP, morphNumber, swapChars } from './text-swap';
 import { dotGrid, paintDots, sizeCanvas, type DotGrid } from './dot-grid';
 import { clamp, eio, eo, token } from './solution-util';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -369,7 +369,7 @@ function headline(el: HTMLElement, a: string, b: string, at: number): Piece {
         });
       }
       if (Ha === Hb) return;
-      if (isPhone()) {
+      if (isPhone() || isTablet()) {
         // The dots cover as many lines as the longer headline has. The box is that tall while they are
         // there, or their last line lies on the summary under it: it grows as they sweep in, and shrinks
         // once they have cleared.

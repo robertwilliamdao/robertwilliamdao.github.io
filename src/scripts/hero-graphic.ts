@@ -20,7 +20,7 @@
 
   Layers, in paint order: grid, lattice, axes, layer-1, layer-2, layer-3, matrix, nodes, hover.
 */
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 /* ---------- open items from the spec (section 6), built as variables ---------- */
 /** hover over the stack pulls the three layers apart */
@@ -67,6 +67,8 @@ const END_DY = -65 + RECENTER; // origin at the end: centre of the graphic slot,
 */
 const PHONE_SCALE = 0.66;
 const PHONE_STACK_H = 440;
+/* Tablet (Figma 697:59359): the stack is 363 wide, 0.72 of the desktop one, in the middle of the column */
+const TABLET_SCALE = 0.72;
 
 /* ---------- timing (seconds on the intro timeline) ---------- */
 const NODE_GROW = 0.5;
@@ -269,6 +271,12 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
       const drop = (DZ + STACK_OFF) * s; // the middle plane lies this far under the origin
       start = [W / 2, H / 2 - drop];
       end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 - drop + 2 * px];
+    } else if (isTablet()) {
+      const px = s; // one design pixel of the tablet frame
+      s = px * Math.min(TABLET_SCALE, sl.height / px / PHONE_STACK_H);
+      const drop = (DZ + STACK_OFF) * s;
+      start = [W / 2, H / 2 - drop];
+      end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 - drop + 4 * px];
     } else {
       start = [W / 2, H / 2 + START_DY * s];
       end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 + END_DY * s];

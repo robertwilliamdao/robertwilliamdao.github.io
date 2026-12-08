@@ -97,3 +97,19 @@ html {
     font-size: calc(var(--vw, 1vw) * 100 / 39.3);
   }
 }
+
+/*
+  Tablet (Figma tablet frame 686:39014, 834 wide), 768px to 1100px: 1rem is 10 Figma pixels of the 834
+  frame, so a rem value in a tablet rule is the Figma value / 10. Margin and gutter stay 20px. The
+  height cap keeps the one-screen panels (hero, how it works) inside a landscape screen: they need
+  about 870 Figma pixels. The FAQ and the footer split at 427 of 834. The same query is in
+  src/scripts/viewport.ts.
+*/
+@media (min-width: 768px) and (max-width: 1100px) {
+  :root {
+    --end-split: calc(var(--vw, 1vw) * 42700 / 834);
+  }
+  html {
+    font-size: min(calc(var(--vw, 1vw) * 100 / 83.4), calc(100svh / 90));
+  }
+}

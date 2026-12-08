@@ -35,7 +35,7 @@ const first = ready[0];
           {items.map((c) => (
             <li class:list={['cases__item', { 'is-active': c.id === first.id }]}>
               <button
-                class="cases__link mono-16 m-mono-12"
+                class="cases__link mono-16 m-mono-12 t-mono-14"
                 type="button"
                 data-case-id={c.id}
                 aria-current={c.id === first.id ? 'true' : undefined}
@@ -52,7 +52,7 @@ const first = ready[0];
 
       {ready.map((c) => (
         <div class="cases__context" data-case-panel={c.id} hidden={c.id !== first.id}>
-          <p class="cases__summary body-18-medium m-body-18">{c.content.summary}</p>
+          <p class="cases__summary body-18-medium m-body-18 t-body-16-medium">{c.content.summary}</p>
           <img class="cases__photo" src={c.content.photo} alt="" width="334" height="360" loading="lazy" />
         </div>
       ))}
@@ -63,7 +63,7 @@ const first = ready[0];
         <div class="cases__header">
           {/* the eyebrow of 665:6150; desktop only, the phone frame has none */}
           <p class="cases__eyebrow section-label mono-14"><span class="section-label__text">success story</span></p>
-          <h2 class="cases__headline display-64 m-display-36">{c.content.headline}</h2>
+          <h2 class="cases__headline display-64 m-display-36 t-display-44">{c.content.headline}</h2>
         </div>
 
         <div class="ccard">
@@ -83,7 +83,7 @@ const first = ready[0];
                 <li class="kpi">
                   <p class="kpi__label mono-12">{label}</p>
                   <div class="kpi__body">
-                    <p class="kpi__value display-48 m-display-36" data-count={c.id === first.id ? '' : undefined}>{value}</p>
+                    <p class="kpi__value display-48 m-display-36 t-display-40" data-count={c.id === first.id ? '' : undefined}>{value}</p>
                     <p class="kpi__text body-16 m-body-14">{text}</p>
                   </div>
                 </li>
@@ -139,13 +139,14 @@ const first = ready[0];
   import { initCaseDrops } from '../scripts/case-drops';
   // the dot icon on the card rail, drawn sharp at every screen scaling
   import { initPixelIcons } from '../scripts/pixel-icons';
-  import { isPhone } from '../scripts/viewport';
+  import { isPhone, isTablet } from '../scripts/viewport';
   document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => {
     initPixelIcons(el);
     initCaseDrops(el);
     initCaseAutoplay(el);
   });
-  if (!isPhone()) document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => initCoverPixels(el));
+  // not on the tablet either: the annotation on the cover in the tablet frame says no transition
+  if (!isPhone() && !isTablet()) document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => initCoverPixels(el));
 </script>
 
 <style>
@@ -467,6 +468,192 @@ const first = ready[0];
   }
   .qtable__row .is-hot {
     color: var(--orange);
+  }
+
+  /*
+    ---------- tablet (Figma 686:44357 cover, 686:44358 case) ----------
+    Headline and summary beside the photo, the card under them across the page, and the cases as four
+    tabs that stay on the bottom of the screen until this section ends (annotation in the frame). The
+    sidebar and the case panel dissolve (display: contents) into one grid. The tabs span every row of
+    that grid and sit at its end, so they can stick through all of it. The orange line over the tabs
+    is the open case's .cases__bar, so the auto-play fills it as on desktop.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .cases__cover {
+      height: 48rem;
+    }
+    .cases__body {
+      grid-template-columns: minmax(0, 438fr) minmax(0, 276fr);
+      /* the last row is the room of the tabs and the 68 above them */
+      grid-template-rows: auto 1fr auto 15.1rem;
+      column-gap: 8rem;
+      padding: 6.4rem var(--grid-margin) 0;
+    }
+    .cases__sidebar,
+    .cases__main:not([hidden]),
+    .cases__header,
+    .cases__context:not([hidden]) {
+      display: contents;
+    }
+    .cases__eyebrow {
+      display: none;
+    }
+    .cases__headline {
+      grid-area: 1 / 1;
+      width: auto;
+      padding: 0;
+    }
+    .cases__summary {
+      grid-area: 2 / 1;
+      align-self: start;
+      width: auto;
+      margin-top: 2.4rem;
+    }
+    .cases__photo {
+      grid-area: 1 / 2 / 3;
+      align-self: start;
+      height: 22rem;
+    }
+
+    .ccard {
+      grid-area: 3 / 1 / auto / -1;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      margin-top: 4.8rem;
+    }
+    .ccard__rail {
+      flex-direction: row;
+      width: auto;
+      padding: 1.2rem;
+    }
+    .ccard__rail-top {
+      flex-direction: row;
+    }
+    .ccard__rail-label {
+      writing-mode: horizontal-tb;
+      transform: none;
+    }
+    .ccard__body {
+      flex: none;
+      gap: 4.8rem;
+      padding: 2.4rem;
+      border: 1px solid var(--cream-20);
+      border-top: 0;
+    }
+    .ccard__charts::before {
+      top: -2.4rem;
+    }
+    .ccard__charts::after {
+      bottom: -2.4rem;
+    }
+    .kpis {
+      gap: 4rem;
+    }
+    .kpi {
+      gap: 2rem;
+    }
+    .ccard__charts {
+      grid-template-columns: minmax(0, 1fr) 0 22rem;
+      height: 29.8rem;
+    }
+    /* the chart keeps its 704 width: the frame shows it up to about 75s, a swipe shows the rest */
+    .cdrop__body,
+    .cdrop__inner {
+      min-width: 0;
+    }
+    .cdrop__scroll {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .cdrop__scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .cdrop__scroll > :global(.stems) {
+      width: 70.4rem;
+    }
+    .qtable__row {
+      grid-template-columns: 300fr 120fr 150fr 70fr 104fr;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--cream-a8);
+    }
+    .qtable__row--head {
+      padding-top: 0;
+      border-bottom: 0;
+    }
+    .qtable__row:last-child {
+      border-bottom: 0;
+    }
+
+    .cases__menu {
+      grid-area: 1 / 1 / -1 / -1;
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      align-self: end;
+      margin: 0 calc(-1 * var(--grid-margin));
+      padding: 1.3rem var(--grid-margin) calc(1.2rem + env(safe-area-inset-bottom, 0px));
+      background: var(--ink);
+    }
+    .cases__menu::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 1px;
+      background: var(--cream-20);
+    }
+    .cases__list {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--cream-a20);
+      transition: none;
+    }
+    .cases__item + .cases__item {
+      border-left: 1px solid var(--cream-a20);
+    }
+    .cases__link {
+      position: static;
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 0.4rem;
+      padding: 1.2rem 1.6rem;
+      border: 0;
+      color: var(--cream);
+    }
+    .cases__num {
+      color: var(--cream-a60);
+    }
+    .cases__item.is-active {
+      background: var(--orange);
+    }
+    .cases__item.is-active .cases__link,
+    .cases__item.is-active .cases__num {
+      color: var(--ink);
+    }
+    .cases__bar {
+      top: 0;
+      bottom: auto;
+      z-index: 1;
+      background: var(--orange);
+    }
+    .cases__item.is-active .cases__bar {
+      width: 35rem;
+    }
+    .cases.is-playing .cases__item.is-active .cases__bar {
+      width: 100%;
+    }
+    /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
+    .cases__headline,
+    .cases__summary {
+      max-width: 43.8rem;
+    }
+    .kpi__text {
+      max-width: 15.6rem;
+    }
   }
 
   /*

@@ -46,7 +46,7 @@ const items = [
 <div class="products" id="products">
   <header class="products__header">
     <div class="section-label mono-14"><span class="section-label__text">Products</span></div>
-    <h2 class="products__headline display-80 m-display-48" data-reveal="headline">Four products.<br />One layer.</h2>
+    <h2 class="products__headline display-80 m-display-48 t-display-56" data-reveal="headline">Four products.<br />One layer.</h2>
   </header>
 
   <div class="products__body" data-products>
@@ -67,8 +67,8 @@ const items = [
         <section class:list={['acc__item', { 'is-open': i === 0 }]} style={`--v:${i === 0 ? 1 : 0}`} data-item>
           <h3 class="acc__head">
             <button class="acc__trigger" type="button" id={`product-tab-${i + 1}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`}>
-              <span class:list={['acc__name', 'button-16', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.name}</span>
-              <span class="acc__meta mono-14 m-mono-12">
+              <span class:list={['acc__name', 'button-16', 't-mono-12', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.name}</span>
+              <span class="acc__meta mono-14 m-mono-12 t-mono-12">
                 <span>{it.meta}</span>
                 <i class="acc__icon" aria-hidden="true"></i>
               </span>
@@ -80,7 +80,7 @@ const items = [
           <div class="acc__content">
             <div class="acc__top">
               <div class="acc__intro">
-                <p class="acc__title display-56 m-display-36">{it.title}</p>
+                <p class="acc__title display-56 m-display-36 t-display-40">{it.title}</p>
               </div>
 
               <div class="acc__details">
@@ -89,7 +89,7 @@ const items = [
             </div>
 
             <div class="acc__bottom">
-              <div class="acc__chart mono-14 m-mono-12">
+              <div class="acc__chart mono-14 m-mono-12 t-mono-12">
                 <p class="acc__chart-head"><span>{it.chart[0]}</span><span class="acc__chart-v">{it.chart[1]}</span></p>
                 <ul class="acc__rows">
                   {it.rows.map(([label, value, w]) => (
@@ -327,6 +327,117 @@ const items = [
   }
   .acc__meter.is-hot i {
     background: var(--orange);
+  }
+
+  /*
+    ---------- tablet (Figma 686:43393) ----------
+    The accordion takes the full width. The open tab is two columns: text, chart and "learn more" on
+    the left (360), the layered picture on the right. The picture is the phone's window of two levels,
+    moved into the open tab by products-motion.ts. Every tab is the same height.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .products {
+      padding-top: 8rem;
+    }
+    .products__header {
+      gap: 2rem;
+      width: auto;
+      margin-bottom: 5.6rem;
+    }
+    .products__body {
+      display: block;
+      height: auto;
+      border: 0;
+    }
+    .acc {
+      border: 1px solid var(--ink-20);
+    }
+    .acc__trigger,
+    .acc__item.is-open .acc__trigger {
+      padding: 1.6rem;
+    }
+    .acc__meta {
+      gap: 1.2rem;
+    }
+    .acc__icon {
+      width: 12px;
+      height: 12px;
+      background-size: 12px 2px;
+      background-position: 0 5px;
+    }
+    .acc__icon::after {
+      inset: 0 5px;
+    }
+    .acc__panel {
+      height: calc(var(--v, 0) * 42.2rem);
+    }
+    .acc__content {
+      position: relative;
+      height: 42.2rem;
+      padding: 3.2rem 2.4rem;
+    }
+    .acc__top,
+    .acc__bottom {
+      flex-direction: column;
+      align-items: stretch;
+      width: 36rem;
+    }
+    .acc__top {
+      gap: 2.4rem;
+    }
+    .acc__bottom {
+      gap: 3.2rem;
+    }
+    .acc__intro,
+    .acc__details {
+      width: auto;
+    }
+    .acc__box {
+      padding: 0;
+    }
+    .acc__box.corners::after {
+      display: none;
+    }
+    .acc__chart {
+      width: 30rem;
+    }
+    .acc__row {
+      grid-template-columns: 7.5rem 15rem 7.5rem;
+    }
+    .acc__bottom .cta {
+      width: 100%;
+      padding: 1.6rem;
+    }
+    .fig {
+      position: absolute;
+      top: 3.2rem;
+      right: 0;
+      left: 42.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 35.8rem;
+    }
+    .fig__svg {
+      width: 27.4rem;
+      height: auto;
+    }
+    .fig__svg :global(svg) {
+      height: auto;
+      overflow: hidden;
+    }
+    /* until the script has the files: the first export, masked to the same two levels */
+    .fig__img {
+      position: absolute;
+      bottom: 5.7rem;
+      left: calc(50% - 13.75rem);
+      width: 27.5rem;
+      height: 39.57rem;
+      clip-path: polygon(50% 39.7%, 100% 59.7%, 100% 80%, 50% 100%, 0 80%, 0 59.7%);
+    }
+    .fig__cross {
+      display: none;
+    }
   }
 
   /*

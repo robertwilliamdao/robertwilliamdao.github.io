@@ -37,7 +37,7 @@
   written in its own units (ms before BASE).
 */
 
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** the height of one level: the box's vertical edges rise this far from the level below */
@@ -262,7 +262,7 @@ interface Options {
 export function initProductsLayers(fig: HTMLElement, opts: Options) {
   const host = fig.querySelector<HTMLElement>('.fig__svg')!;
   const animate = opts.animate;
-  const mobile = isPhone();
+  const mobile = isPhone() || isTablet(); // both see the stack through the window of two levels
   const clock = { now: () => performance.now() };
   /** 1 / 1.2 normally; four times that is the "slow" used to photograph a build */
   let slow = BASE;

@@ -25,7 +25,7 @@ import { initSolutionEntrance } from './solution-entrance';
 import { MAP_NODES, FRAME, drawMapExtras, nodeGrow } from './solution-map';
 import { initStepTransition } from './step-transition';
 import { initAsk, ASK_CELLS, BOX, chatPhase, chatLeft } from './how-ask';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 /**
   The part at each end of a build segment where nothing moves, in p units (user, 2026-12-06: "the graphic almost freezes when
@@ -125,6 +125,8 @@ const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 let tau = 0;                     // 0 = flat 2D, 1 = isometric
+// the tablet's picture column is narrower than the finished stack of step 05: it ends a little smaller there
+const ISO_FIT = isTablet() ? .76 : 1;
 // The camera numbers for the current tau. They are the same for every point of a frame, and PJ runs
 // thousands of times a frame, so they are worked out once when tau changes.
 const cam = { tau: -1, c: 1, s: 0, z: 1, sin: 1, cos: 0 };
@@ -134,7 +136,7 @@ function camera() {
   // a real orthographic camera: zoom z and elevation phi move together, from top-down (phi 90deg) to true isometric (phi 35.26deg).
   // The ground depth is squashed by sin(phi) and height shows by cos(phi), so at tau 0 height is invisible and at tau 1 everything is exactly isometric.
   const phi = lerp(Math.PI / 2, Math.asin(1 / Math.sqrt(3)), tau);
-  cam.tau = tau; cam.c = Math.cos(a); cam.s = Math.sin(a); cam.z = lerp(1, Math.sqrt(1.5), tau); cam.sin = Math.sin(phi); cam.cos = Math.cos(phi);
+  cam.tau = tau; cam.c = Math.cos(a); cam.s = Math.sin(a); cam.z = lerp(1, Math.sqrt(1.5) * ISO_FIT, tau); cam.sin = Math.sin(phi); cam.cos = Math.cos(phi);
   return cam;
 }
 function PJ(u, v, h = 0) {       // plane (u,v) at height h -> screen. Camera: rotate 45deg, squash Y (= isometric at tau 1)
@@ -650,7 +652,7 @@ function draw() {
       if (f < 1) { const h = lAt(route, f), q = PJ(h[0], h[1], h0); g.fillStyle = rgba(ORANGE, 1); g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
     });
     // 3. at each side's meeting point a 5px square, and the line runs on to the chat box (the box and the square on its edge are DOM)
-    if (!isPhone()) [-1, 1].forEach(sd => {     // on the phone the boxes do not stand beside the layer
+    if (!isPhone() && !isTablet()) [-1, 1].forEach(sd => {     // on the phone and the tablet the boxes do not stand beside the layer
       const bus = PJ(sd * OUT, 0, h0), bf = chatPhase(PN, sd).line;
       if (bf <= 0) return;
       const edge = sd > 0 ? chatLeft(bus[0], sd) : chatLeft(bus[0], sd) + BOX.w;

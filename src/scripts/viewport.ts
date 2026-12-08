@@ -10,6 +10,14 @@ query.addEventListener('change', () => window.location.reload());
 
 export const isPhone = () => query.matches;
 
+// The tablet layout (Figma 686:39014, 834 wide): from the phone breakpoint up to 1100px.
+export const TABLET = '(min-width: 768px) and (max-width: 1100px)';
+
+const tablet = window.matchMedia(TABLET);
+tablet.addEventListener('change', () => window.location.reload());
+
+export const isTablet = () => tablet.matches;
+
 let probe: HTMLElement | null = null;
 
 // The height of the screen a pinned panel has to cover. A phone browser's address bar slides away as

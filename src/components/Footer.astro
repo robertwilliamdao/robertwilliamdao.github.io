@@ -21,9 +21,9 @@ const contact = [
   <div class="foot__cta-row">
     <img class="foot__image" src="/images/footer-image.webp" alt="" width="870" height="502" loading="lazy" />
     <div class="foot__cta">
-      <h2 class="foot__headline display-80 m-display-48" data-reveal="headline">See strata on your<br />own data</h2>
+      <h2 class="foot__headline display-80 m-display-48 t-display-56" data-reveal="headline">See strata <br class="foot__br-tablet" />on your <br />own data</h2>
       <a class="foot__demo" href="#request-demo" data-demo-trigger data-btn="primary">
-        <span class="button-28 m-button-20" data-btn-label>request a demo</span>
+        <span class="button-28 m-button-20 t-button-24" data-btn-label>request a demo</span>
         <i class="foot__demo-icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
       </a>
     </div>
@@ -137,6 +137,10 @@ const contact = [
   .foot__headline {
     width: calc(51.3rem + var(--foot-pad));
     padding: 0 0 0 var(--foot-pad);
+  }
+  /* the tablet's extra line break */
+  .foot__br-tablet {
+    display: none;
   }
   .foot__demo {
     --focus: var(--cream);
@@ -281,6 +285,52 @@ const contact = [
     text-decoration-thickness: 1px;
     text-underline-offset: 0.15em;
   }
+  /*
+    ---------- tablet (Figma 702:65745) ----------
+    The same two columns, split at 427 of 834. The photo row is lower and the headline breaks on three
+    lines; the links stand two to a row and the contact lines in one column. The legal row keeps the
+    desktop's newer look (ink, underline).
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .foot__cta-row {
+      height: 38.1rem;
+    }
+    .foot__cta {
+      padding-top: 13.2rem;
+    }
+    .foot__headline {
+      width: auto;
+    }
+    .foot__br-tablet {
+      display: inline;
+    }
+    .foot__demo {
+      padding-top: 1.8rem;
+      padding-bottom: 1.8rem;
+    }
+    .foot__demo-icon {
+      width: 2rem;
+      height: 2rem;
+    }
+    .foot__demo-icon b {
+      width: 0.5rem;
+      height: 0.5rem;
+    }
+    .foot__nav {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3.2rem var(--grid-gutter);
+    }
+    .foot__contact {
+      gap: 3.2rem;
+    }
+    .foot__contact-row {
+      display: contents;
+    }
+    .foot__item {
+      align-items: flex-start;
+    }
+  }
+
   /*
     ---------- phone (Figma 686:35554) ----------
     Everything in one column: photo, headline, the demo bar, the colour strip, the links in two

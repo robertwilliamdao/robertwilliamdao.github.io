@@ -105,6 +105,17 @@ import NavLink from './NavLink.astro';
     white-space: pre;
   }
 
+  /* tablet: laid out like the hero's tablet header (Figma 697:59359) */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .sitenav {
+      display: flex;
+      justify-content: space-between;
+    }
+    .sitenav__right :global(.navlink__br) {
+      display: none;
+    }
+  }
+
   /* phone: the hero's phone header (logo and Menu, 39px) */
   .sitenav__menu {
     display: none;

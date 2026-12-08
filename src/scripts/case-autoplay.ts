@@ -17,7 +17,7 @@
 
 import { animateCaseCharts } from './case-charts-anim';
 import { animateCaseText } from './case-text-anim';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 const DEFAULT_DURATION = 20000;
 
@@ -91,8 +91,8 @@ export function initCaseAutoplay(root: HTMLElement) {
     const beforeCtx = openPanel('cases__context');
     letGo();
     const card = before?.querySelector('.ccard');
-    // the phone keeps its tabs at the bottom, so the card being read must not jump
-    const reading = isPhone() && !!card && card.getBoundingClientRect().top < window.innerHeight * 0.15;
+    // the phone and the tablet keep their tabs at the bottom, so the card being read must not jump
+    const reading = (isPhone() || isTablet()) && !!card && card.getBoundingClientRect().top < window.innerHeight * 0.15;
     const was = reading ? tall(above()) : 0;
     if (reading) anchor(false);
     buttons.forEach((b, k) => {

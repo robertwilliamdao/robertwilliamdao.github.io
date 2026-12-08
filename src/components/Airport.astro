@@ -99,6 +99,25 @@ const rows = [
   }
 
   /*
+    Tablet (Figma 686:41605): the photo alone, 760 tall, no frame and no spec table, and no transition
+    from the hero (the annotation there; index.astro turns the reveal off). The scale and the
+    position of the photo are measured from the Figma crop, on the desktop export.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .airport {
+      height: 76rem;
+    }
+    .airport__image {
+      object-position: 17% 50%;
+      transform: scale(1.1);
+    }
+    .airport__box,
+    .airport__specs {
+      display: none;
+    }
+  }
+
+  /*
     Phone (Figma 677:30135): the photo alone, no frame and no spec table. Half a screen tall (asked
     2026-12-08; Figma draws it 520 on an 852 screen). index.astro makes the box a full screen while the
     hero covers it; this height is what reduced motion shows.

@@ -33,6 +33,12 @@ import Industries from './Industries.astro';
   .pi__edge--right {
     right: var(--page-pad);
   }
+  /* tablet (Figma 686:43393): the side lines start at the top of the accordion */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .pi__edge {
+      top: 27rem;
+    }
+  }
   /* phone (Figma 686:36715): no side lines (the accordion has its own border), and 48 of space follows the last card */
   @media (max-width: 767px) {
     .pi {

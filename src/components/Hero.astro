@@ -63,12 +63,12 @@ const specs = [
   <div class="hero__left">
     <div class="hero__content">
       <div class="hero__intro">
-        <h1 class="hero__title display-90 m-display-56" id="hero-title">
+        <h1 class="hero__title display-90 m-display-56 t-display-64" id="hero-title">
           <span class="hero__line"><span class="txt">Give your</span></span>
           <span class="hero__line"><span class="txt">AI data it</span></span>
           <span class="hero__line"><span class="txt">can trust</span></span>
         </h1>
-        <p class="hero__lede body-28 m-body-20">
+        <p class="hero__lede body-28 m-body-20 t-body-24">
           strata connects the systems you already run into one layer your AI can answer from.
         </p>
       </div>
@@ -88,7 +88,7 @@ const specs = [
     </div>
 
     <a class="hero__cta" href="#request-demo" data-demo-trigger data-btn="primary">
-      <span class="hero__cta-mask" data-btn-label><span class="hero__cta-label button-28 m-button-20">Request a demo</span></span>
+      <span class="hero__cta-mask" data-btn-label><span class="hero__cta-label button-28 m-button-20 t-button-24">Request a demo</span></span>
       <span class="hero__cta-icon" data-btn-icon aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </a>
   </div>
@@ -499,6 +499,53 @@ const specs = [
       grid-template-rows: repeat(2, calc(4 * var(--u)));
       width: calc(16 * var(--u));
       height: calc(16 * var(--u));
+    }
+  }
+
+  /*
+    ---------- tablet (Figma 697:59359, 834x984) ----------
+    The header is one row spread across the page: logo, links, "request a demo" without its brackets.
+    The left column is 360 of 834, the picture takes the rest.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .hero {
+      grid-template-columns: calc(var(--vw, 1vw) * 36000 / 834) minmax(0, 1fr);
+    }
+    .hero__header {
+      display: flex;
+      justify-content: space-between;
+    }
+    .hero__nav-right :global(.navlink__br) {
+      display: none;
+    }
+    .hero__lede {
+      width: auto;
+    }
+    .hero__spec-table {
+      width: auto;
+      flex: 1 1 auto;
+    }
+    /* "Specs:" above the table */
+    .hero__specs {
+      flex-direction: column;
+      align-items: stretch;
+      gap: calc(12 * var(--us));
+    }
+    .hero__spec-row .spec-row__leader {
+      min-width: calc(8 * var(--us));
+    }
+    .hero__cta {
+      padding: calc(18 * var(--u)) var(--page-pad);
+    }
+    .hero__cta-icon {
+      grid-template-columns: repeat(2, calc(5 * var(--u)));
+      grid-template-rows: repeat(2, calc(5 * var(--u)));
+      width: calc(20 * var(--u));
+      height: calc(20 * var(--u));
+    }
+    /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
+    .hero__lede {
+      max-width: 32rem;
     }
   }
 
