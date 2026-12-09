@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>strata · section-airport motion (reference)</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#111;color:#E8E6E0;font-family:Monark,monospace}
+  .pad{height:100vh;display:flex;align-items:center;justify-content:center;font:14px Monark,monospace;text-transform:uppercase;opacity:.5}
+  /* section-airport, Figma 757:66555: 1512 × 1045 */
+  .sec{position:relative;width:1512px;height:1045px;margin:0 auto;overflow:hidden}
+  .spec{position:absolute;left:289px;top:625px;width:250px;font:16px/16px Monark,monospace;text-transform:uppercase}
+  .spec div{display:flex;align-items:center;height:16px;margin-bottom:2px;opacity:0}
+  .spec i{flex:1;margin:9px 8px 0;height:1px;background:repeating-linear-gradient(90deg,#E8E6E0 0 1px,transparent 1px 4px)}
+  .ctrl{position:fixed;right:12px;bottom:12px}.ctrl button{font:12px monospace;text-transform:uppercase;padding:9px 11px;border:0;background:#E8E6E0;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="pad">scroll ↓</div>
+<section class="sec" id="air">
+  <div class="spec" id="spec">
+    <div><b>Station</b><i data-leader></i><b>Gate B</b></div><div><b>Flights today</b><i data-leader></i><b>412</b></div><div><b>Sources live</b><i data-leader></i><b>18</b></div>
+    <div><b>Questions / hr</b><i data-leader></i><b>96</b></div><div><b>Median answer</b><i data-leader></i><b>6 sec</b></div><div><b>Access checks</b><i data-leader></i><b>100%</b></div>
+  </div>
+</section>
+<div class="pad"></div>
+<div class="ctrl"><button onclick="window.__SLOW = window.__SLOW === 4 ? 1 : 4; this.textContent = 'Slow ×4: ' + (window.__SLOW === 4 ? 'on' : 'off')">Slow ×4: off</button></div>
+<script src="inspect-motion.js"></script>
+<script>
+const sec = document.getElementById('air'), spec = document.getElementById('spec');
+const rows = rowsMotion([...spec.children], 1500, 90);
+const host = document.createElement('div'); Object.assign(host.style, { position: 'absolute', inset: '0', overflow: 'hidden' }); sec.prepend(host);
+document.fonts.ready.then(() => mountInspect(host, {
+  w: 1512, h: 1045, photo: '../assets/airport-photo.jpg', dots: '../assets/airport-dots.png',
+  grid: { x: 563.87, y: 35.74, p: 14.625, cols: 79, rows: 41, size: 8.83 },
+  frame: { x: 558, y: 207, w: 524, h: 524 },
+  tag: { x: 559, y: 179, w: 234, h: 28, label: 'AIRPORT 2103', code: 'LIVE', font: '14px/14px Monark, monospace' },
+  dim: .2, T: T_AIRPORT, seed: 7, onDraw: rows,
+}));
+</script>
+</body>
+</html>

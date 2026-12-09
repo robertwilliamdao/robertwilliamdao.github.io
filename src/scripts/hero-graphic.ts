@@ -208,6 +208,11 @@ export interface HeroGraphicOptions {
   /** reticle color (open item: ink now) */
   reticle: string;
   reducedMotion: boolean;
+  /**
+    The contact page (user, 2026-12-09: "the same graphic as the hero, smaller"): the picture at this share of the
+    page scale, always laid out as on desktop (never the phone or tablet layout), whatever the screen width.
+  */
+  scale?: number;
 }
 
 export interface HeroGraphic {
@@ -246,6 +251,14 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
   let dirty = true;
   let visible = true;
   let now = 0; // ms of running time, for the drift
+  // phone and tablet: the picture holds still while the page is being scrolled. Redrawing it took about half of
+  // every frame and made the scroll to the airport photo stutter (user, 2026-12-08)
+  const SCROLL_REST = 180; // ms without a scroll before it moves again
+  let scrolledAt = -SCROLL_REST;
+  const onScroll = () => {
+    scrolledAt = performance.now();
+  };
+  if (isPhone() || isTablet()) window.addEventListener('scroll', onScroll, { passive: true });
 
   const measure = () => {
     const h = hero.getBoundingClientRect();
@@ -265,19 +278,20 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
     const margin = getComputedStyle(slot);
     edgeLeft = slotLeft - (parseFloat(margin.marginLeft) || 0);
     edgeTop = slotTop - (parseFloat(margin.marginTop) || 0);
-    if (isPhone()) {
+    if (isPhone() && !o.scale) {
       const px = s; // one design pixel of the phone frame
       s = px * Math.min(PHONE_SCALE, sl.height / px / PHONE_STACK_H);
       const drop = (DZ + STACK_OFF) * s; // the middle plane lies this far under the origin
       start = [W / 2, H / 2 - drop];
       end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 - drop + 2 * px];
-    } else if (isTablet()) {
+    } else if (isTablet() && !o.scale) {
       const px = s; // one design pixel of the tablet frame
       s = px * Math.min(TABLET_SCALE, sl.height / px / PHONE_STACK_H);
       const drop = (DZ + STACK_OFF) * s;
       start = [W / 2, H / 2 - drop];
       end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 - drop + 4 * px];
     } else {
+      s *= o.scale ?? 1;
       start = [W / 2, H / 2 + START_DY * s];
       end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 + END_DY * s];
     }
@@ -754,6 +768,7 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
     draw,
     tick(dt) {
       if (!visible) return;
+      if (api.free && performance.now() - scrolledAt < SCROLL_REST) return;
       if (api.free) clock.t += dt;
       now += dt * 1000;
       hoverUpdate(dt);
@@ -770,6 +785,7 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
     destroy() {
       ro.disconnect();
       io.disconnect();
+      window.removeEventListener('scroll', onScroll);
       slot.removeEventListener('pointermove', onMove);
       slot.removeEventListener('pointerleave', onLeave);
       slot.removeEventListener('click', onClick);

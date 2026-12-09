@@ -4,12 +4,24 @@
 // header (same links, same grid columns, same 51px), so keep the two looking alike.
 // Behaviour: src/scripts/site-nav.ts. While it is out, <html> carries .has-site-nav and
 // --nav-shift is its height, for whatever is stuck near the top of the screen (the case menu).
+// The other pages (privacy, contact) use it on the phone only (user, 2026-12-09): their own header scrolls
+// away with the page and this bar slides down again on scroll up, as on the home page. They pass
+//   after      the selector of their own header: the bar stays away while that is on screen, as it does
+//              for the hero on the home page
+//   home       the logo goes to the home page (on the home page itself it goes to the top)
+//   phoneOnly  the bar does not exist on the tablet and the desktop
 import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
+const { after, home = false, phoneOnly = false } = Astro.props;
 ---
 
-<header class="sitenav mono-14" inert>
-  <a class="sitenav__logo" href="#top" aria-label="strata, back to top">
+<header
+  class:list={['sitenav', 'mono-14', { 'sitenav--phone': phoneOnly }]}
+  data-after={after}
+  data-phone-only={phoneOnly ? '' : undefined}
+  inert
+>
+  <a class="sitenav__logo" href={home ? '/' : '#top'} aria-label={home ? 'strata, home' : 'strata, back to top'}>
     <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />
   </a>
 
@@ -24,11 +36,11 @@ import NavLink from './NavLink.astro';
   </nav>
 
   <div class="sitenav__right">
-    <NavLink class="sitenav__link" href="#request-demo" label="Request a demo" bracketed data-demo-trigger />
+    <NavLink class="sitenav__link" href="/contact" label="Request a demo" data-demo-trigger />
   </div>
 
   <!-- phone only, as in the hero header: opens MobileMenu.astro -->
-  <button type="button" class="sitenav__menu mono-12" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+  <button type="button" class="sitenav__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
 </header>
 
 <script>
@@ -93,6 +105,12 @@ import NavLink from './NavLink.astro';
   .sitenav__item + .sitenav__item::before {
     content: '   /   ' / '';
   }
+  /* desktop: six spaces, so the hover bracket of a link stays clear of the slash (user, 2026-12-09) */
+  @media (min-width: 1101px) {
+    .sitenav__item + .sitenav__item::before {
+      content: '      /      ' / '';
+    }
+  }
   .sitenav__nav--primary {
     grid-column: 5 / span 4;
   }
@@ -139,6 +157,13 @@ import NavLink from './NavLink.astro';
     }
     .sitenav__menu {
       display: block;
+    }
+  }
+
+  /* on the other pages the bar is for the phone only (after the tablet rules above, which set display) */
+  @media (min-width: 768px) {
+    .sitenav--phone {
+      display: none;
     }
   }
 </style>

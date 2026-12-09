@@ -9,7 +9,8 @@
   A card counts as pinned when its top edge is at (or above, once the stack ends) its own sticky
   `top`. The last card does not stick: it reaches its place and moves straight on, so a name that
   waited for that moment would only show as the bar leaves the screen. Its name builds while it
-  climbs the last LAST_EARLY of a screen instead. The script adds `.is-stuck` to the card and
+  climbs the last LAST_EARLY of a screen instead. The tablet and the phone do not stick and have no bar (user,
+  2026-12-09), so the script does nothing there. The script adds `.is-stuck` to the card and
   `.is-armed` to the section; what is hidden is in Industries.astro. Cards that are already pinned when the page loads (a reload half way down)
   show their name without the flip. Without the script nothing is hidden. With reduced motion the
   name shows at once.
@@ -19,7 +20,7 @@
 */
 import { gsap } from 'gsap';
 import { FLIP, swapChars } from './text-swap';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 /** how close (px) the top edge must be to the sticky offset to count as pinned */
 const TOLERANCE = 0.75;
@@ -35,8 +36,9 @@ const LAST_EARLY = 0.25;
 
 export function initIndustriesPin(root: HTMLElement) {
   const cards = [...root.querySelectorAll<HTMLElement>('.card')];
-  if (!cards.length || isPhone()) return; // the cards do not stick on the phone
+  if (!cards.length || isPhone() || isTablet()) return; // the cards do not stick on the phone or the tablet (user, 2026-12-09)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lastEarly = LAST_EARLY;
 
   const labels = cards.map((card) => card.querySelector<HTMLElement>('.card__bar-text')!);
   const full = labels.map((el) => el.textContent ?? '');
@@ -75,7 +77,7 @@ export function initIndustriesPin(root: HTMLElement) {
   let ready = false;
   const update = () => {
     cards.forEach((card, i) => {
-      const early = i === cards.length - 1 ? LAST_EARLY * window.innerHeight : 0;
+      const early = i === cards.length - 1 ? lastEarly * window.innerHeight : 0;
       const stuck = card.getBoundingClientRect().top <= tops[i] + early + TOLERANCE;
       if (stuck === card.classList.contains('is-stuck')) return;
       card.classList.toggle('is-stuck', stuck);

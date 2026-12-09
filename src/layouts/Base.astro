@@ -2,16 +2,26 @@
 interface Props {
   title?: string;
   description?: string;
+  /** false on a page with no hero intro (the contact page): no scroll lock at load */
+  intro?: boolean;
+  /** a class for <html>, so one page can set its own page-wide rules */
+  pageClass?: string;
+  /** true on a page that is entered with the pixel transition (the home and the contact page, src/scripts/page-transition.ts) */
+  pixelEntry?: boolean;
 }
 const {
   title = 'strata',
   description = 'strata connects the systems you already run into one layer your AI can answer from.',
+  intro = true,
+  pageClass,
+  pixelEntry = false,
 } = Astro.props;
 import '../styles/global.css';
+import { PAGE_TRANSITION } from '../data/transition';
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class={pageClass} data-intro={intro ? 'on' : 'off'} data-pt={pixelEntry ? 'in' : undefined} data-pt-mode={PAGE_TRANSITION}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,13 +38,53 @@ import '../styles/global.css';
           until the intro has run, and locks scrolling. Not set with reduced motion. The
           failsafe lets the page through if the script never starts.
         */
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (root.getAttribute('data-intro') !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-          root.classList.add('is-intro');
-          setTimeout(function () {
-            if (!window.__introStarted) root.classList.remove('is-intro');
-          }, 8000);
+          /*
+            A visit with a "#section" in the address (a header link from another page, src/scripts/anchor-scroll.ts)
+            is for that section, not for the top of the page, so the hero does not wait in its start state and
+            no intro plays: the hero is simply there, as with reduced motion.
+          */
+          var hash = location.hash;
+          if (!(hash.length > 1 && hash !== '#top')) {
+            root.classList.add('is-intro');
+            setTimeout(function () {
+              if (!window.__introStarted) root.classList.remove('is-intro');
+            }, 8000);
+          }
         }
+        /*
+          Page transition (src/scripts/page-transition.ts): a page that was opened by a click on a link to it
+          (the first half left a mark in sessionStorage) starts under a whole ink screen, html.is-pt in
+          global.css, so the old page never shows again. The script takes it away once its own canvas is up;
+          a CSS animation takes it away after 4 s if the script never runs. The hero intro of the home page
+          must not run under the blocks: __ptWait is a promise that the script releases when they have gone
+          (hero-intro.ts waits for it, with a cap).
+
+          F5 on any page but the home (user, 2026-12-09): the page opens under the same blocks as a page reached
+          by a link, and it starts at the top (no restored scroll position, no "#..." left in the address).
+          page-transition.ts reads window.__ptReload. The home keeps its own loading on F5.
+        */
+        var nav0 = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var reload = !!nav0 && nav0.type === 'reload' && (location.pathname.replace(/\/$/, '') || '/') !== '/';
+        if (reload) {
+          window.__ptReload = true;
+          if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+          if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        }
+        try {
+          var mark = sessionStorage.getItem('strata-pt');
+          if (
+            ((mark && Date.now() - Number(mark) < 10000) || reload) &&
+            root.getAttribute('data-pt') === 'in' &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches
+          ) {
+            root.classList.add('is-pt');
+            window.__ptWait = new Promise(function (done) {
+              window.__ptRelease = done;
+            });
+          }
+        } catch (e) {}
         function sync() {
           // fractional width of <html>, which excludes the scrollbar (clientWidth would round it)
           root.style.setProperty('--vw', root.getBoundingClientRect().width / 100 + 'px');
@@ -44,6 +94,41 @@ import '../styles/global.css';
         else window.addEventListener('resize', sync);
       })();
     </script>
+    {
+      PAGE_TRANSITION === 'single' && (
+        <>
+          {/* one-sweep page transition (src/data/transition.ts): the browser keeps the old page and the script uncovers the new one */}
+          <style is:inline set:html="@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }" />
+          <script is:inline>
+            /*
+              The new page is told here that a view transition is running (before its first paint, which is why this
+              is inline and not in page-transition.ts, a module that runs later). html.is-vt keeps the new page
+              hidden (global.css) until page-transition.ts starts the sweep. Back and forward, reload and
+              replace show the page as usual. __ptWait is the promise the hero intro waits for, as in the
+              two-sweep version.
+            */
+            (function () {
+              var root = document.documentElement;
+              window.addEventListener('pagereveal', function (e) {
+                var vt = e.viewTransition;
+                if (!vt) return;
+                var nav = window.navigation && window.navigation.activation;
+                if (nav && nav.navigationType && nav.navigationType !== 'push') {
+                  vt.skipTransition();
+                  return;
+                }
+                window.__ptVT = vt;
+                root.classList.add('is-vt');
+                window.__ptWait = new Promise(function (done) {
+                  window.__ptRelease = done;
+                });
+                window.dispatchEvent(new Event('strata-vt'));
+              });
+            })();
+          </script>
+        </>
+      )
+    }
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="preload" href="/fonts/MonarkRegular.ttf" as="font" type="font/ttf" crossorigin />
@@ -58,7 +143,9 @@ import '../styles/global.css';
     )}
     <script>
       import '../scripts/smooth-scroll';
+      import '../scripts/anchor-scroll';
       import '../scripts/button-fx';
+      import '../scripts/page-transition';
     </script>
     {import.meta.env.DEV && (
       <script is:inline>

@@ -53,11 +53,11 @@ const specs = [
     </nav>
 
     <div class="hero__nav-right mono-14">
-      <NavLink class="hero__nav-link hero__nav-item" href="#request-demo" label="Request a demo" bracketed data-demo-trigger />
+      <NavLink class="hero__nav-link hero__nav-item" href="/contact" label="Request a demo" data-demo-trigger />
     </div>
 
     <!-- phone only: opens MobileMenu.astro -->
-    <button type="button" class="hero__menu mono-12" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+    <button type="button" class="hero__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
   </header>
 
   <div class="hero__left">
@@ -87,7 +87,7 @@ const specs = [
       </div>
     </div>
 
-    <a class="hero__cta" href="#request-demo" data-demo-trigger data-btn="primary">
+    <a class="hero__cta" href="/contact" data-demo-trigger data-btn="primary">
       <span class="hero__cta-mask" data-btn-label><span class="hero__cta-label button-28 m-button-20 t-button-24">Request a demo</span></span>
       <span class="hero__cta-icon" data-btn-icon aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </a>
@@ -171,6 +171,10 @@ const specs = [
   /*
     The rules (hairlines) are 1px elements that scale from their start edge, so the intro can draw
     them. --rule-v / --rule are how far each one is drawn, 1 in the final state.
+    They are drawn as a border on an empty box, not as a 1px-high background: at a zoom of 125%, 150%
+    or 175% (a Windows screen scale) a background that is 1px comes out 1 or 2 device pixels thick
+    depending on where it sits, so the two rules looked different. A border is always rounded to whole
+    device pixels, the same for every line (user, 2026-12-09).
   */
 
   /* the picture sits under the header and the left column */
@@ -201,8 +205,8 @@ const specs = [
     right: 0;
     bottom: 0;
     left: 0;
-    height: 1px;
-    background: var(--ink);
+    height: 0;
+    border-bottom: 1px solid var(--ink);
     transform: scaleX(var(--rule, 1));
     transform-origin: left;
     pointer-events: none;
@@ -226,6 +230,12 @@ const specs = [
   }
   .hero__nav-item + .hero__nav-item::before {
     content: '   /   ' / '';
+  }
+  /* desktop: six spaces, so the hover bracket of a link stays clear of the slash (user, 2026-12-09) */
+  @media (min-width: 1101px) {
+    .hero__nav-item + .hero__nav-item::before {
+      content: '      /      ' / '';
+    }
   }
   .hero__nav--primary {
     grid-column: 5 / span 4;
@@ -277,8 +287,8 @@ const specs = [
     top: 0;
     right: 0;
     bottom: 0;
-    width: 1px;
-    background: var(--ink);
+    width: 0;
+    border-right: 1px solid var(--ink);
     transform: scaleY(var(--rule-v, 1));
     transform-origin: top;
     pointer-events: none;
@@ -476,7 +486,9 @@ const specs = [
       bottom: auto;
       left: 0;
       width: auto;
-      height: 1px;
+      height: 0;
+      border-right: 0;
+      border-top: 1px solid var(--ink);
       transform: scaleX(var(--rule-v, 1));
       transform-origin: left;
     }

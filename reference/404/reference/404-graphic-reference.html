@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>strata · 404 graphic (reference)</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#1E1E1E}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  .ctrl{position:fixed;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}
+  .ctrl button{font:12px/1 ui-monospace,monospace;text-transform:uppercase;background:#E8E6E0;border:1px solid #1E1E1E;padding:9px 11px;cursor:pointer;color:#1E1E1E}
+  .ctrl button.on{background:#E2572B;color:#1E1E1E}
+</style>
+</head>
+<body>
+<canvas id="g" aria-hidden="true"></canvas>
+<div class="ctrl"><button id="replay">Replay</button><button id="slow">Slow ×4: off</button></div>
+<script src="404-graphic.js"></script>
+</body>
+</html>

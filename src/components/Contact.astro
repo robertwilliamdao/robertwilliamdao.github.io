@@ -1,0 +1,897 @@
+---
+// The contact page, "Request a demo". Figma node 725:24472 "page / request a demo / desktop 1512 / v2"
+// (1512x1358) and the success state 727:24782 (user, 2026-12-09). Desktop only: the phone and tablet
+// frames come later. The page is a concept, so the form sends nothing and stores nothing (it says so
+// in the note under the contact details). Submitting swaps the headline and the form for the success
+// message in the same page (src/scripts/contact-form.ts).
+//
+// Layout (1512 wide, all of it on the 12-column grid):
+//   header 50, then the body 1264 (left column 393 + 1px hairline, then the form on columns 5 to 11),
+//   then the legal row 44. The body's right part is two rows: the headline row (342, bottom-aligned,
+//   hairline under it) and the form row (40 above, 128 below). The left column is the dark picture
+//   (393x342) over the contact details, with the concept note at the bottom.
+// Not designed in Figma (open items): the error state, the sending state, the open list of "Role" and its
+// options (the list is built from the page's own parts, see .dd below), the focus state of a field (the
+// user asked on 2026-12-09: the line under it turns ink, no box around it).
+import { header } from '../data/nav';
+import NavLink from './NavLink.astro';
+import FoldMark from './FoldMark.astro';
+
+const info = [
+  ['head office', '48 Lattice Street,<br />Docklands VIC 3008, Australia.'],
+  ['email', 'hello@strata.example'],
+  ['office hours', 'Monday - Friday / 8:30AM - 5PM'],
+  ['hotline', '1300 555 010'],
+];
+const systems = ['ERP', 'CRM', 'Data warehouse', 'Spreadsheets', 'Ops systems', 'Document stores', 'Other'];
+const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', 'Other'];
+---
+
+<header class="cp__header mono-14">
+  <a class="cp__logo" href="/" aria-label="strata, home">
+    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />
+  </a>
+
+  <nav class="cp__nav" aria-label="Primary">
+    <ul>
+      {header.map((item) => (
+        <li class="cp__nav-item">
+          <NavLink href={item.href} label={item.label} />
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <div class="cp__nav-right">
+    <NavLink href="/contact" label="Request a demo" aria-current="page" />
+  </div>
+
+  <!-- phone only, as in the hero header: opens MobileMenu.astro (the page file puts it on the page) -->
+  <button type="button" class="cp__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+</header>
+
+<main class="cp" data-contact data-state="idle">
+  <div class="cp__body">
+    <aside class="cp__left">
+      <!-- the hero's graphic, smaller (src/scripts/contact-graphic.ts) -->
+      <div class="cp__media" data-graphic>
+        <canvas class="cp__canvas" aria-hidden="true"></canvas>
+      </div>
+      <div class="cp__info">
+        <dl class="cp__contact">
+          {info.map(([label, value]) => (
+            <div class="cp__item">
+              <dt class="mono-14 m-mono-12">{label}</dt>
+              <dd class="body-20 t-body-24 m-body-18">
+                {label === 'email'
+                  ? <a href={`mailto:${value}`}>{value}</a>
+                  : label === 'hotline'
+                    ? <a href={`tel:${value.replace(/\s/g, '')}`}>{value}</a>
+                    : <Fragment set:html={value} />}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div class="cp__dock">
+          <p class="cp__note corners body-20 m-body-16">strata is a concept by MOEW studio.<br />This form does not send or store anything you enter.</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="cp__intro">
+      <h1 class="cp__title display-90 t-display-64 m-display-48">
+        <span data-when="idle">Talk to<br />our team</span>
+        <span data-when="success" hidden>We have<br />your request</span>
+      </h1>
+    </div>
+
+    <div class="cp__formwrap">
+      <form class="cp__form" data-form>
+        <div class="cp__row">
+          <label class="field">
+            <span class="mono-14 m-mono-12">name</span>
+            <span class="field__box"><input class="field__control body-24 m-body-18-medium" type="text" name="name" autocomplete="name" placeholder="Your name" required /></span>
+          </label>
+          <!-- the email has its own error line (Figma 743:29409), so it is a div with a label and a polite live region, not a label around the input -->
+          <div class="field">
+            <label class="mono-14 m-mono-12" for="contact-email">work email</label>
+            <span class="field__box"><input class="field__control body-24 m-body-18-medium" id="contact-email" type="email" name="email" autocomplete="email" placeholder="name@company.com" required pattern="[^\s@]+@[^\s@]+\.[^\s@.]{2,}" aria-describedby="contact-email-error" /></span>
+            <p class="field__error mono-12 m-mono-12" id="contact-email-error" aria-live="polite" data-error="Enter a work email, like name@company.com"></p>
+          </div>
+        </div>
+
+        <div class="cp__row">
+          <label class="field">
+            <span class="mono-14 m-mono-12">Company</span>
+            <span class="field__box"><input class="field__control body-24 m-body-18-medium" type="text" name="company" autocomplete="organization" placeholder="Company name" required /></span>
+          </label>
+          <!-- the role list is our own dropdown (src/scripts/dropdown.ts); its mark is the FAQ's: a dot, an arrow once it is open -->
+          <div class="field">
+            <span class="mono-14 m-mono-12" id="contact-role-label">Role (optional)</span>
+            <div class="dd is-empty" data-dropdown>
+              <input type="hidden" name="role" value="" />
+              <button class="dd__trigger field__control body-24 m-body-18-medium" type="button" id="contact-role" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="contact-role-list" aria-labelledby="contact-role-label contact-role-value">
+                <span class="dd__value" id="contact-role-value" data-dd-value data-placeholder="Select your role">Select your role</span>
+                <span class="dd__mark"><FoldMark /></span>
+              </button>
+              <ul class="dd__list" id="contact-role-list" role="listbox" aria-labelledby="contact-role-label" tabindex="-1" hidden>
+                {roles.map((r, i) => <li class="dd__option body-24 m-body-18-medium" role="option" id={`contact-role-${i}`} data-value={r} aria-selected="false">{r}</li>)}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="field field--systems" role="group" aria-labelledby="contact-systems">
+          <span class="mono-14 m-mono-12" id="contact-systems">Systems you run</span>
+          <div class="chips">
+            {systems.map((s) => (
+              <label class="chip" data-btn="toggle">
+                <input type="checkbox" name="systems" value={s} autocomplete="off" />
+                <span class="mono-14" data-btn-label>{s}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="mono-14 m-mono-12">message (optional)</span>
+          <span class="field__box"><textarea class="field__control field__control--area body-20 m-body-18" name="message" placeholder="What would you like to ask?"></textarea></span>
+        </label>
+
+        <button class="cp__submit" type="submit" data-btn="primary">
+          <span class="button-28 t-button-24 m-button-20" data-btn-label>request a demo</span>
+          <i class="cp__submit-icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+        </button>
+      </form>
+
+      <div class="cp__success" data-success role="status" tabindex="-1" hidden>
+        <p class="cp__status section-label mono-14"><span class="section-label__text">Request sent, <span data-time>09:47 AEST</span></span></p>
+        <p class="cp__lead body-32 m-body-24">Thanks, <span data-name>Jordan</span>. strata is a design concept by moew studio, so nothing was sent and no one will contact you.</p>
+        <a class="cp__back cta button-14" href="/" data-btn="secondary">
+          <span data-btn-label>back to home</span>
+          <i class="cta__icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="cp__legal mono-12">
+  <p>strata, a concept by moew studio</p>
+  <a href="/privacy">Privacy &amp; notices</a>
+  <p>© 2026 moew studio</p>
+</footer>
+
+<script>
+  import { initContactForm } from '../scripts/contact-form';
+  import { initContactGraphic } from '../scripts/contact-graphic';
+  import { initDropdown } from '../scripts/dropdown';
+  const root = document.querySelector<HTMLElement>('[data-contact]');
+  if (root) initContactForm(root);
+  document.querySelectorAll<HTMLElement>('[data-dropdown]').forEach(initDropdown);
+  const media = document.querySelector<HTMLElement>('[data-graphic]');
+  if (media) initContactGraphic(media);
+</script>
+
+<style>
+  /* ---------- header: the hero's header (logo, three links, request a demo), hairline in ink/20 ---------- */
+  .cp__header {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+    column-gap: var(--grid-gutter);
+    height: 5rem;
+    padding: 0 var(--grid-margin);
+    border-bottom: 1px solid var(--ink-20);
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .cp__logo {
+    grid-column: 1 / span 4;
+    justify-self: start;
+    display: block;
+  }
+  .cp__logo img {
+    display: block;
+    width: 7.38rem;
+    height: 1.8rem;
+  }
+  /* one line of text, links split by a slash with six spaces on each side (as in the hero) */
+  .cp__nav {
+    grid-column: 5 / span 4;
+  }
+  .cp__nav ul {
+    display: flex;
+    white-space: pre;
+  }
+  .cp__nav-item + .cp__nav-item::before {
+    content: '      /      ' / '';
+  }
+  .cp__nav-right {
+    grid-column: 9 / span 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    white-space: pre;
+  }
+
+  /* ---------- body ---------- */
+  .cp {
+    background: var(--cream);
+    color: var(--ink);
+  }
+  /*
+    Tracks on the 12-column grid (the box is the full width, so --grid-col is measured right):
+    the left column ends where column 4 starts (393 at 1512), the next track is one column and a
+    gutter, the form takes columns 5 to 11, and the rest is the right margin area (144).
+  */
+  .cp__body {
+    display: grid;
+    grid-template-columns:
+      calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter))
+      calc(var(--grid-col) + var(--grid-gutter))
+      calc(7 * var(--grid-col) + 6 * var(--grid-gutter))
+      minmax(0, 1fr);
+    /* the body is 1264 tall in Figma: the left column's content sets it (922 under the picture) */
+    grid-template-rows: 34.2rem minmax(92.2rem, auto);
+  }
+
+  /* left column: the dark picture, the contact details, the concept note */
+  .cp__left {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-right: 1px solid var(--ink-20);
+  }
+  .cp__media {
+    position: relative;
+    flex: none;
+    height: 34.2rem;
+    overflow: hidden;
+    background: var(--ink);
+    /* the dark block is 393 wide in Figma, over the column's hairline */
+    margin-right: -1px;
+  }
+  .cp__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cp__info {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+    /* 20px under the concept note at the end of the page (user, 2026-12-09; Figma has 128 here) */
+    padding: 4rem var(--grid-margin) var(--grid-margin);
+  }
+  /*
+    The space under the contact details. The concept note sits at its bottom and stays at the bottom of
+    the screen while the page scrolls (user, 2026-12-09: "always sticky bottom"). It can only move inside
+    this box, so it never rides up over the contact details, and at the end of the page it rests 20px
+    above the legal row, the same 20px it keeps from the bottom of the screen while it is stuck.
+  */
+  .cp__dock {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .cp__contact {
+    display: flex;
+    flex-direction: column;
+    gap: 3.2rem;
+    margin: 0;
+  }
+  .cp__item {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+  .cp__item dd {
+    margin: 0;
+    /* Figma keeps each value on one line (the hours run 7px past the tablet column) */
+    white-space: nowrap;
+  }
+  .cp__note {
+    position: sticky;
+    bottom: var(--grid-margin);
+    --corner-size: 12px;
+    /* Figma draws a border inside the box: the 1px is part of the 16 and the 20 */
+    padding: calc(1.6rem - 1px) calc(2rem - 1px);
+    border: 1px solid var(--ink-20);
+  }
+
+  /* right part: two rows on the same three tracks (a gap, the form, the margin) */
+  .cp__intro,
+  .cp__formwrap {
+    grid-column: 2 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    min-width: 0;
+  }
+  .cp__intro {
+    grid-row: 1;
+    align-items: end;
+    /* the hairline is inside the 342, so the headline ends 40 above the row's bottom edge, line included */
+    padding-bottom: calc(4rem - 1px);
+    border-bottom: 1px solid var(--ink-20);
+  }
+  .cp__title {
+    grid-column: 2;
+  }
+  /* each headline is a block, so its lines can be split and drawn in (contact-form.ts) */
+  .cp__title [data-when] {
+    display: block;
+  }
+  .cp__formwrap {
+    grid-row: 2;
+    align-content: start;
+    padding: 4rem 0 12.8rem;
+  }
+  .cp__form,
+  .cp__success {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  /* ---------- form ---------- */
+  .cp__form {
+    display: flex;
+    flex-direction: column;
+    gap: 4.8rem;
+  }
+  .cp__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3.2rem;
+  }
+  .field {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  /*
+    The error line (user, 2026-12-09; Figma 743:29409): mono/12 in orange, 4px under the field's line
+    inside a frame of 16 whose text sits 4 from the top, so the text starts 8 under the line. It lies
+    over the gap between two rows (48 on the tablet and desktop, 40 on the phone), so showing it moves
+    nothing. It is a polite live region that is empty until the email is wrong (contact-form.ts); the
+    words are in data-error. The line draws in from the left, as the other lines of the page do.
+  */
+  .field__error {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    padding-top: 0.4rem;
+    color: var(--orange);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .field__error:not(:empty) {
+      animation: field-error-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+  }
+  @keyframes field-error-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  .field--systems {
+    gap: 2rem;
+  }
+  /* 66 high with the line inside it (Figma 725:24490): the text sits 20 from the top */
+  .field__control {
+    display: block;
+    width: 100%;
+    height: 6.6rem;
+    padding: 0;
+    border-bottom: 1px solid var(--ink-20);
+    border-radius: 0;
+    color: var(--ink);
+  }
+  .field__control::placeholder {
+    color: var(--ink-40);
+    opacity: 1;
+  }
+  /*
+    Browser autofill (user, 2026-12-09: "why is the form this colour when I autofill"): Chrome paints a
+    light blue box and its own near-black text over a field it has filled, and ignores a plain
+    `background`. An inset shadow in the page colour covers the blue, the text fill keeps the ink token,
+    and the long transition stops the blue from fading back in. The field looks the same as one that was
+    typed in.
+  */
+  .field__control:-webkit-autofill,
+  .field__control:-webkit-autofill:hover,
+  .field__control:-webkit-autofill:focus,
+  .field__control:-webkit-autofill:active {
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
+    box-shadow: 0 0 0 100rem var(--cream) inset;
+    transition: background-color 600000s 0s;
+  }
+  .field__control--area {
+    height: 22rem;
+    padding: 2rem 0;
+    resize: none;
+  }
+  /*
+    Focus (user, 2026-12-09): no box around the field (the browser's own outline is taken off); the ink
+    line draws in from the left under the ink/20 one, as the FAQ's line does (Faq.astro), and wipes out
+    to the right when the focus leaves. The line is a second 1px layer laid over the field's border, on
+    the box around the input (.field__box) and on the dropdown (.dd). Figma shows no focus state in the
+    1512 v2 frame.
+  */
+  .field__box,
+  .dd {
+    position: relative;
+    display: block;
+  }
+  .field__box::after,
+  .dd::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 0;
+    border-bottom: 1px solid var(--ink);
+    transform: scaleX(0);
+    transform-origin: right;
+    pointer-events: none;
+  }
+  .field__box:focus-within::after,
+  .dd:focus-within::after,
+  .dd.is-open::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  .field__control:focus,
+  .field__control:focus-visible {
+    outline: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .field__box::after,
+    .dd::after {
+      transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+
+  /*
+    The role dropdown. Figma has no open state for it (the browser's own list was in the first build), so
+    it is made from the page's parts: the field's line, the FAQ's dot and arrow as its mark, a cream list
+    with ink hairlines, rows in body/24 that go ink on hover, and the orange 5px square of the section
+    labels for the chosen row. Open items: the user has not seen these choices in Figma.
+  */
+  .dd__trigger {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-top: 2rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dd.is-empty .dd__value {
+    color: var(--ink-40);
+  }
+  /* the mark: 20px from the top, level with the first line of text (Figma 725:24554) */
+  .dd__mark {
+    flex: none;
+    display: block;
+    color: var(--ink);
+  }
+  .dd__list {
+    /* one row; the dot of the chosen row sits (row - dot) / 2 from the left, as far as it is from the top and the bottom */
+    --dd-row: 5.4rem;
+    --dd-dot: 5px;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ink);
+    border-top: 0;
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .dd__list[hidden] {
+    display: none;
+  }
+  .dd__list:focus {
+    outline: none;
+  }
+  .dd__option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--dd-row);
+    padding: 0 2rem;
+    cursor: pointer;
+  }
+  /* the hairline between rows is an inset shadow, so a row keeps its full height and the dot stays centred */
+  .dd__option + .dd__option {
+    box-shadow: inset 0 1px 0 var(--ink-20);
+  }
+  /*
+    The chosen row steps to the right (user, 2026-12-09): the dot has the same space on the left as above
+    and below it, and the text starts 16px after the dot.
+  */
+  .dd__option[aria-selected='true'] {
+    padding-left: calc((var(--dd-row) - var(--dd-dot)) / 2 + var(--dd-dot) + 1.6rem);
+  }
+  .dd__option[aria-selected='true']::before {
+    content: '';
+    position: absolute;
+    top: calc((var(--dd-row) - var(--dd-dot)) / 2);
+    left: calc((var(--dd-row) - var(--dd-dot)) / 2);
+    width: var(--dd-dot);
+    height: var(--dd-dot);
+    background: var(--orange);
+  }
+  .dd__option.is-active {
+    background: var(--ink);
+    color: var(--cream);
+    box-shadow: none;
+  }
+
+  /* the systems: chips you switch on and off */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  /*
+    A pill is a label with a checkbox. When it is switched on, the pixel sweep of the buttons fills it
+    (button-fx.ts, data-btn="toggle", user 2026-12-09); the border and the padding are on the label,
+    as on the outlined buttons, so the sweep covers the border too. The border is inside the 38px in
+    Figma, so the padding is 1px smaller.
+  */
+  .chip {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: calc(1.2rem - 1px) calc(1.8rem - 1px);
+    border: 1px solid var(--ink-20);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .chip input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* the plain fill, for a touch screen, where the sweep script does not run */
+  .chip:not([data-fx-ready]):has(input:checked) {
+    border-color: var(--orange);
+    background: var(--orange);
+    color: var(--cream);
+  }
+  .chip:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* the submit bar: the footer's request-a-demo bar (ink, cream label, four orange squares) */
+  .cp__submit {
+    --focus: var(--cream);
+    position: relative;
+    outline-offset: -4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: var(--btn-pad) var(--grid-margin);
+    background: var(--ink);
+    color: var(--cream);
+    text-align: left;
+  }
+  /* the hover (button-fx.ts) puts a copy of the label over the button, so the label is found by its attribute */
+  .cp__submit [data-btn-label] {
+    display: flex;
+    align-items: center;
+    height: 3rem;
+  }
+  .cp__submit-icon {
+    position: relative;
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .cp__submit-icon b {
+    position: absolute;
+    width: 0.6rem;
+    height: 0.6rem;
+    background: var(--orange);
+  }
+  .cp__submit-icon b:nth-child(1) { top: 0; left: 0; }
+  .cp__submit-icon b:nth-child(2) { top: 0; right: 0; }
+  .cp__submit-icon b:nth-child(3) { bottom: 0; right: 0; }
+  .cp__submit-icon b:nth-child(4) { bottom: 0; left: 0; }
+
+  /* ---------- success ---------- */
+  .cp__success {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    /* 20 between the status line and the message (Figma 737:28000); the button adds its own 20 above it */
+    gap: 2rem;
+  }
+  .cp__success[hidden],
+  .cp__title [hidden],
+  .cp__form[hidden] {
+    display: none;
+  }
+  .cp__success:focus {
+    outline: none;
+  }
+  /* the orange square of the status line comes with its text (contact-form.ts) */
+  .cp__status[data-pending]::before {
+    visibility: hidden;
+  }
+  /* the box of the message is 851 wide in Figma; on a big screen the column is wider, and the line would run far too long */
+  .cp__lead {
+    max-width: 85.1rem;
+    margin: 0;
+  }
+  /* the button sits 20px lower than the 40px gap (Figma 727:24876) */
+  .cp__back {
+    --cta-w: 22.1rem;
+    margin-top: 2rem;
+  }
+
+  /* ---------- legal row: the footer's, in the page colours ---------- */
+  .cp__legal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 4.4rem;
+    padding: 0 var(--page-pad);
+    border-top: 1px solid var(--ink-20);
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .cp__legal p:first-child {
+    width: 21.4rem;
+  }
+  /* the link to the privacy page is underlined on every size (user, 2026-12-09) */
+  .cp__legal a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+
+  /*
+    ---------- tablet (Figma 727:25654 form, 737:27648 success; 834 wide) ----------
+    1rem is 10px of the 834 frame (the page file takes the height cap off the root size: nothing here is
+    one screen tall). Order: the header, a row with the picture (360) and the headline, the form, then the
+    contact details with the concept note beside them, then the legal row. The left column of the desktop
+    is taken apart with display: contents, so its picture and its details become cells of the body grid.
+  */
+  .cp__menu {
+    display: none;
+  }
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .cp__header {
+      display: flex;
+      justify-content: space-between;
+      height: 5.1rem;
+    }
+    .cp__nav-item + .cp__nav-item::before {
+      content: '   /   ' / '';
+    }
+    .cp__nav-right :global(.navlink__br) {
+      display: none;
+    }
+
+    .cp__body {
+      grid-template-columns: calc(var(--vw, 1vw) * 36000 / 834) minmax(0, 1fr);
+      grid-template-rows: 30rem auto auto;
+    }
+    .cp__left {
+      display: contents;
+    }
+    .cp__media {
+      grid-column: 1;
+      grid-row: 1;
+      height: 30rem;
+      margin-right: 0;
+    }
+    .cp__intro {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      align-items: flex-end;
+      /* the 1px lines are inside the 32 and the 300 of Figma */
+      padding: 0 2rem calc(3.2rem - 1px) calc(3.2rem - 1px);
+      border-left: 1px solid var(--ink-20);
+    }
+    .cp__formwrap {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: block;
+      padding: 4rem var(--grid-margin);
+    }
+    .cp__submit {
+      --btn-pad: 1.8rem;
+    }
+    .cp__submit-icon {
+      width: 2rem;
+      height: 2rem;
+    }
+    .cp__submit-icon b {
+      width: 0.5rem;
+      height: 0.5rem;
+    }
+    .cp__info {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      display: grid;
+      grid-template-columns: minmax(0, 316fr) minmax(0, 358fr);
+      column-gap: 12rem;
+      align-items: start;
+      /* the hairline is inside the 40 above the details, as in Figma */
+      padding: calc(4rem - 1px) var(--grid-margin) 4rem;
+      border-top: 1px solid var(--ink-20);
+    }
+    .cp__dock {
+      display: block;
+    }
+    .cp__note {
+      position: relative;
+      bottom: auto;
+    }
+    .cp__back {
+      --cta-w: 21.5rem;
+      --btn-pad: 1.6rem;
+    }
+    /* 12px text as the desktop (Figma 727:25748, user 2026-12-09): the row is 44 high, as the desktop's */
+    .cp__legal p:first-child {
+      width: auto;
+    }
+  }
+
+  /*
+    ---------- phone (Figma 727:25761 form, 737:27850 success; 393 wide) ----------
+    One column: the header (logo and Menu, 39), the picture (300 high, the full width), the headline, the
+    form, the contact details with the concept note under them, the legal row. Margin 12px.
+  */
+  @media (max-width: 767px) {
+    .cp__header {
+      display: flex;
+      justify-content: space-between;
+      height: 3.9rem;
+      border-bottom-color: var(--ink);
+    }
+    .cp__logo img {
+      width: 5.8rem;
+      height: auto;
+    }
+    .cp__nav,
+    .cp__nav-right {
+      display: none;
+    }
+    .cp__menu {
+      display: block;
+    }
+
+    .cp__body {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+    .cp__left {
+      display: contents;
+    }
+    .cp__media {
+      grid-column: 1;
+      grid-row: 1;
+      height: 30rem;
+      margin-right: 0;
+    }
+    .cp__intro {
+      grid-column: 1;
+      grid-row: 2;
+      display: flex;
+      align-items: flex-end;
+      padding: 2rem var(--grid-margin) calc(2rem - 1px);
+    }
+    .cp__formwrap {
+      grid-column: 1;
+      grid-row: 3;
+      display: block;
+      padding: 4rem var(--grid-margin);
+    }
+    .cp__form {
+      gap: 4rem;
+    }
+    .cp__row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 4rem;
+    }
+    .field__control {
+      height: 6.1rem;
+    }
+    .field__control--area {
+      height: 16rem;
+    }
+    .dd__list {
+      --dd-row: 4.6rem;
+    }
+    .dd__option {
+      padding: 0 1.6rem;
+    }
+    .cp__submit {
+      --btn-pad: 1.4rem;
+      padding: var(--btn-pad) 1.6rem;
+    }
+    .cp__submit-icon {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+    .cp__submit-icon b {
+      width: 0.4rem;
+      height: 0.4rem;
+    }
+    .cp__info {
+      grid-column: 1;
+      grid-row: 4;
+      gap: 3.2rem;
+      padding: calc(4rem - 1px) var(--grid-margin) 4rem;
+      border-top: 1px solid var(--ink-20);
+    }
+    .cp__contact {
+      gap: 2.4rem;
+      /* the box of the details is 313 high in Figma, 24 more than its four items: the note starts 56 under the hotline */
+      margin-bottom: 2.4rem;
+    }
+    .cp__dock {
+      flex: none;
+    }
+    .cp__note {
+      position: relative;
+      bottom: auto;
+      padding: calc(1.6rem - 1px);
+    }
+    .cp__back {
+      --cta-w: 21.5rem;
+      --btn-pad: 1.6rem;
+    }
+    /* the copyright over the link at the left, the credit at the bottom right */
+    .cp__legal {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'a c'
+        'b c';
+      align-items: end;
+      row-gap: 0.8rem;
+      height: auto;
+      padding: 1.6rem var(--grid-margin);
+    }
+    .cp__legal p:first-child {
+      grid-area: a;
+      width: auto;
+    }
+    .cp__legal a {
+      grid-area: b;
+      justify-self: start;
+    }
+    .cp__legal p:last-child {
+      grid-area: c;
+    }
+  }
+</style>

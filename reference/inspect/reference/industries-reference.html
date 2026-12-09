@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>strata · industry cards motion (reference)</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1512px;margin:0 auto;background:#E8E6E0;color:#1E1E1E}
+  .pad{height:520px;display:flex;align-items:flex-end;padding:0 60px 60px;font:14px Monark,monospace;text-transform:uppercase;opacity:.5}
+  .end{height:900px}
+  /* context only: the card's text side is a still from Figma here; on the site it is the existing card */
+  .card{position:sticky;height:820px;margin-bottom:60px;background:#E8E6E0 0 0/1512px 820px no-repeat;border-top:1px solid #C0BEB9}
+  .img{position:absolute;left:50px;top:31px;width:676px;height:759px;overflow:hidden}
+  .ctrl{position:fixed;right:12px;bottom:12px}.ctrl button{font:12px monospace;text-transform:uppercase;padding:9px 11px;border:0;background:#1E1E1E;color:#E8E6E0;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="pad">Industries · scroll ↓</div>
+<div id="stack"></div>
+<div class="end"></div>
+<div class="ctrl"><button onclick="window.__SLOW = window.__SLOW === 4 ? 1 : 4; this.textContent = 'Slow ×4: ' + (window.__SLOW === 4 ? 'on' : 'off')">Slow ×4: off</button></div>
+<script src="inspect-motion.js"></script>
+<script>
+const CARDS = [{"top": 30, "tag": ["GATE B12", "LIVE"], "grid": {"x": 134.49, "y": 209.0, "p": 8.525, "cols": 49, "rows": 45, "size": 5.15}}, {"top": 60, "tag": ["VESSEL 4417", "IN TRANSIT"], "grid": {"x": 142.3, "y": 216.37, "p": 12.265, "cols": 33, "rows": 31, "size": 7.41}}, {"top": 90, "tag": ["TRAM 150B", "ON ROUTE"], "grid": {"x": 141.78, "y": 216.34, "p": 12.28, "cols": 33, "rows": 31, "size": 7.42}}, {"top": 120, "tag": ["TX-218", "LOAD 92%"], "grid": {"x": 140.92, "y": 195.06, "p": 13.14, "cols": 31, "rows": 30, "size": 7.93}}];
+const stack = document.getElementById('stack');
+document.fonts.ready.then(() => CARDS.forEach((C, i) => {
+  const n = String(i + 1).padStart(2, '0'), el = document.createElement('section');
+  el.className = 'card'; el.style.top = C.top + 'px'; el.style.backgroundImage = `url(context/card-${n}-base.png)`;
+  el.innerHTML = `<div class="img"></div>`;
+  stack.appendChild(el);
+  mountInspect(el.querySelector('.img'), {
+    w: 676, h: 759, photo: `../assets/industry-${n}-photo.jpg`, dots: `../assets/industry-${n}-dots.png`, grid: C.grid,
+    frame: { x: 128, y: 169, w: 420, h: 420 },
+    tag: { x: 128, y: 143, w: 234, h: 26, label: C.tag[0], code: C.tag[1], font: '12px/12px Monark, monospace' },
+    dim: .25, T: T_CARD, seed: i + 1,
+  });
+}));
+</script>
+</body>
+</html>

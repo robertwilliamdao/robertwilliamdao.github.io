@@ -1,0 +1,162 @@
+---
+// The header of a page that is not the home page (the privacy page). It is the hero's header (logo, three
+// links, request a demo) as a plain bar at the top of the page: it scrolls away with the page, as the
+// contact page's header does (that page has its own copy of these rules in Contact.astro).
+// On the phone the bar of SiteNav.astro slides down over it when you scroll up (user, 2026-12-09).
+// Figma 737:27432 (desktop, 51 high with the hairline in ink/20), 737:28191 (tablet), 737:29394 (phone, 39
+// high, the hairline in ink/20 too). The phone's "Menu" button opens MobileMenu.astro, which the page file puts
+// on the page.
+// `dark` is the header of a page on ink (the 404 page, Figma 744:29418): cream text and logo, the hairline in
+// cream at 20% on every size. The logo file is ink, so the dark header paints the same file as a mask.
+import { header } from '../data/nav';
+import NavLink from './NavLink.astro';
+const { dark = false } = Astro.props;
+---
+
+<header class:list={['ph', 'mono-14', { 'ph--dark': dark }]}>
+  <a class="ph__logo" href="/" aria-label="strata, home">
+    {dark
+      ? <span class="ph__logo-mask" aria-hidden="true"></span>
+      : <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />}
+  </a>
+
+  <nav class="ph__nav" aria-label="Primary">
+    <ul>
+      {header.map((item) => (
+        <li class="ph__nav-item">
+          <NavLink href={item.href} label={item.label} />
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <div class="ph__nav-right">
+    <NavLink href="/contact" label="Request a demo" data-demo-trigger />
+  </div>
+
+  <button type="button" class="ph__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+</header>
+
+<style>
+  /* the same 12 columns as the hero header: logo on 1 to 4, the links from column 5, request a demo ends on the margin */
+  .ph {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+    column-gap: var(--grid-gutter);
+    height: 5.1rem;
+    padding: 0 var(--grid-margin);
+    border-bottom: 1px solid var(--ink-20);
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .ph__logo {
+    grid-column: 1 / span 4;
+    justify-self: start;
+    display: block;
+  }
+  .ph__logo img {
+    display: block;
+    width: 7.38rem;
+    height: 1.8rem;
+  }
+  /* the dark header's logo: the same file, used as a mask over cream (74 x 18 at 1512) */
+  .ph__logo-mask {
+    display: block;
+    width: 7.38rem;
+    height: 1.8rem;
+    background: var(--cream);
+    -webkit-mask: url('/graphics/brand/logo-strata.svg') center / contain no-repeat;
+    mask: url('/graphics/brand/logo-strata.svg') center / contain no-repeat;
+  }
+  /* one line of text, links split by a slash with six spaces on each side (as in the hero) */
+  .ph__nav {
+    grid-column: 5 / span 4;
+  }
+  .ph__nav ul {
+    display: flex;
+    white-space: pre;
+  }
+  .ph__nav-item + .ph__nav-item::before {
+    content: '      /      ' / '';
+  }
+  .ph__nav-right {
+    grid-column: 9 / span 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    white-space: pre;
+  }
+  .ph__menu {
+    display: none;
+  }
+  /* on ink: the brackets of a hovered link (NavLink.astro) and the focus ring are cream too */
+  .ph--dark {
+    --bracket-color: var(--cream);
+    --focus: var(--cream);
+    position: relative;
+    border-bottom-color: transparent;
+    background: var(--ink);
+    color: var(--cream);
+  }
+  /*
+    The dark header's line is its own element, sitting where the border is, so a page can draw it in from the
+    left (the 404 page sets --rule from 0 to 1, as the hero does). It is a border on an empty box, not a
+    background, so it is one device pixel at every zoom (see Hero.astro). Without --rule it is the full line.
+  */
+  .ph--dark::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 0;
+    border-bottom: 1px solid var(--cream-a20);
+    transform: scaleX(var(--rule, 1));
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  /* tablet: logo, links and request a demo spread over the bar (Figma 737:28191) */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .ph {
+      display: flex;
+      justify-content: space-between;
+    }
+    .ph__nav-item + .ph__nav-item::before {
+      content: '   /   ' / '';
+    }
+    .ph__nav-right :global(.navlink__br) {
+      display: none;
+    }
+  }
+
+  /* phone: logo and Menu, 39 high, the line in ink/20 like the other sizes (Figma 737:29394, user 2026-12-09) */
+  @media (max-width: 767px) {
+    .ph {
+      display: flex;
+      justify-content: space-between;
+      height: 3.9rem;
+    }
+    .ph__logo img {
+      width: 5.8rem;
+      height: auto;
+    }
+    .ph__logo-mask {
+      width: 5.8rem;
+      height: auto;
+      aspect-ratio: 74 / 18;
+    }
+    .ph.ph--dark {
+      border-bottom-color: transparent;
+    }
+    .ph__nav,
+    .ph__nav-right {
+      display: none;
+    }
+    .ph__menu {
+      display: block;
+    }
+  }
+</style>

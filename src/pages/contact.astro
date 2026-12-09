@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import MobileMenu from '../components/MobileMenu.astro';
+import Contact from '../components/Contact.astro';
+import SiteNav from '../components/SiteNav.astro';
+---
+
+<Base
+  title="strata: request a demo"
+  description="Talk to the strata team. strata is a design concept, so the form does not send or store anything you enter."
+  intro={false}
+  pageClass="page-contact"
+  pixelEntry
+>
+  <!-- the phone's menu, opened by the Menu button of the header -->
+  <MobileMenu />
+  <!-- the phone's bar that slides down when you scroll up, as on the home page (user, 2026-12-09) -->
+  <SiteNav after=".cp__header" home phoneOnly />
+  <Contact />
+</Base>
+
+<style is:global>
+  /*
+    Tablet: no height cap on the root size (tokens.css has one for the one-screen panels of the home page
+    in landscape). Nothing on this page is one screen tall, so on a wide tablet screen the page scales with
+    the width, as the phone does.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    html.page-contact {
+      font-size: calc(var(--vw, 1vw) * 100 / 83.4);
+    }
+  }
+</style>

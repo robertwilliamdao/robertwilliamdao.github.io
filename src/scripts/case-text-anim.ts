@@ -17,7 +17,8 @@
 //                       differs flips through random letters and lands on its new character
 //                       (text-swap.ts). The text under the KPI numbers can be longer or shorter, so
 //                       its box glides from the old height to the new one (no jump below it).
-//   photo               wiped in from the top, when the two cases use different photos
+//   photo               fades over the old one (a copy of the old photo lies on top and fades out), when the
+//                       two cases use different photos (user, 2026-12-09: a plain fade, it was a wipe from the top)
 //
 // Everything is a function of one clock T (seconds since the click), driven by one GSAP tween, so a
 // click while a change is playing ends that change at once and starts the next from its last frame.
@@ -388,16 +389,44 @@ function headline(el: HTMLElement, a: string, b: string, at: number): Piece {
   };
 }
 
-/** a photo that is not the one before: it is wiped in from the top */
-function photo(img: HTMLImageElement, oldSrc: string, at: number, dur: number): Piece | null {
-  if (img.getAttribute('src') === oldSrc) return null;
+/**
+  A photo that is not the one before: it fades (user, 2026-12-09, a plain fade, not a wipe). The old panel is
+  hidden, so a copy of its photo is laid over the new one, in the same place, and fades out. The new photo
+  sits whole underneath, so the picture never dips to the dark page in the middle.
+*/
+function photo(img: HTMLImageElement, was: HTMLImageElement, at: number, dur: number): Piece | null {
+  if (img.getAttribute('src') === was.getAttribute('src')) return null;
+  // the phone has no photo (display: none): nothing to fade
+  if (!img.getClientRects().length) return null;
+  let ghost: HTMLImageElement | null = null;
+  const prepare = () => {
+    ghost = document.createElement('img');
+    ghost.src = was.getAttribute('src') ?? '';
+    ghost.alt = '';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.cssText = 'position:absolute;left:0;top:0;display:block;object-fit:cover;pointer-events:none;opacity:1';
+    img.before(ghost);
+  };
+  /** put the copy exactly over the new photo (the layout can move while the other pieces play) */
+  const place = () => {
+    if (!ghost) return;
+    const g = ghost.getBoundingClientRect();
+    const r = img.getBoundingClientRect();
+    ghost.style.left = `${(parseFloat(ghost.style.left) || 0) + r.left - g.left}px`;
+    ghost.style.top = `${(parseFloat(ghost.style.top) || 0) + r.top - g.top}px`;
+    ghost.style.width = `${r.width}px`;
+    ghost.style.height = `${r.height}px`;
+  };
   return {
     render(t) {
-      const k = eo(clamp((t - at) / dur));
-      img.style.clipPath = k >= 1 ? '' : `inset(0 0 ${(1 - k) * 100}% 0)`;
+      if (!ghost) prepare();
+      place();
+      const k = eio(clamp((t - at) / dur));
+      ghost!.style.opacity = String(1 - k);
     },
     done: () => {
-      img.style.clipPath = '';
+      ghost?.remove();
+      ghost = null;
     },
   };
 }
@@ -454,7 +483,7 @@ export function animateCaseText(after: CasePanels, before: CasePanels) {
   changed(pairs(after.ctx, before.ctx, '.cases__summary')).forEach((p) =>
     add(isPhone() ? letters(p.el, p.a, p.b, TM.summary.at, 80) : paragraph(p.el, p.a, p.b, TM.summary.at)),
   );
-  pairs(after.ctx, before.ctx, '.cases__photo').forEach((p) => add(photo(p.el as HTMLImageElement, p.was.getAttribute('src') ?? '', TM.photo.at, TM.photo.dur)));
+  pairs(after.ctx, before.ctx, '.cases__photo').forEach((p) => add(photo(p.el as HTMLImageElement, p.was as HTMLImageElement, TM.photo.at, TM.photo.dur)));
 
   // the four KPIs
   changed(pairs(after.main, before.main, '.kpi__label')).forEach((p) => add(flip(p.el, p.a, p.b, TM.kpiLabel.at + p.i * TM.kpiLabel.gap, TM.kpiLabel.spread, 10 + p.i)));

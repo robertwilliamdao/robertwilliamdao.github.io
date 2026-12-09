@@ -9,6 +9,12 @@
 // Every look value (shadow, dimming, zoom, how far each layer travels) is in index.astro, so a
 // change of feel is a change of numbers there. The script adds .is-depth on .reveal; without it
 // (no script, reduced motion) the airport shows exactly as in Figma.
+//
+// Phone and tablet: where the browser has scroll-driven animations, the script only adds .is-depth and
+// the CSS animations in index.astro do the rest, so the photo stays with the finger. --p and --e are not
+// set. Without them the tablet measures against the height of the photo: that is how far the hero has to
+// go to uncover it.
+import { isPhone, isTablet } from './viewport';
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -24,7 +30,8 @@ export function initRevealDepth(root: HTMLElement) {
   const update = () => {
     queued = false;
     // .reveal starts at the top of the page, so its top edge moves up by the scrolled distance
-    const p = clamp(-root.getBoundingClientRect().top / hero.offsetHeight);
+    const span = isTablet() ? under.querySelector<HTMLElement>('.airport')!.offsetHeight : hero.offsetHeight;
+    const p = clamp(-root.getBoundingClientRect().top / span);
     if (p === last) return;
     last = p;
     const rest = 1 - p;
@@ -38,8 +45,12 @@ export function initRevealDepth(root: HTMLElement) {
     requestAnimationFrame(update);
   };
 
+  // on the phone and the tablet the browser runs the motion from the scroll itself (index.astro): nothing to measure
+  const byCss = (isPhone() || isTablet()) && CSS.supports('animation-timeline: scroll()');
+
   const start = () => {
     root.classList.add('is-depth');
+    if (byCss) return;
     last = -1;
     update();
     window.addEventListener('scroll', queue, { passive: true });

@@ -1,10 +1,15 @@
 ---
 // "People" grid (Figma 665:6574, phone 703:66487). Nine people, three per row, each with a short
 // description (the user's text). Desktop: it shows in the column left of the rule while a photo is
-// hovered (or its person has keyboard focus), and the other faces are partly covered by orange pixels. Phone: it shows under the row
-// of the person that was tapped, the first one open on load, as drawn; the tablet (703:66303) does the
-// same with three people to a row. Both: src/scripts/team-people.ts.
-// Portraits: /images/people/<slug>.webp (from the .png, npm run images), 240x240 (shown at 120x120 for sharp screens).
+// hovered (or its person has keyboard focus), and the other faces are partly covered by dark pixels (ink at 95%) over a photo at 50%. Phone: it shows under the row
+// of the person that was tapped, and the tablet (703:66303) does the same with three people to a row.
+// On both nobody is open on load (user, 2026-12-09; the frames draw the first one open): the first
+// description opens on the first tap, and a tap covers the other faces too. Both: src/scripts/team-people.ts.
+// Portraits: /images/people/<slug>.webp (from the .png, npm run images), 360x360 (shown at 120x120 on desktop, about 180 to 250 on a phone and a tablet).
+// New photos 2026-12-09: the user's own 360x360 exports of the nine photo nodes of Figma 665:6574, used as given
+// (the raw Figma image assets are squeezed to 2:3 and Figma stretches them back to the square, so cutting the raw
+// files into squares gives narrow faces; do not rebuild them from the raw assets). Sofia Marchetti's export had a
+// transparent first column; it is filled with the column next to it.
 const people = [
   ['Mara Lindqvist', 'Co-founder, CEO', 'Mara ran data operations for a ground handler across 9 European airports before starting strata. The idea came from watching ops, finance and crew planning argue over three versions of the same flight.'],
   ['Tomás Reyes', 'Co-founder, CTO', 'Tomás built the first version of the strata layer from his kitchen table in 2023. Before that, he spent ten years designing data platforms for airlines and freight networks.'],
@@ -52,7 +57,7 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
               </span>
               <span class="person__text mono-14"><span class="person__name">{p.name}</span><span class="person__role">{p.role}</span></span>
             </button>
-            <div class:list={['person__bio', { 'is-on': p.order === 0 }]} id={`bio-${p.id}`} style={`--order: ${p.bioOrder}; --t-order: ${p.tBioOrder}`} data-bio>
+            <div class="person__bio" id={`bio-${p.id}`} style={`--order: ${p.bioOrder}; --t-order: ${p.tBioOrder}`} data-bio>
               <p class="person__bio-text body-18-medium m-body-16-medium">{p.lead} <span class="person__tail">{p.tail}</span></p>
             </div>
           </li>
@@ -174,19 +179,20 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   .team__grid::after {
     content: '';
     position: absolute;
-    background: var(--cream-a20);
   }
   .team__grid::before {
     top: 0;
     left: 0;
     right: 0;
-    height: 1px;
+    height: 0;
+    border-bottom: 1px solid var(--cream-a20);
   }
   .team__grid::after {
     top: 0;
     bottom: 0;
     left: var(--grid-left);
-    width: 1px;
+    width: 0;
+    border-right: 1px solid var(--cream-a20);
   }
 
   .team__row {
@@ -261,7 +267,7 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   .person__tail {
     white-space: nowrap;
   }
-  /* on desktop nothing is open until a person is hovered (the first one is open on the phone and the tablet only) */
+  /* on desktop nothing is open until a person is hovered (on the phone and the tablet, until a person is tapped) */
   @media (min-width: 1101px) {
     .person__bio:not([data-live]) {
       visibility: hidden;

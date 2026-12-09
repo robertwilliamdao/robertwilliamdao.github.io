@@ -7,8 +7,16 @@
   smaller while the button is down. Only for a mouse or pen: with a finger (no hover) nothing happens.
   The page shows the label with its own class, added when this returns true.
 
+  SEVERAL AREAS, ONE LABEL (the footer's three link columns, user 2026-12-09: moving fast across them made the
+  label jump). Pass an array: the areas share one state. Leaving one area does not hide the label at once, it
+  waits CROSS_MS in case the mouse is on its way to the next one; entering the next area then keeps the label
+  on screen and it glides to the mouse instead of shrinking away and growing back at the new place. The same
+  goes for the keyboard: moving the focus from one item to the next keeps the label and moves it. With one
+  area nothing waits.
+  A label that is still on screen (shrinking, or waiting) is never moved with a jump: it glides.
+
   Numbers to tune: FOLLOW (seconds the label takes to catch up with the mouse), GROW and SHRINK (seconds),
-  PRESSED (the scale while the button is down).
+  PRESSED (the scale while the button is down), CROSS_MS (the wait between areas).
   Reduced motion: it sits exactly on the mouse and shows and hides at once.
 */
 import { gsap } from 'gsap';
@@ -20,6 +28,8 @@ const GROW = 0.4;
 const SHRINK = 0.25;
 /** scale while the mouse button is down */
 const PRESSED = 0.85;
+/** with several areas: milliseconds the label waits after the mouse leaves one, before it hides */
+const CROSS_MS = 180;
 
 type Options = {
   /** where the label sits against the pointer, in percent of its own size; the default centres it on it */
@@ -29,8 +39,11 @@ type Options = {
   focus?: boolean;
 };
 
-export function cursorLabel(area: HTMLElement, label: HTMLElement, { xPercent = -50, yPercent = -50, focus = false }: Options = {}) {
+export function cursorLabel(target: HTMLElement | HTMLElement[], label: HTMLElement, { xPercent = -50, yPercent = -50, focus = false }: Options = {}) {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false; // no mouse: no label
+  const areas = Array.isArray(target) ? target : [target];
+  const inAreas = (el: Element | null) => !!el && areas.some((a) => a.contains(el));
+  const wait = areas.length > 1 ? CROSS_MS : 0;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   gsap.set(label, { xPercent, yPercent, scale: 0 });
@@ -57,60 +70,94 @@ export function cursorLabel(area: HTMLElement, label: HTMLElement, { xPercent = 
       toY(py);
     }
   };
+  /** the label is on screen (also while it shrinks or waits): it must glide, not jump */
+  const onScreen = () => (gsap.getProperty(label, 'scale') as number) > 0.05;
+  let hideTimer = 0;
+  const stopWaiting = () => {
+    window.clearTimeout(hideTimer);
+    hideTimer = 0;
+  };
 
-  area.addEventListener('pointerenter', (e) => {
-    if (e.pointerType === 'touch') return;
+  const enter = (e: PointerEvent) => {
+    stopWaiting();
+    const near = onScreen();
     over = true;
     keyed = null;
-    place(e, true); // it starts on the mouse, it does not fly in from the corner
+    place(e, !near); // it starts on the mouse, it does not fly in from the corner
     apply();
-  });
-  area.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    if (!over || keyed) {
-      over = true;
-      keyed = null;
-      place(e, true);
+  };
+  areas.forEach((area) => {
+    area.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      enter(e);
+    });
+    area.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      if (!over || keyed) enter(e);
+      else {
+        stopWaiting();
+        place(e, false);
+      }
+    });
+    area.addEventListener('pointerleave', () => {
+      down = false;
+      stopWaiting();
+      if (!wait) {
+        over = false;
+        apply();
+        return;
+      }
+      apply(); // the button is up
+      hideTimer = window.setTimeout(() => {
+        hideTimer = 0;
+        over = false;
+        apply();
+      }, wait);
+    });
+    area.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      down = true;
       apply();
-    } else place(e, false);
-  });
-  area.addEventListener('pointerleave', () => {
-    over = false;
-    down = false;
-    apply();
-  });
-  area.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' || e.button !== 0) return;
-    down = true;
-    apply();
+    });
+    area.addEventListener('pointerup', () => up());
+    area.addEventListener('pointercancel', () => up());
   });
   const up = () => {
     if (!down) return;
     down = false;
     apply();
   };
-  area.addEventListener('pointerup', up);
-  area.addEventListener('pointercancel', up);
 
-  /** just after the focused item, so the word that has the focus is not covered */
-  const beside = (el: HTMLElement) => {
+  /** just after the focused item, so the word that has the focus is not covered; it glides when it is on screen already */
+  const beside = (el: HTMLElement, glide = false) => {
     const r = el.getBoundingClientRect();
-    gsap.set(label, { x: r.right + 12 - (label.offsetWidth * xPercent) / 100, y: r.top + r.height / 2 });
+    const x = r.right + 12 - (label.offsetWidth * xPercent) / 100;
+    const y = r.top + r.height / 2;
+    if (glide && !reduced.matches) {
+      toX(x);
+      toY(y);
+    } else gsap.set(label, { x, y });
   };
   if (focus) {
-    area.addEventListener('focusin', (e) => {
-      const el = e.target as HTMLElement;
-      if (!el.matches(':focus-visible')) return;
-      keyed = el;
-      over = true;
-      beside(el);
-      apply();
-    });
-    area.addEventListener('focusout', () => {
-      if (!keyed) return;
-      keyed = null;
-      over = false;
-      apply();
+    areas.forEach((area) => {
+      area.addEventListener('focusin', (e) => {
+        const el = e.target as HTMLElement;
+        if (!el.matches(':focus-visible')) return;
+        stopWaiting();
+        const near = onScreen();
+        keyed = el;
+        over = true;
+        beside(el, near);
+        apply();
+      });
+      area.addEventListener('focusout', (e) => {
+        if (!keyed) return;
+        // the focus goes to another item of the areas: the next focusin moves the label, it does not hide
+        if (inAreas((e as FocusEvent).relatedTarget as Element | null)) return;
+        keyed = null;
+        over = false;
+        apply();
+      });
     });
   }
 
@@ -126,7 +173,7 @@ export function cursorLabel(area: HTMLElement, label: HTMLElement, { xPercent = 
     if (!over || down) return;
     if (keyed) return beside(keyed);
     const hit = document.elementFromPoint(px, py);
-    if (hit && area.contains(hit)) return;
+    if (inAreas(hit)) return;
     over = false;
     apply();
   };
@@ -140,6 +187,7 @@ export function cursorLabel(area: HTMLElement, label: HTMLElement, { xPercent = 
     { passive: true },
   );
   window.addEventListener('blur', () => {
+    stopWaiting();
     over = down = false;
     keyed = null;
     apply();

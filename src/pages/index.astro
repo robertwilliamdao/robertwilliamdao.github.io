@@ -14,7 +14,7 @@ import Faq from '../components/Faq.astro';
 import Footer from '../components/Footer.astro';
 ---
 
-<Base title="strata">
+<Base title="strata" pixelEntry>
   <!-- comes down on scroll up, past the hero -->
   <SiteNav />
   <MobileMenu />
@@ -71,12 +71,16 @@ import Footer from '../components/Footer.astro';
     scrolling). A smaller number there makes it slower. The squares that show before a pixel goes are
     ink, because the hero is orange itself.
     Phone: no break-up, the hero scrolls away whole like a curtain (user, 2026-12-08).
-    Tablet: no transition at all from the hero to the photo (annotation in Figma 686:41605).
+    Tablet: no break-up (annotation in Figma 686:41605). It had the photo wait under the hero, held to the bottom of
+    the screen, with the hero lifting off it (user, 2026-12-08); that was taken out again on 2026-12-09 for the phone
+    and the tablet, which scroll from the hero to the photo as usual.
   */
   const HERO_END = 'bottom 30%';
 
   document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
-    if (isTablet()) return;
+    // Phone and tablet: no reveal at all (user, 2026-12-09, a trial). The photo is the section after the hero and
+    // scrolls up like any other: nothing is pinned, nothing zooms, no depth. The CSS below puts them in a plain flow.
+    if (isPhone() || isTablet()) return;
     initRevealDepth(el);
     const hero = el.querySelector<HTMLElement>('.hero');
     if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero' })) el.classList.add('is-pixels');
@@ -122,14 +126,17 @@ import Footer from '../components/Footer.astro';
 
   /*
     Depth (src/scripts/reveal-depth.ts sets --p and --e on .reveal, and .is-depth on .reveal).
-    Five cues, from the hero down to the photo, all tuned here (the dimming is in Hero.astro, as a
+    Four cues, from the hero down to the photo, all tuned here (the dimming is in Hero.astro, as a
     layer inside the hero so that it breaks up with it):
       1. the hero darkens as it leaves, like a surface moving away from the light
       2. a soft shadow runs along its lower edge and falls on the airport (off while the hero breaks
          up into pixels, .is-pixels: its lower edge is gone by then)
-      3. the photo starts zoomed in and settles back as it is uncovered
-      4. the orange frame and 5. the spec table rise into place from below, each at its own
-         distance, so the three layers of the airport move at three different speeds
+      3. the photo starts zoomed in and settles back as it is uncovered. The canvas with the frame, the
+         tag and the dots zooms with it (same number), so they stay glued to the aircraft: they start
+         drawing when 20% of the airport is uncovered (inspect.ts, Airport.astro), while the zoom is
+         still settling
+    The spec table is not part of this: it stays where Figma puts it (rose from below with --e before,
+    removed 2026-12-09: "no scroll at all, fixed there"). Its rows come in on the block's own clock.
     At --p: 1 (hero gone) every layer is back at its Figma position.
   */
   .reveal__under {
@@ -159,11 +166,7 @@ import Footer from '../components/Footer.astro';
     will-change: transform;
   }
   .reveal.is-depth :global(.airport__box) {
-    transform: translateY(calc((1 - var(--e, 1)) * 14rem));
-    will-change: transform;
-  }
-  .reveal.is-depth :global(.airport__specs) {
-    transform: translateY(calc((1 - var(--e, 1)) * 26rem));
+    transform: scale(calc(1.18 - 0.18 * var(--e, 1)));
     will-change: transform;
   }
 
@@ -262,13 +265,8 @@ import Footer from '../components/Footer.astro';
   }
 
   /*
-    Phone: Hero -> airport (without the pixel break-up of the hero), What we do -> The solution and The
-    solution -> Products run as on desktop (asked 2026-12-08), with these differences.
-    The photo takes half a screen of the page and moves into that place from the first pixel of scroll
-    (user, 2026-12-08). It always reaches from the top of the screen to the top of What we do, so no gap
-    shows under the hero: one and a half screens tall and low at the start, half a screen at the
-    top once the hero is gone (--p, reveal-depth.ts). Its box is a full screen while the hero covers it,
-    and the lower half of the box is what stays on the page.
+    Phone: What we do -> The solution and The solution -> Products run as on desktop (asked 2026-12-08), with these
+    differences. (Hero -> photo is a plain scroll on the phone and the tablet since 2026-12-09: see below.)
     The solution's intro paragraph is a block of its own above the stage. It is not held still: it
     starts just below the screen and slides up with the scroll while What we do breaks up (padding on
     .how-intro, HowItWorks.astro). The break-up lasts 72% of a screen of scrolling plus the 48 of the
@@ -278,23 +276,6 @@ import Footer from '../components/Footer.astro';
     Pinned panels measure against 100lvh, the screen with the address bar slid away.
   */
   @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    .reveal__under :global(.airport) {
-      height: 100vh;
-      height: 100svh;
-    }
-    .reveal__hold {
-      height: 50vh;
-      height: 50svh;
-    }
-    .reveal__under :global(.airport__image) {
-      top: 50%;
-      height: 50%;
-      transform-origin: 50% 100%;
-    }
-    .reveal.is-depth :global(.airport__image) {
-      /* 3x to 1x; the push down keeps its top edge on the top of the screen while the box is pinned */
-      transform: translateY(calc(max(0, 1 - 2 * var(--p, 1)) * 100%)) scale(calc(3 - 2 * var(--p, 1)));
-    }
     .sol {
       --sol-reveal: calc(72vh + 4.8rem);
       --sol-reveal: calc(72svh + 4.8rem);
@@ -316,15 +297,22 @@ import Footer from '../components/Footer.astro';
     }
   }
 
-  /* tablet: the hero scrolls away and the photo follows it, with no pinning (Figma annotation) */
-  @media (min-width: 768px) and (max-width: 1100px) {
+  /*
+    Phone and tablet: the photo under the hero is not pinned, zoomed or lit by the hero (user, 2026-12-09, "scroll
+    down as usual, as a trial"). The hero is followed by the photo, then What we do, like any two sections. The
+    script does not run the reveal there (above), so .is-depth is never set; these rules take the pull-up, the pin
+    and the extra screen of scrolling out. To bring the reveal back, delete this block and the early return above
+    (the old phone and tablet rules are in git history: scroll-driven zoom keyed to scroll(root), the hold, the shade).
+  */
+  @media (max-width: 1100px) {
     .reveal__under {
       margin-top: 0;
     }
     .reveal__under :global(.airport) {
       position: relative;
     }
-    .reveal__hold {
+    .reveal__hold,
+    .reveal__shade {
       display: none;
     }
   }

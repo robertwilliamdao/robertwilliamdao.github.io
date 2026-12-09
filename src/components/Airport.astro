@@ -1,7 +1,23 @@
 ---
-// section-airport. Figma node 530:77500, 1512x1045.
-// Photo: /images/airport.webp, from airport.png (npm run images). The dot pattern on the aircraft is part of the image.
-// The dot overlay on the aircraft is a graphic and is left out on purpose.
+// section-airport. Figma node 757:66555 (it was 530:77500), 1512x1045.
+//
+// Desktop: the photo, the cream inspection frame, the dimmed outside, the orange tag and the halftone dots
+// on the aircraft are one image block (src/scripts/inspect.ts, spec in reference/inspect/). The photo is
+// public/images/inspect/airport-photo.jpg (Figma's 30% black baked in, no dots in it) and the dots are drawn
+// from a dot map on a canvas. The block plays once, as soon as the hero has uncovered START_AT of the
+// section (the airport waits pinned under it, index.astro), and the spec table rows come in with it. The photo
+// itself is on show from the start (no fade up from ink). The spec table sits where Figma 757:62174 puts it
+// and stays there: it does not move with the scroll. Its right edge is on the photo's scale (it keeps its gap to
+// the frame), its width is the page's text scale (see .airport__specs). The rows are wiped in from the left, like
+// the step list of The solution.
+// Tablet and phone (Figma 686:41605, 677:30135) draw no table (user, 2026-12-09): the new photo, the dimmed
+// outside, the frame, the tag and the dots (asked for after the first version, which had none). Figma shows the
+// photo alone there, so that is an addition (open item in CLAUDE.md). The tablet and the phone have no reveal
+// under the hero (index.astro, 2026-12-09): the photo scrolls up after the hero like any section, and the block
+// plays when 55% of it is on screen.
+import { airportInspect } from '../data/inspect';
+
+const { label, code } = airportInspect.spot;
 const rows = [
   ['Station', 'Gate B'],
   ['Flights today', '412'],
@@ -12,16 +28,17 @@ const rows = [
 ];
 ---
 
-<section class="airport" aria-label="Airport 2103 live view">
+<section class="airport" aria-label="Stand B12 live view" data-inspect={JSON.stringify(airportInspect)}>
   {/* fetchpriority low: the photo sits under the hero, so it must not slow down the font the intro waits for */}
-  <img class="airport__image" src="/images/airport.webp" alt="" width="1512" height="1045" fetchpriority="low" />
+  <img class="airport__image" src="/images/inspect/airport-photo.jpg" alt="" width="1512" height="1045" fetchpriority="low" />
 
+  {/* the frame, the dimmed outside and the dots (canvas) and the tag text */}
   <div class="airport__box">
-    <div class="airport__tag mono-14">
-      <span>Airport 2103</span>
-      <span>Live</span>
-    </div>
-    <div class="airport__frame"></div>
+    <canvas class="airport__canvas" data-inspect-canvas aria-hidden="true"></canvas>
+    <p class="airport__tag mono-14 m-mono-10 t-mono-10" data-inspect-tag role="img" aria-label={`${label}, ${code}`}>
+      <span data-label>{label}</span>
+      <span data-code>{code}</span>
+    </p>
   </div>
 
   <ul class="airport__specs">
@@ -34,6 +51,60 @@ const rows = [
     ))}
   </ul>
 </section>
+
+<script>
+  import { mountInspect, rowsMotion } from '../scripts/inspect';
+  import { isPhone, isTablet } from '../scripts/viewport';
+  import type { InspectData } from '../data/inspect';
+
+  document.querySelectorAll<HTMLElement>('.airport[data-inspect]').forEach((host) => {
+    const touch = isPhone() || isTablet();
+
+    /*
+      "In view" here: the airport sits under the hero from the first pixel of the page (index.astro), so an
+      observer would start it while the hero still covers it. It starts when START_AT of the section is
+      uncovered, that is, the part of it that is on screen and below the lower edge of the hero. Once, then
+      the listeners go. 0.2 is about when the lower edge of the frame comes out from under the hero (it was
+      0.55, which the user found far too late: 2026-12-09). Raise it to start later, lower it to start sooner.
+      The tablet and the phone have no reveal and need no trigger: the block starts when 55% of the photo is on
+      screen (inspect.ts).
+    */
+    const START_AT = 0.2;
+    const hero = document.querySelector<HTMLElement>('.hero');
+    const uncovered = () => {
+      const box = host.getBoundingClientRect();
+      const top = Math.max(box.top, hero ? hero.getBoundingClientRect().bottom : 0, 0);
+      const bottom = Math.min(box.bottom, window.innerHeight);
+      return (bottom - top) / box.height;
+    };
+    const trigger = (play: () => void) => {
+      let queued = false;
+      const check = () => {
+        queued = false;
+        if (uncovered() < START_AT) return;
+        window.removeEventListener('scroll', queue);
+        window.removeEventListener('resize', queue);
+        play();
+      };
+      const queue = () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(check);
+      };
+      window.addEventListener('scroll', queue, { passive: true });
+      window.addEventListener('resize', queue);
+      check();
+    };
+
+    const cfg = JSON.parse(host.dataset.inspect!) as InspectData;
+    const rows = [...host.querySelectorAll<HTMLElement>('.airport__specs > li')];
+    mountInspect(host, {
+      ...cfg,
+      onDraw: rowsMotion(rows, 1500, 60),
+      trigger: touch ? undefined : trigger,
+    });
+  });
+</script>
 
 <style>
   .airport {
@@ -54,38 +125,53 @@ const rows = [
     object-fit: cover;
   }
 
+  /*
+    The frame, the dimmed outside, the tag block and the dots are drawn on one canvas as big as the section
+    (inspect.ts). The tag text sits on its orange block: the script sets the position and the size of the
+    block (the photo's scale), the padding and the text size are the page's (1.2rem, mono/14).
+  */
   .airport__box {
     position: absolute;
-    top: 14.3rem;
-    left: 27.7rem;
-    width: 73.9rem;
+    inset: 0;
+    pointer-events: none;
   }
-
+  .airport__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
   .airport__tag {
+    position: absolute;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    width: 23.4rem;
-    height: 2.4rem;
     padding: 0 1.2rem;
-    background: var(--orange);
     color: var(--ink);
     white-space: nowrap;
+    /* shown by the script once it has put the block in place */
+    visibility: hidden;
   }
 
-  .airport__frame {
-    height: 73.9rem;
-    border: 1px solid var(--orange);
-  }
-
+  /*
+    Figma 757:62174: the spec table is at x 289, 250 wide, and its last row ends on the bottom edge of the
+    inspection frame (y 731 of 1045). inspect.ts publishes --inspect-s (a design px, in px) and --inspect-x /
+    --inspect-y (the photo's top-left, negative when it is cropped) on .airport. Without them (no script) the
+    fallback is the plain rem position, which is the same at the design size.
+    On a wide, short window the photo is zoomed past the page scale (the table's text is not), so the table is
+    placed by its right edge, which keeps its 19 design px gap to the frame on the photo's scale, and is as wide as
+    the page scale says (25rem), which keeps the proportions of its text and its leaders as in Figma
+    (user, 2026-12-09: it looked bigger than the design). At the design size both scales are 1 and nothing moves.
+    The bottom edge is used so the table still ends on the frame. 104.5rem is the height of the section.
+  */
   .airport__specs {
     position: absolute;
-    top: 80rem;
-    left: 104.4rem;
+    left: calc(var(--inspect-x, 0px) + (289 + 250) * var(--inspect-s, 0.1rem) - 25rem);
+    bottom: calc(104.5rem - var(--inspect-y, 0px) - 731 * var(--inspect-s, 0.1rem));
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
-    width: 30rem;
+    width: 25rem;
   }
   .airport__label,
   .airport__value {
@@ -99,29 +185,35 @@ const rows = [
   }
 
   /*
-    Tablet (Figma 686:41605): the photo alone, 760 tall, no frame and no spec table, and no transition
-    from the hero (the annotation there; index.astro turns the reveal off). The scale and the
-    position of the photo are measured from the Figma crop, on the desktop export.
+    Tablet (Figma 686:41605): 760 tall, no spec table, and no transition from the hero (the annotation
+    there; the photo is a plain section after the hero, index.astro). Figma shows the old photo alone, cropped
+    tall; this is the new photo with the frame, the tag and the dots (user, 2026-12-09), cropped so the aircraft and its frame
+    sit in the middle: object-position 67.5% puts the frame's centre (x 820 of 1512) in the middle of the section.
+    The frame, the tag and the dots are drawn on .airport__box, the same size as the photo (inspect.ts). The tag is
+    as big as the page scale says, never under 2rem tall.
   */
   @media (min-width: 768px) and (max-width: 1100px) {
     .airport {
       height: 76rem;
     }
     .airport__image {
-      object-position: 17% 50%;
-      transform: scale(1.1);
+      object-position: 67.5% 50%;
     }
-    .airport__box,
     .airport__specs {
       display: none;
+    }
+    /* same tag as the industry cards: 10px text, 8 at the sides (user, 2026-12-09) */
+    .airport__tag {
+      --tag-wide: 1.2;
+      min-height: 2rem;
+      padding: 0 0.8rem;
     }
   }
 
   /*
-    Phone (Figma 677:30135): the photo alone, no frame and no spec table. Half a screen tall (asked
-    2026-12-08; Figma draws it 520 on an 852 screen). index.astro makes the box a full screen while the
-    hero covers it; this height is what reduced motion shows.
-    Figma crops a taller version of the shot; this is the desktop export, framed on the aircraft.
+    Phone (Figma 677:30135): no spec table, the new photo with the frame, the tag and the dots (user,
+    2026-12-09; Figma shows the old photo alone). Half a screen tall (asked 2026-12-08; Figma draws it 520 on an 852
+    screen). object-position 61% puts the frame's centre in the middle. The photo is small there, so the tag keeps a size its text fits in (10px text, 2rem tall, 8 at the sides; the same on the industry cards).
   */
   @media (max-width: 767px) {
     .airport {
@@ -129,11 +221,16 @@ const rows = [
       height: 50svh;
     }
     .airport__image {
-      object-position: 36% 50%;
+      object-position: 61% 50%;
     }
-    .airport__box,
     .airport__specs {
       display: none;
+    }
+    .airport__tag {
+      --tag-wide: 1.2;
+      min-width: 10rem;
+      min-height: 2rem;
+      padding: 0 0.8rem;
     }
   }
 </style>

@@ -1,8 +1,10 @@
 ---
 // The open menu of the phone (Figma 686:37990 closed, 686:37679 with the lists folded out). Both
 // "Menu" buttons open it: the hero's and the sticky bar's. A cream sheet over the whole screen: the
-// logo, "close", and three titles that each fold their own list out; any of them can be open. The mark
-// at the right of a title is the FAQ's, and the line under an open one is drawn in ink the same way.
+// logo, "close", the titles, and "request a demo". Products and Success stories fold their own list out
+// (either can be open); Solutions (since 2026-12-09, Figma) and "request a demo" are links with the arrow
+// pointing right. The mark at the right of a title is the FAQ's, and the line under an open one is drawn
+// in ink the same way.
 // The sheet slides in from the right in pixels (src/scripts/menu-pixels.ts).
 // Behaviour: src/scripts/mobile-menu.ts. Not shown above 767px.
 //
@@ -16,7 +18,7 @@ import FoldMark from './FoldMark.astro';
     <a class="mmenu__logo" href="#top" aria-label="strata, back to top">
       <img src="/graphics/brand/logo-strata.svg" alt="strata" width="66" height="16" loading="lazy" />
     </a>
-    <button class="mmenu__close mono-12" type="button" data-menu-close>Close</button>
+    <button class="mmenu__close mono-14" type="button" data-menu-close>Close</button>
   </div>
 
   <!-- data-lenis-prevent: the page's smooth scroll is stopped while the menu is open; this list still scrolls -->
@@ -24,21 +26,36 @@ import FoldMark from './FoldMark.astro';
     <ul class="mmenu__list">
       {phoneMenu.map((group, i) => (
         <li class="mmenu__item">
-          <button class="mmenu__row" type="button" aria-expanded="false" aria-controls={`mmenu-sub-${i}`}>
-            <span class="display-36">{group.label}</span>
-            <FoldMark />
-          </button>
-          <div class="mmenu__fold" id={`mmenu-sub-${i}`}>
-            <div class="mmenu__fold-inner">
-              <ul class="mmenu__sub body-24">
-                {group.items.map((label) => (
-                  <li><a href="#">{label}</a></li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          {group.items ? (
+            <>
+              <button class="mmenu__row" type="button" aria-expanded="false" aria-controls={`mmenu-sub-${i}`}>
+                <span class="display-30">{group.label}</span>
+                <FoldMark />
+              </button>
+              <div class="mmenu__fold" id={`mmenu-sub-${i}`}>
+                <div class="mmenu__fold-inner">
+                  <ul class="mmenu__sub body-24">
+                    {group.items.map((label) => (
+                      <li><a href="#">{label}</a></li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          ) : (
+            <a class="mmenu__row" href={group.href}>
+              <span class="display-30">{group.label}</span>
+              <FoldMark go />
+            </a>
+          )}
         </li>
       ))}
+      <li class="mmenu__item">
+        <a class="mmenu__row" href="/contact" data-demo-trigger>
+          <span class="display-30">Request a demo</span>
+          <FoldMark go />
+        </a>
+      </li>
     </ul>
   </nav>
 </div>
@@ -101,7 +118,7 @@ import FoldMark from './FoldMark.astro';
       width: 5.74rem;
       height: auto;
     }
-    /* a 12px word with a finger-sized area around it */
+    /* a 14px word with a finger-sized area around it */
     .mmenu__close {
       padding: 1.3rem 0 1.3rem 2rem;
       border: 0;
@@ -135,8 +152,8 @@ import FoldMark from './FoldMark.astro';
       right: 0;
       bottom: -1px;
       left: 0;
-      height: 1px;
-      background: var(--ink);
+      height: 0;
+      border-bottom: 1px solid var(--ink);
       transform: scaleX(0);
       transform-origin: right;
     }
@@ -149,7 +166,8 @@ import FoldMark from './FoldMark.astro';
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      min-height: 3.2rem;
+      /* the title is 30px at 90% line height, 27 high, as in Figma (686:37990) */
+      min-height: 2.7rem;
       padding: 0;
       border: 0;
       background: none;

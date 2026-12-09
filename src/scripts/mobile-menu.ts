@@ -53,8 +53,18 @@ export function initMobileMenu(menu: HTMLElement) {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isOpen()) shut();
   });
+  const pathOf = (p: string) => p.replace(/\/$/, '') || '/';
   menu.addEventListener('click', (e) => {
-    if ((e.target as Element).closest('a')) set(false);
+    const link = (e.target as Element).closest('a');
+    if (!link) return;
+    // A link to another page: the page transition (page-transition.ts) takes over, and the menu stays open so
+    // the old page keeps the look it has now under the blocks. A link to this page, or one with a "#": the menu closes
+    // (the page does not reload, page-transition.ts).
+    const url = new URL(link.href, window.location.href);
+    const leaves = url.origin === window.location.origin && pathOf(url.pathname) !== pathOf(window.location.pathname);
+    const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+    if (leaves && plain && !still.matches) return;
+    set(false);
   });
   folds.forEach((row) =>
     row.addEventListener('click', () => row.setAttribute('aria-expanded', String(row.getAttribute('aria-expanded') !== 'true'))),

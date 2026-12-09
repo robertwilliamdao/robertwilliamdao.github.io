@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import MobileMenu from '../components/MobileMenu.astro';
+import NotFound from '../components/NotFound.astro';
+---
+
+<Base
+  title="strata: page not found"
+  description="This page does not exist. Go back to the strata home page."
+  intro={false}
+  pageClass="page-404"
+  pixelEntry
+>
+  <!-- the phone's menu, opened by the Menu button of the header -->
+  <MobileMenu />
+  <NotFound />
+</Base>
+
+<style is:global>
+  /* the page is dark all the way down, so an over-scroll or a tall window never shows the cream of the other pages */
+  html.page-404,
+  html.page-404 body {
+    background: var(--ink);
+  }
+  /*
+    Tablet: no height cap on the root size (tokens.css has one for the one-screen panels of the home page in
+    landscape). The picture takes whatever height is left, so on a wide tablet screen the page scales with the
+    width, as the phone does (the contact and privacy pages do the same).
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    html.page-404 {
+      font-size: calc(var(--vw, 1vw) * 100 / 83.4);
+    }
+  }
+</style>

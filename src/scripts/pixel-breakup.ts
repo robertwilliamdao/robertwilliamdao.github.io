@@ -16,11 +16,12 @@
   Numbers to tune: COLS (pixels across), BEAT (how long the orange shows, as a share of p).
 */
 import { noiseField, rng, token } from './solution-util';
-import { isPhone, screenHeight } from './viewport';
+import { isPhone, isTablet, screenHeight } from './viewport';
 
 // 1512 / 44 = 34px squares at the design width, 393 / 15 = 26px on a phone (the phone's are half again
-// as big as its first version, 22 columns; asked 2026-12-08, for the phone only)
-const COLS = isPhone() ? 15 : 44;
+// as big as its first version, 22 columns; asked 2026-12-08, for the phone only), and 834 / 26 = 32px
+// on a tablet (it had 44 columns; asked 20% bigger on 2026-12-08, then 40% bigger again on -09, tablet only)
+const COLS = isPhone() ? 15 : isTablet() ? 26 : 44;
 const BEAT = 0.022;
 
 /** one threshold per pixel (progress at which it is cut out), bottom first, then clusters and crumbs */

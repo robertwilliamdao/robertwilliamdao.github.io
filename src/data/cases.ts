@@ -1,12 +1,15 @@
-// Case studies, one entry per item of the menu on the left (Figma section-case-studies 530:79852).
-// Case 01 (Velora) is the Figma content. Cases 02-04 are PLACEHOLDERS (see the comment above
-// them). An entry without `content` would stay in the menu but greyed out, and the 20 second
-// auto-play would skip it. To change a case, edit its `content` object and its chart data in
-// case-charts.ts under the same id. Nothing else changes.
+// Case studies, one entry per item of the menu on the left. All four come from the Figma frames
+// "Case studies - 4 companies" (761:68216, updated 2026-12-09): case-study / 01 to 04 (761:68217,
+// 761:68625, 761:69033, 761:69441). Copy, numbers, tables and photos are the Figma ones.
+// Only the chart data is not: Figma draws the same chart in all four frames (with the labels of the
+// round chart changed), so the shapes in case-charts.ts are chosen per case, see the note there.
+// An entry without `content` would stay in the menu but greyed out, and the 20 second auto-play
+// would skip it. To change a case, edit its `content` object and its chart data in case-charts.ts
+// under the same id. Nothing else changes.
 import { caseCharts, type CaseCharts } from './case-charts';
 
 export type CaseContent = {
-  /** name in the label on the card rail: "Case 01 / Velora" */
+  /** name in the label on the card rail: "Case 01 / Torvane" */
   label: string;
   /** short story under the menu */
   summary: string;
@@ -33,14 +36,14 @@ export const CASE_DURATION = 20000;
 
 export const cases: CaseEntry[] = [
   {
-    id: 'velora',
-    name: 'velora',
+    id: 'torvane-aviation',
+    name: 'torvane aviation',
     content: {
-      label: 'Velora',
+      label: 'Torvane',
       summary:
-        'Velora runs ground handling at 14 airports. Its data was split across SAP, SharePoint and its operations systems, and Copilot had no single source to answer from. strata connected them into one layer that Copilot now uses for every answer.',
-      photo: '/images/case-photo.webp',
-      headline: "Velora's teams get answers in seconds instead of hours.",
+        'Torvane Aviation runs ground handling at 14 airports. Its data was split across SAP, SharePoint and its operations systems, and Copilot had no single source to answer from. strata connected them into one layer that Copilot now uses for every answer.',
+      photo: '/images/cases/torvane-aviation.webp',
+      headline: "Torvane's teams get answers in seconds instead of hours.",
       kpis: [
         ['Time to answer', '−99%', 'Questions that took hours of exports now take seconds'],
         ['People asking daily', '1,200+', 'Operations, commercial and finance staff'],
@@ -54,86 +57,82 @@ export const cases: CaseEntry[] = [
         ['Ground equipment out of service', 'Station mgmt', 'Ops systems', '45 min', '6 sec'],
         ['Payroll by station', 'Ground crew', 'SAP', '—', 'Restricted'],
       ],
-      charts: caseCharts.velora,
-    },
-  },
-  // ---- PLACEHOLDER content, cases 02-04 ----
-  // Written for the concept so the menu, the auto-play and the chart change can be seen. There is
-  // no Figma content for these cases. Replace the copy and the numbers (and the chart data in
-  // case-charts.ts) when the real case is written. The photo is the Velora photo until then.
-  {
-    id: 'meridian-air',
-    name: 'meridian air',
-    content: {
-      label: 'Meridian Air',
-      summary:
-        'Meridian Air flies 86 aircraft to 41 cities. Maintenance sat in AMOS, crew rosters in a planning tool, and every fleet question went through a planner. strata connected both to the booking system, and planners now ask in plain words.',
-      photo: '/images/case-photo.webp',
-      headline: "Meridian Air's planners get answers in seconds instead of days.",
-      kpis: [
-        ['Time to answer', '−99%', 'Fleet questions that took a day of exports now take seconds'],
-        ['People asking daily', '640+', 'Planners, engineers and crew schedulers'],
-        ['Reports retired', '85', 'Duplicate exports no longer needed'],
-        ['Access checks', '100%', "strata checks every answer against the asker's access rules"],
-      ],
-      questions: [
-        ['Which aircraft are due a C-check soon?', 'Maintenance', 'AMOS', '1 day', '7 sec'],
-        ["Crew hours left on tonight's rotations", 'Crew planning', 'Crew roster', '3 hrs', '9 sec'],
-        ['Seats sold vs aircraft assigned', 'Network', 'Navitaire', '2 hrs', '12 sec'],
-        ['Spare parts on hand at each base', 'Stores', 'AMOS + Parts', '45 min', '6 sec'],
-        ['Payroll by base', 'Crew planning', 'SAP HR', 'n/a', 'Restricted'],
-      ],
-      charts: caseCharts['meridian-air'],
+      charts: caseCharts['torvane-aviation'],
     },
   },
   {
-    id: 'sahra-air',
-    name: 'sahra air',
+    id: 'brennick-freight',
+    name: 'brennick freight',
     content: {
-      label: 'Sahra Air',
+      label: 'Brennick',
       summary:
-        'Sahra Air sells 9 million seats a year through Amadeus, with fares set in a revenue tool and loyalty data in a third system. strata joined the three, and the revenue team now checks a fare against demand and loyalty status in one question.',
-      photo: '/images/case-photo.webp',
-      headline: "Sahra Air's teams get answers in minutes instead of hours.",
+        "Brennick Freight moves air and road cargo through 9 hubs in Central Europe. Shipment status sat in its transport system, each hub's warehouse software and the customs broker's portal, so planners phoned three teams to answer one customer. strata connected them into one layer that planners and the customer service bot now ask.",
+      photo: '/images/cases/brennick-freight.webp',
+      headline: "Brennick's planners find any shipment without a phone call.",
       kpis: [
-        ['Time to answer', '−97%', 'Fare checks that took an hour now take under two minutes'],
-        ['People asking daily', '380+', 'Revenue, loyalty and hub staff'],
-        ['Reports retired', '62', 'Weekly fare and loyalty exports no longer needed'],
-        ['Access checks', '100%', "strata checks every answer against the asker's access rules"],
+        ['Time to answer', '−94%', 'Shipment questions that took four calls now take one'],
+        ['People asking daily', '380', 'Planners, customer service and hub managers'],
+        ['Internal calls', '−62%', 'Fewer calls between hubs to find a shipment'],
+        ['Access checks', '100%', 'Each customer sees only its own shipments'],
       ],
       questions: [
-        ['Fare vs forecast demand by route', 'Revenue', 'Revenue mgmt + Amadeus', '1 hr', '90 sec'],
-        ['Loyalty members flying this week', 'Loyalty', 'Loyalty', '30 min', '45 sec'],
-        ['Crew cost per flight hour by fleet', 'Finance', 'Crew + Fleet', '2 hrs', '3 min'],
-        ['Catering orders vs seats booked', 'Hub ops', 'Catering + Amadeus', '20 min', '30 sec'],
-        ['Cabin crew pay by base', 'Crew planning', 'SAP HR', 'n/a', 'Restricted'],
+        ['Where is shipment BF-20417 now?', 'Customer service', 'TMS + hub scans', '25 min', '4 sec'],
+        ['Pallets waiting at Brno over 24 hours', 'Hub mgmt', 'Warehouse system', '1 hr', '6 sec'],
+        ['Customs holds this week by lane', 'Compliance', 'Broker portal', '4 hrs', '9 sec'],
+        ['Cost per kg, Vienna to Milan, Q3', 'Finance', 'ERP + TMS', '2 days', '11 sec'],
+        ['Driver hours by route', 'Fleet', 'Telematics', '—', 'Restricted'],
       ],
-      charts: caseCharts['sahra-air'],
+      charts: caseCharts['brennick-freight'],
     },
   },
   {
-    id: 'kestrel-air',
-    name: 'kestrel air',
+    id: 'tessaly-transit',
+    name: 'tessaly transit',
     content: {
-      label: 'Kestrel Air',
+      label: 'Tessaly',
       summary:
-        'Kestrel Air flies freight to 28 airports. Bookings lived in a cargo system, loading plans in the warehouse, and customs status in a broker portal. strata connected them, and the freight desk now sees a shipment from booking to ramp in one answer.',
-      photo: '/images/case-photo.webp',
-      headline: "Kestrel Air's freight desk gets shipment answers in minutes.",
+        'Tessaly Transit runs 64 bus lines and 3 tram lines in a city of 900,000 people. Vehicle locations, ticket taps and depot logs lived in separate systems, so delay reports reached planners the next morning. strata joined them into one layer that the control room and planners ask during the shift.',
+      photo: '/images/cases/tessaly-transit.webp',
+      headline: "Tessaly's control room sees late buses before riders do.",
       kpis: [
-        ['Time to answer', '−96%', 'Shipment questions that took hours now take minutes'],
-        ['People asking daily', '210+', 'Freight desk, warehouse and ramp staff'],
-        ['Reports retired', '48', 'Manual shipment trackers no longer needed'],
-        ['Access checks', '100%', "strata checks every answer against the asker's access rules"],
+        ['Time to answer', '−97%', 'Delay questions answered in the shift, not the next day'],
+        ['People asking daily', '240', 'Control room, planners and depot staff'],
+        ['Reports retired', '85', 'Daily spreadsheets no longer built by hand'],
+        ['Access checks', '100%', 'Rider card data stays with the teams allowed to see it'],
       ],
       questions: [
-        ['Where is this shipment right now?', 'Freight desk', 'Tracking + Cargo mgmt', '2 hrs', '5 min'],
-        ["Customs holds on tomorrow's uplift", 'Customs desk', 'Customs', '4 hrs', '10 min'],
-        ['ULDs free at each hub', 'Warehouse', 'ULD + Warehouse', '45 min', '2 min'],
-        ['Ramp slots open before the next bank', 'Ramp ops', 'Slots + Ramp ops', '1 hr', '3 min'],
-        ['Overtime pay by shift', 'Ground crew', 'SAP HR', 'n/a', 'Restricted'],
+        ['Which lines ran late this morning?', 'Control room', 'Vehicle locations', 'Next day', '5 sec'],
+        ['Riders per trip on tram line 2', 'Planning', 'Ticket taps', '1 day', '7 sec'],
+        ['Buses due for brake checks this week', 'Depot', 'Maintenance logs', '2 hrs', '6 sec'],
+        ['Diesel cost per km by depot', 'Finance', 'ERP', '3 hrs', '10 sec'],
+        ['Rider card history', 'Customer care', 'Card data', '—', 'Restricted'],
       ],
-      charts: caseCharts['kestrel-air'],
+      charts: caseCharts['tessaly-transit'],
+    },
+  },
+  {
+    id: 'quillon-grid',
+    name: 'quillon grid',
+    content: {
+      label: 'Quillon',
+      summary:
+        'Quillon Grid runs the power network for 1.2 million homes across two regions. Meter readings, grid sensors and maintenance logs lived in four systems, so asset risk reports took a week to build. strata connected them into one layer that engineers and outage teams ask before they send a crew.',
+      photo: '/images/cases/quillon-grid.webp',
+      headline: "Quillon's engineers spot failing transformers before outages.",
+      kpis: [
+        ['Time to answer', '−95%', 'Asset reports that took a week now take one question'],
+        ['People asking daily', '520', 'Engineers, outage teams and planners'],
+        ['Outage minutes', '−11%', 'Fewer minutes lost per home in the first year'],
+        ['Access checks', '100%', 'Household meter data stays restricted'],
+      ],
+      questions: [
+        ['Transformers above 90% load today', 'Grid control', 'Grid sensors', '4 hrs', '6 sec'],
+        ['Feeders with repeat faults this year', 'Asset mgmt', 'Maintenance logs', '1 week', '9 sec'],
+        ['Homes affected by outage 4471', 'Outage team', 'Meters + GIS', '30 min', '5 sec'],
+        ['Repair cost per km of cable', 'Finance', 'ERP', '2 days', '12 sec'],
+        ['Meter readings by household', 'Billing', 'Meter data', '—', 'Restricted'],
+      ],
+      charts: caseCharts['quillon-grid'],
     },
   },
 ];

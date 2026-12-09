@@ -10,6 +10,17 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /*
+    The scrollbar's room is always kept, whether the bar is drawn or not. The browser hides the bar of the
+    page for as long as a view transition runs (page-transition.ts, one sweep) and brings it back at the end:
+    without this, the page was laid out 15px wider during the sweep and snapped narrower (and 1% smaller,
+    the rem scale follows the width) when the sweep ended. No effect on a phone (its bar floats).
+  */
+  scrollbar-gutter: stable;
+}
+/* the 404 page has nothing to scroll and no page leads to it with a sweep: it keeps the whole width, as in Figma */
+html.page-404 {
+  scrollbar-gutter: auto;
 }
 
 /*
@@ -89,6 +100,24 @@ button {
   border: 0;
   padding: 0;
   cursor: pointer;
+}
+
+/*
+  Form controls take their text from the style class on them (body-24, mono-14 ...), as a button
+  does, and start with no browser frame: each form draws its own lines.
+*/
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  appearance: none;
 }
 
 /*
@@ -197,6 +226,11 @@ button {
   --btn-on: var(--cream);
   --btn-pad: 1.8rem;
 }
+/* toggle: a pill that fills orange with the pixel sweep when it is switched on (the contact form's systems) */
+[data-btn='toggle'] {
+  --btn-fill: var(--orange);
+  --btn-on: var(--cream);
+}
 [data-btn-fill='kraft'] [data-btn='secondary'],
 [data-btn='secondary'][data-btn-fill='kraft'] {
   --btn-fill: var(--kraft);
@@ -292,6 +326,69 @@ button {
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/*
+  Page transition (src/scripts/page-transition.ts). The canvas of blocks lies over the whole screen, over the
+  sticky bar (100) and the phone menu (200), and takes the clicks while it is there. html.is-pt is the whole
+  ink screen that a page opened by a click starts under (set by Base.astro before the first paint); the
+  animation is a failsafe that takes it away after 4 s if the script never runs.
+*/
+.pt {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  height: 100lvh;
+  z-index: 500;
+  pointer-events: none;
+}
+.pt.is-on {
+  pointer-events: auto;
+}
+html.is-pt::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  height: 100lvh;
+  z-index: 500;
+  background: var(--ink);
+  animation: pt-failsafe 0.01s 4s forwards;
+}
+@keyframes pt-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/*
+  The one-sweep version (src/data/transition.ts, 'single'): the browser shows the old page as a picture
+  and the new page on top of it as a live layer. No cross-fade: the new layer is cut by a clip-path that
+  page-transition.ts animates, so only the part the pixel front has passed shows the new page. html.is-vt
+  (set before the first paint by Base.astro) keeps the new layer empty until that animation starts. The
+  long animation on the group only keeps the transition alive until then (the script ends it earlier with
+  skipTransition()); if the script never runs the new page shows after 1.8 s.
+*/
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.is-vt::view-transition-group(root) {
+  animation: pt-vt-hold 1.8s linear both;
+}
+html.is-vt::view-transition-new(root) {
+  clip-path: polygon(0 0, 0 0, 0 0);
+}
+@keyframes pt-vt-hold {
+  from,
+  to {
+    opacity: 1;
+  }
 }
 
 /* Dev only (Base.astro): press G to show the 12-column grid, margin and gutter 20px. */

@@ -84,6 +84,9 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     padding-bottom: 12rem;
     background: var(--ink);
     color: var(--cream);
+    /* People below is ink too: at a fractional screen scale the cream page showed through the join as a
+       thin line (user, 2026-12-08). One pixel of ink under the section closes it. */
+    box-shadow: 0 1px 0 var(--ink);
   }
 
   .uc__header {
@@ -319,15 +322,15 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     .uc__progress {
       display: block;
       flex: 1;
-      height: 1px;
+      height: 0;
       margin-right: 1.2rem;
-      background: var(--cream-a20);
+      border-bottom: 1px solid var(--cream-a20);
     }
     .uc__progress i {
       display: block;
       width: calc(var(--at, .25) * 100%);
-      height: 1px;
-      background: var(--cream);
+      height: 0;
+      border-bottom: 1px solid var(--cream);
     }
   }
 
@@ -381,15 +384,15 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     .uc__progress {
       display: block;
       flex: 1;
-      height: 1px;
+      height: 0;
       margin-right: 1.2rem;
-      background: var(--cream-a20);
+      border-bottom: 1px solid var(--cream-a20);
     }
     .uc__progress i {
       display: block;
       width: calc(var(--at, .2) * 100%);
-      height: 1px;
-      background: var(--cream);
+      height: 0;
+      border-bottom: 1px solid var(--cream);
     }
   }
   @media (max-width: 1100px) and (prefers-reduced-motion: no-preference) {

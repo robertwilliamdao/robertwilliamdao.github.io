@@ -59,20 +59,20 @@ const num = (px: number) => +(px / 10).toFixed(3); // design px as a number of r
     top: calc(var(--sy) * var(--sk) * 1rem);
     left: 0;
     right: 1px;
-    height: 1px;
-    background: rgba(232, 230, 224, 0.08);
+    height: 0;
+    border-bottom: 1px solid rgba(232, 230, 224, 0.08);
   }
   .stems__gx {
     top: 0;
     bottom: 0;
-    width: 1px;
-    background: rgba(232, 230, 224, 0.08);
+    width: 0;
+    border-right: 1px solid rgba(232, 230, 224, 0.08);
   }
   .stems__stem {
     top: calc((var(--sbase) - var(--sh)) * var(--sk) * 1rem);
-    width: 1px;
+    width: 0;
     height: calc(var(--sh) * var(--sk) * 1rem);
-    background: rgba(232, 230, 224, 0.15);
+    border-right: 1px solid rgba(232, 230, 224, 0.15);
   }
   /* the dot sits on the top of the stem: 3px, 1px above it, flush with its left edge */
   .stems__stem::after {

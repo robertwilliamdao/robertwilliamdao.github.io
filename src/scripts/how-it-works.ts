@@ -84,6 +84,9 @@ const SCENE = {"pts": [[146, 137], [1014, 165], [160, 529], [440, 109], [216, 45
 // same design pixels: fit() sets them from the real box, so the scene always fills its frame.
 const DW = 1138, DH = 856, DCX = 569, DCY = 428, U = 14, M = 70, S = 14, C = 210, P = 28, KF = 6;
 let W = DW, H = DH, CX = DCX, CY = DCY;
+// Figma's stage has no grid line near its top edge in step 01 (above y 78). A canvas taller than the stage
+// has the whole grid up there: without it the top of a tablet's canvas had vertical lines only (user, 2026-12-09)
+let TOPGAP = true;
 const INK = [30, 30, 30], CREAM = [232, 230, 224], ORANGE = [226, 87, 43];
 const cv = root.querySelector('.how__canvas'), g = cv.getContext('2d');
 const ask = initAsk(root.querySelector('[data-ask]'));      // the two chat boxes of step 04 (DOM over the canvas)
@@ -95,12 +98,14 @@ function fit() {
   const px = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10 || 1;
   // Phone (Figma 677:27532): the whole stage scaled to the height of its box and cropped at the
   // sides (0.59 on the 393x852 frame), not below 0.42 on a short screen.
-  const ds = isPhone() ? Math.max((cv.clientHeight || DH * px) / DH, .42 * px) : px;
+  // Tablet: the picture is 20% under the page scale, with more of the lattice around it (user, 2026-12-09).
+  const ds = isPhone() ? Math.max((cv.clientHeight || DH * px) / DH, .42 * px) : isTablet() ? .8 * px : px;
   dsNow = ds;
   if (ask) ask.layout(ds);
   const cw = cv.clientWidth || DW * ds, ch = cv.clientHeight || DH * ds;
   W = cw / ds; H = ch / ds;
   CX = Math.round(W / 2); CY = Math.round(H / 2);      // whole numbers keep the ruler ticks on the lattice
+  TOPGAP = H < DH + M;
   scale = Math.min(Math.max(d * ds, 1), 3);
   cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
   g.setTransform(scale, 0, 0, scale, 0, 0);
@@ -202,7 +207,7 @@ function buildPieces() {
   };
   const xs = [], ys = [];
   for (let x = CX % M; x < W; x += M) xs.push(x);
-  for (let y = CY % M; y < H; y += M) if (y >= CY - 350) ys.push(y);      // Figma has no line above y 78
+  for (let y = CY % M; y < H; y += M) if (!TOPGAP || y >= CY - 350) ys.push(y);      // Figma has no line above y 78 (TOPGAP)
   xs.forEach(x => { for (let y = 0; y < H; y += M) add(x, y, x, Math.min(H, y + M), x === CX ? .14 : .05); });
   ys.forEach(y => { for (let x = 0; x < W; x += M) add(x, y, Math.min(W, x + M), y, y === CY ? .14 : .05); });
   // the two diagonals through the origin, top edge to bottom edge, in 12 pieces each
@@ -387,7 +392,7 @@ function draw() {
     const down = new Path2D(), across = new Path2D(), axisDown = new Path2D(), axisAcross = new Path2D(), top = new Path2D();
     for (let k = -1400; k <= 1400; k += M) {
       addLine(k === 0 ? axisDown : down, PJ(k, -1400), PJ(k, 1400));
-      addLine(k === 0 ? axisAcross : k === -420 ? top : across, PJ(-1400, k), PJ(1400, k));
+      addLine(k === 0 ? axisAcross : k === -420 && TOPGAP ? top : across, PJ(-1400, k), PJ(1400, k));
     }
     strokePath(down, rgba(CREAM, .05)); strokePath(across, rgba(CREAM, .05));
     strokePath(axisDown, rgba(CREAM, .14)); strokePath(axisAcross, rgba(CREAM, .14));
@@ -395,7 +400,7 @@ function draw() {
     const armsU = new Path2D(), armsV = new Path2D();
     for (let u = -RG; u <= RG; u += M) for (let v = -RG; v <= RG; v += M) {
       const d = Math.hypot(u, v); if (d > 1250) continue;
-      const a = 3 * (v === -420 ? later : 1);
+      const a = 3 * (v === -420 && TOPGAP ? later : 1);
       const c = PJ(u, v); if (c[0] < -10 || c[0] > W + 10 || c[1] < -10 || c[1] > H + 10) continue;
       addLine(armsU, PJ(u - a, v), PJ(u + a, v)); addLine(armsV, PJ(u, v - a), PJ(u, v + a));
     }

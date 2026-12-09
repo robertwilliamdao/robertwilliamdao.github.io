@@ -21,6 +21,12 @@
   locked and every part waits in its start state, see the end of Hero.astro. It is released at
   UNLOCK_AT, when everything is in place. With reduced motion the class is never set: the hero is
   simply there and the picture is drawn in its end state.
+
+  Coming back to the page (user, 2026-12-09): the long part, the picture building itself (the first 3.8 s),
+  plays once per visit. When the user has seen it in this tab and now arrives from another page of the site,
+  the picture, the nav bar and the two lines (the header line and the vertical one) are there at once, and
+  only the headline, the lede, the specs and the button play, from QUICK_SHIFT seconds in (see returning()).
+  A reload (F5), an address typed in or a new tab plays it all again.
 */
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
@@ -34,12 +40,43 @@ gsap.registerPlugin(SplitText);
 const END_T = 7;
 /** scroll is released here, after the last text and the CTA are in place */
 const UNLOCK_AT = 6;
+/** the picture's build is over here and the page starts to fill (the first hairline) */
+const BUILD_END = 3.8;
+/** coming back: the headline (4.3 s in the full intro) is pulled to 0.15 s, and the lede, specs and button with it */
+const QUICK_SHIFT = 4.3 - 0.15;
+/** set in sessionStorage (one tab, gone when it closes) once the picture's build has played */
+const SEEN = 'strata-home-seen';
 
 const root = document.documentElement;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 type Lenis = { stop(): void; start(): void };
 const lenis = () => (window as unknown as { lenis?: Lenis }).lenis;
+
+/**
+  True when the picture's build was seen earlier in this tab and this visit is a move inside the site: a click on
+  a link from another page, or Back and Forward. Not a reload (F5), not an address typed in or opened from a
+  bookmark (those have no referrer from this site), and not a new tab or window (the mark lives in
+  sessionStorage, which is per tab).
+*/
+function returning(): boolean {
+  try {
+    if (!sessionStorage.getItem(SEEN)) return false;
+    const type = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+    if (type === 'reload') return false;
+    if (type === 'back_forward') return true;
+    return !!document.referrer && new URL(document.referrer).origin === location.origin;
+  } catch {
+    return false;
+  }
+}
+const markSeen = () => {
+  try {
+    sessionStorage.setItem(SEEN, '1');
+  } catch {
+    /* storage blocked: the build plays every time, as before */
+  }
+};
 
 /** fonts and every picture in the hero, with a cap so a slow network cannot hold the page */
 async function assetsReady(hero: HTMLElement) {
@@ -105,11 +142,31 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   window.scrollTo(0, 0);
   lenis()?.stop();
 
-  await assetsReady(hero);
-  lenis()?.stop();
-
   const left = q('.hero__left');
   const header = q('.hero__header');
+  const logo = q('.hero__logo');
+  const menu = q('.hero__menu'); // phone only, where it stands in for the links
+  const navItems = qa('.hero__nav-item'); // the links, then the request a demo link, left to right
+
+  // coming back to the page: the picture, the nav bar and the two lines are there already, so they are put in
+  // their end state now, before the page transition (if one is running) opens the page. Only the headline, the
+  // lede, the specs and the button play.
+  const quick = returning();
+  if (quick) {
+    endState(gfx);
+    left.style.setProperty('--rule-v', '1');
+    header.style.setProperty('--rule', '1');
+    gsap.set([logo, menu, ...navItems], { visibility: 'visible' });
+  }
+  /** a time of the full intro, as it is in this run */
+  const at = (t: number) => t - (quick ? QUICK_SHIFT : 0);
+
+  await assetsReady(hero);
+  // arriving from the contact page: the pixel blocks of page-transition.ts are still opening, and the
+  // intro must not run under them. Base.astro makes the promise, page-transition.ts releases it; the
+  // cap keeps the page from waiting for ever if that script never runs.
+  await Promise.race([(window as unknown as { __ptWait?: Promise<void> }).__ptWait, wait(6000)]);
+  lenis()?.stop();
 
   /* ---------- text effects, built while the lines are measurable ---------- */
   const dot = getComputedStyle(hero).getPropertyValue('--hero-dot').trim() || '#1e1e1e';
@@ -121,12 +178,9 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   const bodyFx: Fx[] = split.lines.map((line) => cursorReveal(line as HTMLElement, { color: dot, u }));
 
   /* ---------- the parts ---------- */
-  const logo = q('.hero__logo');
-  const menu = q('.hero__menu'); // phone only, where it stands in for the links
-  const navItems = qa('.hero__nav-item'); // the links, then the request a demo link, left to right
   // each item is the link itself (request a demo) or a list item that holds it
   // it writes into the link's word only; the brackets around it (NavLink.astro) stay as they are
-  const navFx: Fx[] = navItems.map((item, i) => labelFlip((item.matches('a') ? item : item.querySelector('a')!).querySelector<HTMLElement>('.navlink__word')!, 31 + i));
+  const navFx: Fx[] = (quick ? [] : navItems).map((item, i) => labelFlip((item.matches('a') ? item : item.querySelector('a')!).querySelector<HTMLElement>('.navlink__word')!, 31 + i));
   const title = q('.hero__title');
   const specHead = q('.hero__spec-heading');
   const rows = qa('.hero__spec-row');
@@ -144,37 +198,43 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
     tl.fromTo(s, { ms: 0 }, { ms: fx.duration, duration: fx.duration / 1000, ease: 'none', onUpdate: () => fx.render(s.ms) }, at);
   };
 
-  /* the picture: the clock runs 1:1 with the timeline, and the move is its own tween */
-  tl.to(gfx.clock, { t: END_T, duration: END_T, ease: 'none' }, 0);
-  tl.to(gfx.clock, { move: 1, duration: 0.9, ease: 'power3.inOut' }, 3.1);
+  /* the picture: the clock runs 1:1 with the timeline, and the move is its own tween (not when coming back) */
+  if (!quick) {
+    tl.to(gfx.clock, { t: END_T, duration: END_T, ease: 'none' }, 0);
+    tl.to(gfx.clock, { move: 1, duration: 0.9, ease: 'power3.inOut' }, 3.1);
+    // the build has played: from now on this tab skips it when the user comes back to the page
+    tl.call(markSeen, [], BUILD_END);
+  }
 
-  /* hairlines: the divider runs down from the top, the header line runs across the whole frame */
-  tl.to(left, { '--rule-v': 1, duration: 0.6 }, 3.8);
-  tl.to(header, { '--rule': 1, duration: 0.6 }, 3.95);
+  if (!quick) {
+    /* hairlines: the divider runs down from the top, the header line runs across the whole frame */
+    tl.to(left, { '--rule-v': 1, duration: 0.6 }, 3.8);
+    tl.to(header, { '--rule': 1, duration: 0.6 }, 3.95);
 
-  /* the logo wipes in from its left edge; each nav link switches on (its slash and brackets with it)
-     and its label writes itself in, letter by letter, left to right */
-  tl.set(logo, { visibility: 'visible' }, 4.2);
-  tl.set(menu, { visibility: 'visible' }, 4.28);
-  tl.fromTo(logo, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4 }, 4.2);
-  navItems.forEach((item, i) => {
-    const at = 4.28 + i * 0.06;
-    tl.set(item, { visibility: 'visible' }, at);
-    addFx(navFx[i], at);
-  });
+    /* the logo wipes in from its left edge; each nav link switches on (its slash and brackets with it)
+       and its label writes itself in, letter by letter, left to right */
+    tl.set(logo, { visibility: 'visible' }, 4.2);
+    tl.set(menu, { visibility: 'visible' }, 4.28);
+    tl.fromTo(logo, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4 }, 4.2);
+    navItems.forEach((item, i) => {
+      const start = 4.28 + i * 0.06;
+      tl.set(item, { visibility: 'visible' }, start);
+      addFx(navFx[i], start);
+    });
+  }
 
   /* headline and lede use the signed-off text effects */
-  headFx.forEach((fx, i) => addFx(fx, 4.3 + i * 0.14));
-  bodyFx.forEach((fx, i) => addFx(fx, 5.0 + i * 0.08));
+  headFx.forEach((fx, i) => addFx(fx, at(4.3) + i * 0.14));
+  bodyFx.forEach((fx, i) => addFx(fx, at(5.0) + i * 0.08));
 
   /* "Specs:" and the spec rows wipe in left to right */
-  tl.fromTo([specHead, ...rows], { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4, stagger: 0.05 }, 5.1);
+  tl.fromTo([specHead, ...rows], { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4, stagger: 0.05 }, at(5.1));
 
   /* CTA wipes in from its left edge, like the spec rows above it */
-  tl.fromTo(cta, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.5 }, 5.2);
+  tl.fromTo(cta, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.5 }, at(5.2));
 
   /* 5.8: hover and click go live (hero-graphic.ts reads the clock). Scroll is released a little later. */
-  tl.call(finish, [], UNLOCK_AT);
+  tl.call(finish, [], at(UNLOCK_AT));
 
   function finish() {
     for (const [el, name] of [[left, '--rule-v'], [header, '--rule']] as const) {

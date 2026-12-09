@@ -171,8 +171,8 @@ import FoldMark from './FoldMark.astro';
     right: 0;
     bottom: -1px;
     left: 0;
-    height: 1px;
-    background: var(--ink);
+    height: 0;
+    border-bottom: 1px solid var(--ink);
     transform: scaleX(0);
     transform-origin: right;
   }
@@ -228,6 +228,14 @@ import FoldMark from './FoldMark.astro';
     padding-top: 2rem;
     margin-left: 6rem;
     color: var(--ink-a60);
+  }
+
+  /* tablet and phone: the dot and the arrow a fifth smaller, 16 for 20 (user, 2026-12-09) */
+  @media (max-width: 1100px) {
+    .faq__row :global(.mark) {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -143,6 +143,33 @@ function initCount(el: HTMLElement) {
   io.observe(el);
 }
 
+/* ---------- page headline ---------- */
+
+/** the longest the headline waits for the page transition to open the page (ms) */
+const PAGE_WAIT_MS = 3000;
+
+/**
+  The headline of a page that is not the home page (the privacy page). It plays the same data-dot sweep as
+  the headlines above, but without waiting to scroll into view: it is at the top. It starts once the fonts
+  are in and the page transition (page-transition.ts) has opened the page, so it does not run under the
+  pixel blocks. The page keeps the headline hidden with CSS until then; adding `is-in` to it is the switch,
+  and it is added in the same frame as the first dots, so the whole headline never shows first. Off with
+  prefers-reduced-motion (the page does not hide it then).
+*/
+export function initPageHeadline(el: HTMLElement) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  (document.fonts?.ready ?? Promise.resolve())
+    .then(() => {
+      // read now, not at load: the promise of a one-sweep transition is made when the new page is first drawn
+      const wait = (window as unknown as { __ptWait?: Promise<void> }).__ptWait;
+      return wait ? Promise.race([wait, new Promise<void>((done) => window.setTimeout(done, PAGE_WAIT_MS))]) : undefined;
+    })
+    .then(() => {
+      el.classList.add('is-in');
+      playHeadline(el);
+    });
+}
+
 /* ---------- start ---------- */
 
 export function initTextReveal() {

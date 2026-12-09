@@ -326,8 +326,8 @@ const first = steps[0];
     content: '';
     position: absolute;
     inset: -1px 0 auto;
-    height: 1px;
-    background: var(--cream-a20);
+    height: 0;
+    border-bottom: 1px solid var(--cream-a20);
     transform: scaleX(var(--k, 1));
     transform-origin: 0 50%;
   }
@@ -385,8 +385,8 @@ const first = steps[0];
     left: 0;
     right: 0;
     top: var(--leader-y);
-    height: 1px;
-    background: var(--orange);
+    height: 0;
+    border-bottom: 1px solid var(--orange);
     transform: scaleX(0);
     transform-origin: left center;
     pointer-events: none;
@@ -401,17 +401,25 @@ const first = steps[0];
     width: calc(40 * var(--u));
     color: var(--cream-a40);
   }
+  /*
+    The square of the active row grows in beside its word and the one before shrinks away; at width 0 its
+    gap is taken back, so a row at rest looks as it did without it.
+  */
   .how__state {
+    --dot: calc(6 * var(--u));
+    --dot-gap: calc(6 * var(--u));
     display: flex;
     align-items: center;
-    gap: calc(6 * var(--u));
+    gap: var(--dot-gap);
+    color: var(--cream-a40);
     text-align: right;
   }
   .how__state i {
-    display: none;
-    width: calc(6 * var(--u));
-    height: calc(6 * var(--u));
+    width: 0;
+    height: var(--dot);
+    margin-right: calc(-1 * var(--dot-gap));
     background: var(--orange);
+    opacity: 0;
   }
   .how__row[data-state='done'] .how__state {
     color: var(--cream);
@@ -424,7 +432,20 @@ const first = steps[0];
     color: var(--orange);
   }
   .how__row[data-state='active'] .how__state i {
-    display: block;
+    width: var(--dot);
+    margin-right: 0;
+    opacity: 1;
+  }
+  /* a new step: the colours of the rows fade across and do not switch at once (user, 2026-12-08, every screen) */
+  @media (prefers-reduced-motion: no-preference) {
+    .how__row,
+    .how__num,
+    .how__state {
+      transition: color 0.45s ease, margin 0.45s ease;
+    }
+    .how__state i {
+      transition: width 0.45s ease, margin 0.45s ease, opacity 0.45s ease;
+    }
   }
   /* live loop (after 2 s of the entrance): the active dot blinks, 600 ms on and 600 ms at 15% */
   .how.is-live .how__row[data-state='active'] .how__state i {
@@ -484,8 +505,8 @@ const first = steps[0];
     content: '';
     position: absolute;
     inset: 0 0 auto;
-    height: 1px;
-    background: var(--cream-a40);
+    height: 0;
+    border-bottom: 1px solid var(--cream-a40);
     transform: scaleX(var(--k, 1));
     transform-origin: 0 50%;
   }
@@ -647,8 +668,8 @@ const first = steps[0];
     content: '';
     position: absolute;
     inset: 0 0 auto;
-    height: 1px;
-    background: var(--cream-a20);
+    height: 0;
+    border-bottom: 1px solid var(--cream-a20);
   }
   .how.is-sol-pre .how__footer::before {
     opacity: 0;
@@ -754,17 +775,18 @@ const first = steps[0];
       gap: calc(8 * var(--u));
     }
     .how__num,
-    .how__state,
     .how__state span {
       display: none;
     }
-    .how__row[data-state='active'] .how__state {
-      display: flex;
+    /* only the square is left of the state, before the name; without it the row's gap is taken back too */
+    .how__state {
+      --dot: 5px;
+      --dot-gap: 0px;
       order: -1;
+      margin-right: calc(-8 * var(--u));
     }
-    .how__state i {
-      width: 5px;
-      height: 5px;
+    .how__row[data-state='active'] .how__state {
+      margin-right: 0;
     }
     .how__row .spec-row__leader {
       --leader-h: 1px;
@@ -888,11 +910,8 @@ const first = steps[0];
       margin: 0 var(--grid-margin);
     }
     .how__state {
-      gap: 0.4rem;
-    }
-    .how__state i {
-      width: 0.4rem;
-      height: 0.4rem;
+      --dot: 0.4rem;
+      --dot-gap: 0.4rem;
     }
     .how__status {
       position: absolute;

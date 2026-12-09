@@ -16,7 +16,7 @@
 // The panel is moved in the same frame as the scroll: the script listens to Lenis (the smooth
 // scroll) when it exists, so the offset and the sticky position never disagree by a frame. Without
 // Lenis it uses the scroll event. With prefers-reduced-motion it does nothing.
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 const EASE = 0.3;
 
@@ -96,8 +96,9 @@ const hook = () => {
 };
 
 export function initSmoothPin({ panel, start = null, naturalTop, end, top: topOpt = 0, exit = true, limit = null }: Options) {
-  // off on the phone: a finger scroll runs ahead of the script, and a late offset shows as a jitter
-  if (isPhone()) return;
+  // off on the phone and the tablet: a finger scroll runs ahead of the script, and a late offset shows as
+  // a jitter, or as gaps between the stacked industry cards (user, 2026-12-08)
+  if (isPhone() || isTablet()) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   let last = NaN;
 

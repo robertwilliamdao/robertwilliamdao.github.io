@@ -23,6 +23,11 @@
   the hover starts. The canvas draws only the pixels, the icon dots and the arrow (and the 1px
   outline of the secondary, which stays on top). Nothing runs while p is not changing.
 
+  data-btn="toggle" (the pills of the contact form, 2026-12-09) is a label that holds a checkbox and a
+  [data-btn-label]. It plays the same sweep when the box is switched on (and backwards when it is
+  switched off) instead of on hover, and rests filled while it is on. It has no icon, and its outline
+  is drawn in the fill colour.
+
   Touch screens (no hover) keep the idle button. Keyboard focus (:focus-visible) plays the hover in
   and blur plays it out. With prefers-reduced-motion the end state shows at once on hover, with no
   pixels and no arrow motion.
@@ -31,6 +36,8 @@
 /** hover in and hover out, in milliseconds (the spec's open item: durations) */
 const IN = 420;
 const OUT = 320;
+/** a toggle (data-btn="toggle") takes this share of those times: 40% shorter */
+const TOGGLE_SPEED = 0.6;
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -115,7 +122,8 @@ function measure(el: HTMLElement, icon: HTMLElement | null): Geo {
     fill: cs.getPropertyValue('--btn-fill').trim(),
     on: cs.getPropertyValue('--btn-on').trim(),
     bw: parseFloat(cs.borderTopWidth) || 0,
-    stroke: cs.borderTopColor,
+    // a toggle's outline is drawn in the colour of its fill: a pill that is on has no other border
+    stroke: el.dataset.btn === 'toggle' ? cs.getPropertyValue('--btn-fill').trim() : cs.borderTopColor,
     dots: [],
     s: 0,
     ix: 0,
@@ -286,7 +294,7 @@ function initButton(el: HTMLElement) {
   const tick = (now: number) => {
     const dt = now - (b.last || now);
     b.last = now;
-    b.p = b.to > b.p ? Math.min(1, b.p + dt / IN) : Math.max(0, b.p - dt / OUT);
+    b.p = b.to > b.p ? Math.min(1, b.p + dt / inMs) : Math.max(0, b.p - dt / outMs);
     render(b);
     if (b.p !== b.to) b.raf = requestAnimationFrame(tick);
     else b.last = 0;
@@ -306,14 +314,30 @@ function initButton(el: HTMLElement) {
     b.raf = requestAnimationFrame(tick);
   };
 
-  el.addEventListener('pointerenter', (e) => {
-    if (e.pointerType === 'mouse' || e.pointerType === 'pen') go(1);
-  });
-  el.addEventListener('pointerleave', () => go(0));
-  el.addEventListener('focus', () => {
-    if (el.matches(':focus-visible')) go(1);
-  });
-  el.addEventListener('blur', () => go(0));
+  const toggle = el.dataset.btn === 'toggle' ? el.querySelector<HTMLInputElement>('input[type="checkbox"]') : null;
+  // a toggle runs 40% faster than a hover (user, 2026-12-09)
+  const inMs = toggle ? IN * TOGGLE_SPEED : IN;
+  const outMs = toggle ? OUT * TOGGLE_SPEED : OUT;
+  if (toggle) {
+    // A toggle (the pills of the contact form, user 2026-12-09) plays on a click, not on hover: the pixels fill it
+    // when the box is switched on and leave when it is switched off, and it rests filled while it is on.
+    // data-fx-ready tells the CSS that this script paints the on state (touch screens get a plain CSS fill).
+    el.setAttribute('data-fx-ready', '');
+    toggle.addEventListener('change', () => go(toggle.checked ? 1 : 0));
+    if (toggle.checked) {
+      b.p = b.to = 1;
+      render(b);
+    }
+  } else {
+    el.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') go(1);
+    });
+    el.addEventListener('pointerleave', () => go(0));
+    el.addEventListener('focus', () => {
+      if (el.matches(':focus-visible')) go(1);
+    });
+    el.addEventListener('blur', () => go(0));
+  }
 
   // a resize while the button is lit: measure again and draw the same p
   new ResizeObserver(() => {

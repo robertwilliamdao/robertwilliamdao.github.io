@@ -1,21 +1,20 @@
 ---
 // One link of the header, used by the hero header and the sticky nav. At rest it is the plain
 // word: "[ " and " ]" are transparent and hang outside it, so showing the brackets never moves the
-// layout. On hover and keyboard focus the brackets are drawn and the letters scramble.
-// `bracketed` is the one link that wears them all the time, "request a demo" (Figma 665:1022).
+// layout. On hover and keyboard focus the brackets are drawn and the letters scramble. Every link is
+// like this, "request a demo" too (user, 2026-12-09; it wore its brackets at rest before).
 // Spec and numbers: reference/nav/ (the bracket CSS below is ported from its reference page).
 interface Props {
   href: string;
   label: string;
   class?: string;
-  bracketed?: boolean;
   [attr: string]: unknown;
 }
-const { href, label, class: className, bracketed, ...rest } = Astro.props;
+const { href, label, class: className, ...rest } = Astro.props;
 // The link is written on one line with nothing around it: its parents use white-space: pre, which
 // would show every line break.
 ---
-<a class:list={['navlink', { 'navlink--set': bracketed }, className]} href={href} aria-label={label} {...rest}><span class="navlink__br navlink__br--l" aria-hidden="true">{'[ '}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span><span class="navlink__word" aria-hidden="true">{label}</span><span class="navlink__br navlink__br--r" aria-hidden="true">{' ]'}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span></a>
+<a class:list={['navlink', className]} href={href} aria-label={label} {...rest}><span class="navlink__br navlink__br--l" aria-hidden="true">{'[ '}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span><span class="navlink__word" aria-hidden="true">{label}</span><span class="navlink__br navlink__br--r" aria-hidden="true">{' ]'}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span></a>
 
 <script>
   import { initNavHover } from '../scripts/nav-hover';
@@ -29,29 +28,29 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
     white-space: pre;
   }
   /*
-    The brackets of a plain link hang outside the word, in the three spaces beside it, so the words sit
-    where Figma has them (the first one on the grid line) and showing the brackets moves nothing. The
-    bracketed link keeps them in the line: its box in Figma runs from "[" to "]".
+    The brackets hang outside the word, in the space beside it, so the words sit where Figma has them
+    (the first one on the grid line, "request a demo" on the page margin) and showing the brackets moves
+    nothing.
   */
-  .navlink:not(.navlink--set) .navlink__br {
+  .navlink .navlink__br {
     position: absolute;
     top: 0;
   }
-  .navlink:not(.navlink--set) .navlink__br--l {
+  .navlink .navlink__br--l {
     right: 100%;
   }
-  .navlink:not(.navlink--set) .navlink__br--r {
+  .navlink .navlink__br--r {
     left: 100%;
   }
   /* the focus ring goes round the brackets, clear of them: wide at the sides, low above and below */
-  .navlink:not(.navlink--set):focus-visible {
+  .navlink:focus-visible {
     outline: none;
   }
-  .navlink:not(.navlink--set):focus-visible::after {
+  .navlink:focus-visible::after {
     content: '';
     position: absolute;
     inset: -.33em -.95em;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--bracket-color, var(--ink));
     pointer-events: none;
   }
   /* the boxes the scramble script puts in the word, each as wide as its real letter */
@@ -66,6 +65,7 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
     2px thick like the corner marks on the rest of the page (user, 2026-12-08; the spec had 1px). The
     sizes are in em, so they follow the text (14px since 2026-12-08).
   */
+  /* --bracket-color: the colour of the brackets and the focus ring, ink unless the bar around them is dark (PageHeader.astro) */
   .navlink__br {
     position: relative;
     display: inline-block;
@@ -97,14 +97,14 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
     top: 0;
     width: 0;
     height: 100%;
-    border-left: 2px solid var(--ink);
+    border-left: 2px solid var(--bracket-color, var(--ink));
   }
   .navlink__br .t1,
   .navlink__br .t2 {
     /* 1px longer than the spec's share: the 2px upright eats that pixel, and on a small screen the foot would vanish */
     width: calc(.333em + 1px);
     height: 0;
-    border-top: 2px solid var(--ink);
+    border-top: 2px solid var(--bracket-color, var(--ink));
   }
   .navlink__br .t1 {
     top: 0;
@@ -141,12 +141,6 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
     transform: scaleX(0);
     transition: transform .1s cubic-bezier(.33, 1, .68, 1);
   }
-  /* bracketed: drawn at rest, hover only scrambles the letters */
-  .navlink--set .navlink__br .v,
-  .navlink--set .navlink__br .t1,
-  .navlink--set .navlink__br .t2 {
-    transform: none;
-  }
   /* enter: the upright grows from its middle (180ms), then the ticks run out (140ms, after 140ms) */
   @media (hover: hover) {
     .navlink:hover .navlink__br .v {
@@ -159,7 +153,7 @@ const { href, label, class: className, bracketed, ...rest } = Astro.props;
       transition: transform .14s cubic-bezier(.33, 1, .68, 1) .14s;
     }
   }
-  /* keyboard focus does the same (the focus ring from global.css stays) */
+  /* keyboard focus does the same */
   .navlink:focus-visible .navlink__br .v {
     transform: none;
     transition: transform .18s cubic-bezier(.65, 0, .35, 1) 0s;

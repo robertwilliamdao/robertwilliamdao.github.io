@@ -1,55 +1,57 @@
 ---
 // Industries intro + four stacked industry cards (second half of section-products-industries).
 // Figma: intro 530:79474, cards 530:79483 / 530:79547 / 530:79608 / 530:79669.
-// Photos: /images/industries/<slug>.webp (from the .png, npm run images), 676x759 each.
+// The card's picture is an image block at every width (src/scripts/inspect.ts, spec in reference/inspect/): the photo
+// public/images/inspect/industry-0N-photo.jpg (Figma's 30% black baked in, 1352x1518), the cream inspection
+// frame, the dimmed outside, the orange tag and the halftone dots from a dot map. Each card plays once, when 55%
+// of its picture is in view. The tablet and the phone take the desktop block and scale it to their picture box
+// (user, 2026-12-09); the old tablet / phone photos (/images/industries/*.webp) and the orange frame of the phone
+// design (Figma 686:37453) are no longer used. The access table of a card has no reveal motion (user, 2026-12-09):
+// it is always shown. The numbers and the tag copy are in src/data/inspect.ts.
+// Tablet: Figma 686:43393 as redrawn on 2026-12-09 (cards 702:64591 ...): no coloured name bar, a 420 x 460 photo
+// ("more room for the photo"), the text beside it. The tablet cards do not stick (user, 2026-12-09).
 // The first three cards stick with a stacked top offset (0 / 30 / 60 design pixels): the first card
 // sits flush against the top of the screen. The fourth does not stick (user request, 2026-12-07): it
 // climbs to its place at 90 and the whole stack scrolls on with it. Every card is 738 high (10%
 // shorter than the Figma 820), so the fourth ends at 828 design pixels there; the page scale is
 // capped by the screen height (tokens.css), so every card is fully visible at its place.
+import { cardInspect } from '../data/inspect';
+
 const industries = [
   {
     tag: 'IND-01',
-    fig: 'Fig. 08.1',
     index: '01 / 04',
     heading: 'Airports & aviation',
     body: 'Airlines, ground handlers and the airport each keep their own record of the same flight. strata joins them into one layer, so a delay at gate B reaches ops, crew planning and finance at the same moment.',
     rows: [['Flight schedule', 'All partners'], ['Gate & stand ops', 'Ops control'], ['Ground equipment', 'Station mgmt'], ['Crew rosters', 'Restricted', true]],
     bar: 'kraft',
-    img: 'airports-aviation',
     top: 0,
   },
   {
     tag: 'IND-02',
-    fig: 'Fig. 08.2',
     index: '02 / 04',
     heading: 'Logistics & cargo',
     body: 'One shipment touches the airline, the forwarder, the warehouse and customs, and each tracks it in its own system. strata lines those records up, so your team can find a pallet without calling three companies.',
     rows: [['Air waybills', 'Forwarders'], ['Warehouse scans', 'Warehouse team'], ['Customs status', 'Brokers'], ['Rates & contracts', 'Finance only']],
     bar: 'steel',
-    img: 'logistics-cargo',
     top: 30,
   },
   {
     tag: 'IND-03',
-    fig: 'Fig. 08.3',
     index: '03 / 04',
     heading: 'Transport & smart cities',
     body: 'Rail, bus and road operators run on separate timetables and sensors. strata connects them for planners and control rooms, and keeps rider data behind the right permissions.',
     rows: [['Timetables', 'Public'], ['Vehicle telemetry', 'Control room'], ['Ridership', 'Planners'], ['Incident reports', 'Restricted']],
     bar: 'orange',
-    img: 'transport-smart-cities',
     top: 60,
   },
   {
     tag: 'IND-04',
-    fig: 'Fig. 08.4',
     index: '04 / 04',
     heading: 'Energy & utilities',
     body: 'Meters, grid sensors and maintenance logs describe the same assets from different systems. strata gives each team one view with clear owners, so engineers catch a failing transformer before customers lose power.',
     rows: [['Meter readings', 'Billing team'], ['Grid sensors', 'Operators', true], ['Asset records', 'Engineering'], ['Outage reports', 'All teams']],
     bar: 'ink',
-    img: 'energy-utilities',
     top: 90,
   },
 ];
@@ -67,13 +69,17 @@ const industries = [
   </div>
 
   <div class="ind__stack">
-    {industries.map((c) => (
+    {industries.map((c, i) => (
       <article class="card" data-bar={c.bar} style={`--top: ${c.top}`}>
         <div class="card__media">
-          <img class="card__img" src={`/images/industries/${c.img}.webp`} alt="" width="676" height="759" loading="lazy" />
-          <div class="card__focus">
-            <p class="card__tag mono-12"><span>{c.tag}</span><span>{c.fig}</span></p>
-            <div class="card__box"></div>
+          {/* the photo, the frame, the dimmed outside and the dots (canvas) and the tag text, at every width */}
+          <div class="card__inspect" data-inspect={JSON.stringify(cardInspect[i])}>
+            <img class="card__img" src={`/images/inspect/industry-0${i + 1}-photo.jpg`} alt="" width="1352" height="1518" loading="lazy" />
+            <canvas class="card__canvas" data-inspect-canvas aria-hidden="true"></canvas>
+            <p class="card__spot mono-12 m-mono-10 t-mono-10" data-inspect-tag role="img" aria-label={`${cardInspect[i].spot.label}, ${cardInspect[i].spot.code}`}>
+              <span data-label>{cardInspect[i].spot.label}</span>
+              <span data-code>{cardInspect[i].spot.code}</span>
+            </p>
           </div>
         </div>
 
@@ -129,8 +135,17 @@ const industries = [
   // either: it moves with the page. The name in the bar builds when a card has reached its place
   // (industries-pin.ts reads its top).
   import { initSmoothPin } from '../scripts/smooth-pin';
+  // The picture of each card: photo, frame, dimmed outside, tag and dots, played once per card, at every width
+  // (src/scripts/inspect.ts). The access table of the card is not part of it: no reveal motion.
+  import { mountInspect } from '../scripts/inspect';
+  import type { InspectData } from '../data/inspect';
   document.querySelectorAll<HTMLElement>('.ind').forEach((root) => {
     initIndustriesPin(root);
+    root.querySelectorAll<HTMLElement>('.card').forEach((card) => {
+      const host = card.querySelector<HTMLElement>('.card__inspect[data-inspect]');
+      if (!host) return;
+      mountInspect(host, JSON.parse(host.dataset.inspect!) as InspectData);
+    });
     const stack = root.querySelector<HTMLElement>('.ind__stack');
     if (!stack) return;
     const cards = [...root.querySelectorAll<HTMLElement>('.card')];
@@ -227,6 +242,19 @@ const industries = [
   .card + .card {
     margin-top: calc((var(--top) - 120) * 0.1rem);
   }
+  /*
+    Desktop: the last card has 80 under its photo, not 30 (user, 2026-12-09), so the two side lines and the
+    line between photo and text run on, 50 further, down to the cover photo of the case studies. It is
+    50 taller than the other cards and its photo keeps its size.
+  */
+  @media (min-width: 1101px) {
+    .card:last-child {
+      height: 78.8rem;
+    }
+    .card:last-child .card__media {
+      padding-bottom: 8rem;
+    }
+  }
   .card[data-bar='steel'] { --bar-bg: var(--steel); }
   .card[data-bar='orange'] { --bar-bg: var(--orange); }
   .card[data-bar='ink'] { --bar-bg: var(--ink); --bar-fg: var(--cream); }
@@ -243,26 +271,44 @@ const industries = [
     min-height: 0;
     object-fit: cover;
   }
-  /* orange focus frame + tag over the photo (offset from the photo's top-left) */
-  .card__focus {
-    position: absolute;
-    top: 16rem;
-    left: 12.8rem;
-    width: 48rem;
+
+  /*
+    The picture of the card (inspect.ts): the photo fills the block like a cover image, the canvas over it
+    draws the dimmed outside, the frame, the tag block and the dots, and the tag text sits on its orange block
+    (the script sets the block's position and size, the padding and text size are the page's). The photo is on
+    show from the start; only what is drawn on it comes in. Same block at every width; the tablet and the phone
+    only change the box it fills.
+  */
+  .card__inspect {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--ink);
   }
-  .card__tag {
+  .card__inspect .card__img {
+    position: absolute;
+    inset: 0;
+  }
+  .card__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .card__spot {
     display: flex;
+    position: absolute;
     align-items: center;
     justify-content: space-between;
-    width: 20rem;
-    height: 2rem;
-    padding: 0 0.8rem;
-    background: var(--orange);
+    padding: 0 1.2rem;
+    color: var(--ink);
     white-space: nowrap;
-  }
-  .card__box {
-    height: 48rem;
-    border: 1px solid var(--orange);
+    pointer-events: none;
+    /* shown by the script once it has put the block in place */
+    visibility: hidden;
   }
 
   .card__text {
@@ -355,36 +401,59 @@ const industries = [
   }
 
   /*
-    ---------- tablet (Figma 686:43393, intro and cards) ----------
-    Photo and text side by side (407 | 387), the same stacked pinning as desktop. No orange frame over
-    the photos. The cards are one height, the tallest of the four in Figma.
+    ---------- tablet (Figma 686:43393, redrawn by the user on 2026-12-09: intro 702:64584, cards 702:64591,
+    702:65224, 702:65279, 702:65334) ----------
+    Each card is 794 wide (the page inside its 20 margin) and 508 tall: a hairline on top (inside the margins, not
+    across the page), 24 down a 420 x 460 photo (more room for the photo than the 407 wide one before), 24 under it
+    (the user cut the 64 under the photo to 24 in Figma on 2026-12-09).
+    The text sits beside it: 32 from the photo, so 342 wide. The coloured name bar of the older tablet design is
+    gone. The cards do NOT stick: they follow each other as a plain list (user, 2026-12-09; Figma names them
+    "sticky top 30 / 60 / 90 / 120"). To bring the stacking back: `position: sticky`, `top: calc(3rem + var(--top) *
+    2.5rem / 30)` and the two margin formulas of the desktop rule with 2.5rem / 30 in place of 0.1rem, and take the
+    tablet out of initIndustriesPin (industries-pin.ts); a 25 step shows no sliver of the photo, a 30 step does.
+    The photo block is the desktop one (inspect.ts), scaled to its 420 x 460 box. The intro is 440 wide with its label 80 below the accordion.
   */
   @media (min-width: 768px) and (max-width: 1100px) {
     .ind__intro {
-      grid-template-columns: minmax(0, 407fr) minmax(0, 387fr);
-      height: 24.8rem;
+      display: block;
+      height: auto;
     }
     .ind__copy {
+      gap: 2rem;
       width: auto;
-      max-width: 38.3rem;
-      padding: 4rem 0 0 2rem;
+      max-width: 44rem;
+      padding: 8rem 0 2.4rem;
     }
-    .card {
-      grid-template-columns: minmax(0, 407fr) minmax(0, 387fr);
-      height: 54.1rem;
-    }
-    .card__media {
-      padding: 2rem 2rem 2rem 2rem;
-    }
-    .card__focus {
+    .ind__intro-right {
       display: none;
     }
+    .card {
+      grid-template-columns: minmax(0, 420fr) minmax(0, 374fr);
+      grid-template-rows: 46rem;
+      align-content: start;
+      position: static;
+      height: 50.8rem;
+      margin: 0 var(--page-pad);
+      padding: 2.4rem 0;
+    }
+    .card + .card {
+      margin-top: 0;
+    }
+    .card__media {
+      padding: 0;
+    }
     .card__text {
-      padding: 5.4rem 2.4rem 2.4rem;
+      padding: 0 0 0 3.2rem;
+      border-left: 0;
     }
     .card__bar {
-      height: 2.4rem;
-      padding-top: 0.6rem;
+      display: none;
+    }
+    /* the tag on the photo: 10px text, 8 at the sides, drawn 20% longer (user, 2026-12-09; --tag-wide is read by inspect.ts) */
+    .card__spot {
+      --tag-wide: 1.2;
+      min-height: 2rem;
+      padding: 0 0.8rem;
     }
     .card__inner {
       gap: 3.2rem;
@@ -408,7 +477,7 @@ const industries = [
     /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
     .card__title,
     .card__body {
-      max-width: 33.8rem;
+      max-width: 34.2rem;
     }
   }
 
@@ -417,6 +486,8 @@ const industries = [
     The cards follow each other with nothing pinned: photo, then the text, both as wide as the page
     inside its 12 margin, with no side lines. As in Figma only the first photo is darkened by 40%, and
     the orange frame sits right of and below the middle. No coloured name bar there.
+    The photo is the desktop block (inspect.ts) scaled to its box, with its cream frame, tag and dots, and without
+    the 40% darkening of the first photo (user, 2026-12-09: take the desktop frame and scale it).
   */
   @media (max-width: 767px) {
     .ind__intro {
@@ -443,27 +514,14 @@ const industries = [
       padding: 2.4rem 0 0;
     }
     .card__media {
+      height: 39.3rem;
       padding: 0;
     }
-    .card:first-child .card__media::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: var(--ink);
-      opacity: 0.4;
-    }
-    .card__img {
-      display: block;
-      height: 39.3rem;
-    }
-    .card__focus {
-      z-index: 1;
-      top: 8.5rem;
-      left: 7.9rem;
-      width: 24.9rem;
-    }
-    .card__box {
-      height: 24.9rem;
+    /* the tag on the photo: 10px text, 8 at the sides, drawn 20% longer (user, 2026-12-09; --tag-wide is read by inspect.ts) */
+    .card__spot {
+      --tag-wide: 1.2;
+      min-height: 2rem;
+      padding: 0 0.8rem;
     }
     .card__text {
       padding: 0 0 2.4rem;

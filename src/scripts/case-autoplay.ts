@@ -177,9 +177,22 @@ export function initCaseAutoplay(root: HTMLElement) {
   });
   document.addEventListener('visibilitychange', sync);
 
+  // The photos of the other cases are lazy and sit in hidden panels, so they would start to load only when
+  // their case opens, in the middle of the photo fade. They are fetched once the menu is first on screen.
+  let warmed = false;
+  const warmPhotos = () => {
+    if (warmed) return;
+    warmed = true;
+    root.querySelectorAll<HTMLImageElement>('.cases__photo').forEach((img) => {
+      const src = img.getAttribute('src');
+      if (src) new Image().src = src;
+    });
+  };
+
   new IntersectionObserver(
     ([entry]) => {
       inView = entry.isIntersecting;
+      if (inView) warmPhotos();
       sync();
     },
     { threshold: 0 },

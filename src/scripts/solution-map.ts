@@ -12,6 +12,7 @@
                 monospace until the user decides
 */
 import { clamp, eio, eo, rng } from './solution-util';
+import { isTablet } from './viewport';
 
 export const SHOW_LINKS = true;
 export const MAP_FONT = '12px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
@@ -145,6 +146,12 @@ export function drawMapExtras(g: CanvasRenderingContext2D, c: Extras) {
     const y = CY + n.v;
     const kl = K(nodeStart(n) + 0.45, 0.35);
     if (kl <= 0) continue;
+    // tablet: the picture column is narrower than the map, so a name that an edge would cut in half is left out
+    if (isTablet()) {
+      const width = g.measureText(n.label).width;
+      const from = n.side === 'l' ? x - 15 - width : x + 15;
+      if (from < 4 || from + width > W - 4) continue;
+    }
     const t = n.label.slice(0, Math.ceil(n.label.length * kl));
     g.globalAlpha = 0.45 * fade;
     g.textAlign = n.side === 'l' ? 'right' : 'left';

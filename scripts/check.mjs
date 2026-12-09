@@ -88,7 +88,19 @@ for (const [width, height] of sizes) {
   }
 
   // fit
-  for (const sel of phone ? ['.hero', '.how__sticky'] : PANELS) {
+  const tablet = width >= 768 && width <= 1100;
+  // (only the home page has what we do: the other pages, run with --url, skip this)
+  if (tablet && (await page.evaluate(() => !!document.querySelector('.problem__intro')))) {
+    // what we do: the intro sticks on top and the headline at the bottom, so the two must fit one screen together
+    const r = await page.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const h = (s) => document.querySelector(s).offsetHeight;
+      return { need: h('.problem__intro') + h('.problem__headline') + 10 * rem, vh: innerHeight };
+    });
+    if (r.need > r.vh) fail(`what we do: intro and headline need ${r.need.toFixed(0)} of ${r.vh}`);
+    else console.log(`  ok   what we do intro and headline fit together (${r.need.toFixed(0)} of ${r.vh})`);
+  }
+  for (const sel of phone ? ['.hero', '.how__sticky'] : tablet ? PANELS.filter((s) => s !== '.problem__left') : PANELS) {
     const r = await page.evaluate((s) => {
       const el = document.querySelector(s);
       if (!el) return null;

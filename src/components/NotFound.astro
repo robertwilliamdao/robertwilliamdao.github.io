@@ -1,0 +1,253 @@
+---
+// The 404 page, "layer not found". Figma node 743:29410 (desktop 1512x982), 746:29451 (tablet 834x1194) and
+// 746:29484 (phone 393x852), all on ink. The page is one screen: the dark header (PageHeader.astro), then the
+// picture, then a strip with the headline on the left and the text and "back to home" on the right (stacked
+// on the phone). The picture takes the height the strip and the header leave (desktop 690 of 982, tablet 952
+// of 1194, phone 477 of 852), so it follows the window. Its motion is src/scripts/notfound-graphic.ts, from the
+// user's handoff in reference/404/.
+//
+// Differences from Figma, on purpose: the body text is cream (Figma has pure white, there is no white
+// token), "request a demo" in the header wears no brackets at rest (user, 2026-12-09, for every header), and
+// the phone header has the plain strata wordmark the rest of the page uses (the frame still draws the old
+// logo with the diamond).
+// Motion: the entrance of the nav bar, the lines, the label, the headline, the text and the button is the
+// hero's, in src/scripts/notfound-intro.ts (start states at the end of the style block below). The button's
+// hover is the page's button effect (data-btn).
+import PageHeader from './PageHeader.astro';
+---
+
+<div class="nf">
+  <PageHeader dark />
+
+  <main class="nf__main">
+    <div class="nf__stage" data-graphic>
+      <canvas class="nf__canvas" aria-hidden="true"></canvas>
+      <noscript><img class="nf__still" src="/images/404-still.png" alt="" width="1512" height="982" /></noscript>
+    </div>
+
+    <div class="nf__content">
+      <div class="nf__heading">
+        <p class="nf__label section-label mono-14"><span class="section-label__text">404 not found</span></p>
+        <h1 class="nf__title display-90 t-display-64 m-display-48">layer<br />not found</h1>
+      </div>
+
+      <div class="nf__body">
+        <p class="nf__text body-20 t-body-18 m-body-18">The page you were looking for does not exist. You may have entered the wrong address or we may have moved the page.</p>
+        <a class="nf__cta cta button-14" href="/" data-btn="secondary">
+          <span data-btn-label>back to home</span>
+          <i class="cta__icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  import { initNotFoundGraphic } from '../scripts/notfound-graphic';
+  import { initNotFoundIntro } from '../scripts/notfound-intro';
+  const stage = document.querySelector<HTMLElement>('.nf__stage');
+  if (stage) initNotFoundGraphic(stage);
+  const page = document.querySelector<HTMLElement>('.nf');
+  if (page) initNotFoundIntro(page);
+</script>
+
+<style>
+  .nf {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+    background: var(--ink);
+    color: var(--cream);
+    --focus: var(--cream);
+  }
+  .nf__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* the picture: whatever height is left between the header and the strip */
+  .nf__stage {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 24rem;
+    overflow: hidden;
+    background: var(--ink);
+  }
+  .nf__canvas,
+  .nf__still {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .nf__still {
+    object-fit: cover;
+  }
+
+  /* the strip: 241 high at 1512, headline left, text and button right, all sitting on the bottom padding */
+  .nf__content {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: var(--grid-margin);
+    border-top: 1px solid transparent;
+  }
+  /* the line above the strip is its own element, so the entrance can draw it in (--rule, as the header's line) */
+  .nf__content::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: 0;
+    left: 0;
+    height: 0;
+    border-top: 1px solid var(--cream-a20);
+    transform: scaleX(var(--rule, 1));
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .nf__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+  /* the marker is cream at 60% here, not the orange of the page's labels */
+  .nf__label::before {
+    background: var(--cream-a60);
+  }
+  .nf__title {
+    color: var(--cream);
+  }
+  .nf__body {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 4rem;
+    width: 40rem;
+  }
+  .nf__text {
+    width: 37.1rem;
+    color: var(--cream);
+  }
+
+  /* the secondary button of the page, in cream on ink: it fills cream on hover and the label turns ink */
+  .nf__cta {
+    --cta-w: 22.1rem;
+    --btn-fill: var(--cream);
+    --btn-on: var(--ink);
+    border-color: var(--cream);
+    color: var(--cream);
+  }
+  .nf__cta :global(.cta__icon b) {
+    background: var(--cream);
+  }
+
+  /*
+    Entrance (notfound-intro.ts): every part waits hidden, and the script shows it at its time. `.is-in` on the
+    page ends the waiting for good. The animation is a failsafe that shows the part after 8 s if the script never
+    runs (the privacy title does the same). Not with reduced motion: nothing waits then.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    .nf:not(.is-in) :global(.ph),
+    .nf:not(.is-in) .nf__content {
+      --rule: 0;
+    }
+    .nf:not(.is-in) :global(.ph--dark)::after,
+    .nf:not(.is-in) .nf__content::before {
+      animation: nf-line 0.01s 8s forwards;
+    }
+    .nf:not(.is-in) :global(.ph__logo),
+    .nf:not(.is-in) :global(.ph__menu),
+    .nf:not(.is-in) :global(.ph__nav-item),
+    .nf:not(.is-in) :global(.ph__nav-right),
+    .nf:not(.is-in) .nf__label,
+    .nf:not(.is-in) .nf__title,
+    .nf:not(.is-in) .nf__text,
+    .nf:not(.is-in) .nf__cta {
+      visibility: hidden;
+      animation: nf-show 0.01s 8s forwards;
+    }
+  }
+  @keyframes nf-show {
+    to {
+      visibility: visible;
+    }
+  }
+  @keyframes nf-line {
+    to {
+      transform: scaleX(1);
+    }
+  }
+  /*
+    The nav label effect (nav-fx.ts) makes these while a link writes its label in: the real label holds the
+    link's width and the flipping text sits over it in the same cell with no width of its own, so nothing
+    around it moves. The script puts the plain text back when it ends (the same rules as Hero.astro).
+  */
+  .nf :global(.fx-nav) {
+    display: inline-grid;
+  }
+  .nf :global(.fx-nav__real),
+  .nf :global(.fx-nav__fx) {
+    grid-area: 1 / 1;
+  }
+  .nf :global(.fx-nav__fx) {
+    width: 0;
+    overflow: visible;
+  }
+  .nf:not(.is-in) :global(.fx-nav__real) {
+    visibility: hidden;
+  }
+
+  /* tablet (Figma 746:29451): the headline 474 wide, the text 320 beside it, button 215 x 48 */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .nf__stage {
+      min-height: 30rem;
+    }
+    .nf__heading {
+      gap: 2rem;
+    }
+    .nf__body {
+      gap: 3.2rem;
+      width: 32rem;
+    }
+    .nf__text {
+      width: auto;
+    }
+    .nf__cta {
+      --btn-pad: 1.6rem;
+      --cta-w: 21.5rem;
+    }
+  }
+
+  /* phone (Figma 746:29484): the strip is a column, 24 above and below, 12 at the sides, 32 between the parts */
+  @media (max-width: 767px) {
+    .nf__stage {
+      min-height: 20rem;
+    }
+    .nf__content {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3.2rem;
+      padding: 2.4rem var(--grid-margin);
+    }
+    .nf__heading {
+      gap: 2rem;
+    }
+    .nf__body {
+      gap: 2.4rem;
+      width: 100%;
+    }
+    .nf__text {
+      width: auto;
+    }
+    .nf__cta {
+      --btn-pad: 1.6rem;
+      --cta-w: 21.5rem;
+    }
+  }
+</style>

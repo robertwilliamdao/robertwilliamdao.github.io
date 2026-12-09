@@ -74,10 +74,16 @@ const RESET_BELOW = 0.9;
   frame starts; the squares grow from 0.8 and the links travel from 1.7.
 */
 const MAP_PACE: [number, number][] = [[0, 0.55], [0.35, 1.8], [1, 3.9]];
+/*
+  Tablet: the same, and the map is further on at first sight (the frame and the first squares) and built
+  sooner, because the user asked for everything of The solution to show up earlier there (2026-12-08).
+*/
+const MAP_PACE_TABLET: [number, number][] = [[0, 0.9], [0.2, 2.2], [1, 3.9]];
 const mapAt = (x: number) => {
-  const i = Math.max(1, MAP_PACE.findIndex(([at]) => x <= at));
-  const [x0, e0] = MAP_PACE[i - 1];
-  const [x1, e1] = MAP_PACE[i];
+  const pace = isTablet() ? MAP_PACE_TABLET : MAP_PACE;
+  const i = Math.max(1, pace.findIndex(([at]) => x <= at));
+  const [x0, e0] = pace[i - 1];
+  const [x1, e1] = pace[i];
   return e0 + (e1 - e0) * clamp((x - x0) / (x1 - x0));
 };
 
@@ -472,10 +478,11 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
   };
 
   /*
-    Phone: the text of step 01 is simply there (user, 2026-12-08). Nothing on the page is built or taken
-    apart, so the change to step 02 and back plays like any other. Only the map follows the scroll.
+    Phone and tablet: the text of step 01 is simply there (user, 2026-12-08), so it shows through the
+    first holes of the break-up. Nothing on the page is built or taken apart, so the change to step 02
+    and back plays like any other. Only the map follows the scroll.
   */
-  if (isPhone() && !still) {
+  if ((isPhone() || isTablet()) && !still) {
     sol.R = 1;
     sol.E = mapAt(0);
     root.classList.add('is-live');

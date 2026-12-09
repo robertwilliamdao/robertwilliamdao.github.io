@@ -53,7 +53,7 @@ strata is an invented brand for a data intelligence layer: multi-industry, with 
 - Chart text 12–14px.
 
 ## Assets
-The user exports every graphic from Figma and drops it in the repo (suggested folder: `/public/graphics`). Use those files as given. Do not redraw graphics in code unless asked. Graphics include:
+The user exports every graphic from Figma and drops it in the repo (suggested folder: `/public/graphics`). Use those files as given. Exporting is the default. If the user allows it for a named asset, you may fetch it from Figma yourself with the Figma MCP; ask first, and never fetch on your own judgment. Do not redraw graphics in code unless asked. Graphics include:
 - hero big + hero small
 - 4 problem cards
 - 5 how-it-works step graphics + 5 mini charts
@@ -73,12 +73,12 @@ Default stack if the user names none: Next.js (or Astro) + CSS variables + GSAP/
 - Motion should feel built and drawn: lines draw in, elements move or grow into place. **Avoid plain opacity fades** as the main effect.
 - **Products layered graphic (4 layers):** the active tab shows its layer with full detail. Layers above it show an empty plane at about 18% opacity. Layers below it keep their content at about 30% opacity with a solid outline. The box's vertical edges are solid from the base up to the active layer and faint above it. When the tab changes, the solid edge line grows up or down to the new layer, and the newly active layer's details draw in.
 - **How it works:** 5 steps scroll-pinned. The isometric field tilts and boxes snap onto lattice dots. The step list on the side updates Done / Active / Queued, and the readout numbers count up.
-- **Industries:** 4 cards stick with stacked top offsets (0 / 30 / 60 / 90px: the first card sits flush at the top of the screen, the 30px step comes from the layer names), and every card must be fully visible when it is pinned.
+- **Industries:** 4 cards stick with stacked top offsets (0 / 30 / 60 / 90px: the first card sits flush at the top of the screen, the 30px step comes from the layer names), and every card must be fully visible when it is pinned. Desktop only. The tablet and phone cards do not stick (user, 2026-12-09); they follow each other as a plain list.
 - **Spec-table leaders and dividers:** can draw in left to right on enter.
-- **Hero reveal (done):** the airport section waits pinned under the hero and the hero scrolls away like a curtain. The page length stays hero + airport.
+- **Hero reveal (done):** the airport section waits pinned under the hero and the hero scrolls away like a curtain. The page length stays hero + airport. Desktop only: on phone and tablet the photo under the hero is a plain section that scrolls up after the hero, with no pin, zoom or depth (user, 2026-12-09, a trial).
 - **Case studies menu (done):** the menu is sticky; the line under the open case fills left to right in 20 seconds, then the next case with content opens. The pointer over the menu does not stop the line.
 - **Case chart change (done):** when another case opens, the stems morph from the previous case's heights and the radial chart blooms out of its hub (`case-charts-anim.ts`).
-- **Hero to airport depth (done):** the hero darkens and casts a shadow as it leaves, the photo settles from a zoom, and the orange frame and spec table rise into place (`reveal-depth.ts`, numbers in `index.astro`).
+- **Hero to airport depth (done):** the hero darkens and casts a shadow as it leaves, and the photo settles from a zoom; the frame, tag and dots zoom with it so they stay on the aircraft, and the spec table stays still (`reveal-depth.ts`, numbers in `index.astro`).
 - **Eased pinning (done):** a sticky panel glides into its pin and out of it instead of stopping dead (`smooth-pin.ts`). Built for the airport (exit only) and the What we do left panel. Not yet on how it works, industries and the case menu; ask the user before adding it there.
 
 ## Hero intro
@@ -87,6 +87,16 @@ Spec: `reference/hero/hero-intro-spec.md`. Reference to compare against: `refere
 - Open items from the spec, built as variables: reticle color (`--hero-reticle` in `Hero.astro`, ink now, cream is the alternative); `HOVER_STACK_LIFT` and `HOVER_RETICLE` in `hero-graphic.ts` (both on); `MATRIX_N` in `hero-graphic.ts` (11 as in the spec; the old export `hero-graphic.svg` shows a 9x9 matrix and 26 nodes, ask the user which is right).
 - Node cap: at most 48 live nodes. Nodes that are leaving still show for 1.6 s, so a burst of clicks can show up to about 65 on screen for a moment.
 - Touch devices get no reticle, no stack lift and no drop. Reduced motion shows the end state, with no drift or flips.
+
+## Image blocks (airport photo and the 4 industry cards)
+Handoff 2026-12-09 (a second one the same day replaced card 04 only): spec in `reference/inspect/`. One component, `src/scripts/inspect.ts`; numbers and tag copy in `src/data/inspect.ts`; photos and PNG dot maps in `public/images/inspect/`. Mounted from `Airport.astro` and `Industries.astro` at every width.
+- A block is the photo (cover), one canvas over it (dimmed outside, 1px cream outline, orange tag block, halftone dots; `lift` adds to the dot colours to match Figma's Linear Dodge copy, card 04 only) and the tag text as DOM. The photo is always on show; only the frame, dim, tag and dots animate, once.
+- Everything on the block follows the photo's crop (`--inspect-s/-x/-y`). The tag block is min(photo scale, page scale) of its design size, bottom-left on the frame's top-left corner, never narrower than its text; the crop is nudged up when a wide, short window would cut the tag off the top.
+- Start: cards at 55% in view (or 90% of what the window can show, for a photo taller than the window, such as a phone held sideways). Desktop airport at 20% uncovered below the hero (`START_AT` in `Airport.astro`). Reduced motion shows the end state.
+- Airport spec table: desktop only, wipes in row by row, anchored by its right edge, 25rem wide. The cards keep their Source / Access table, with no motion.
+- Tablet and phone: same block scaled to the photo box. Figma draws the old photo alone there, so frame, tag and dots (no table) are an addition the user asked for. Tag: 10px text (`t-mono-10`, `m-mono-10`, not Figma styles), 8px at the sides, 20% longer (`--tag-wide: 1.2`, read by `inspect.ts`).
+- Tablet industries (Figma 686:43393, redrawn 2026-12-09): 420x460 photo, 24 above and below, no name bar, cards do not stick; the recipe for the old stacking is in the comment of the tablet block in `Industries.astro`. Phone: photo 39.3rem tall, nothing pinned.
+- Open: airport photo is 1x only; the tag numbers (B12, 4417, TX-218) are invented; cards 02 and 03 lack Figma's Screen-blend dots layer (about 4% of pixels differ).
 
 ## Copy rules
 Copy on the page is final unless the user changes it. If you must write new text: plain, specific, active voice. No em dashes, no adverbs, no "not X but Y" lines, no punchy pull-quote headlines. Every number on the page is invented for the concept. Keep the numbers consistent with each other.
@@ -100,10 +110,10 @@ Things the user decided or asked for in the first sessions (2026-12-05 and 2026-
 - Smooth scroll stays light. It was raised once ("I see nothing") and then eased a little; `LERP = 0.085` is the accepted feel.
 - Hero: always exactly 100svh with everything visible at every screen size; the body is 2 lines; the small chart and the spec table are 1.1x the page scale.
 - What we do: the tagline is `mono/14` like every other tagline. The left frame (body, table, headline) is one screen tall and sticky while the 4 cards slide in on the right. The 4-row table there writes its " days" unit in `display/48`.
-- Airport and industries: use the exported photo only. Ignore the graphics drawn over the photos in Figma.
+- Airport and industries: the photos come from the image-block handoff (`public/images/inspect/`, spec in `reference/inspect/`), with the frame, tag and dots drawn live on top. See "Image blocks".
 - The 4 What we do cards, Four products one layer, and use cases: the graphic is an image in Figma, so each is an `<img>` of the SVG export in `public/graphics`.
 - How it works ("the solution"): the scroll scene comes from the user's Claude chat demo, kept in `reference/howitworks-scroll-demo.html` and ported into `src/scripts/how-it-works.ts` (`@ts-nocheck`). The canvas fills its frame; two black side bands were rejected as a bug.
-- Industries: the first card sticks flush to the top with no padding, every card is fully visible while pinned, the section was cut 10% shorter, and the last card must not overlap the case study image.
+- Industries: the first card sticks flush to the top with no padding, every card is fully visible while pinned, the section was cut 10% shorter, and the last card must not overlap the case study image. On desktop the last card has 80px under its photo (user, 2026-12-09), so the side lines and the line between photo and text run down to the case cover.
 - Case studies: the menu, summary, photo, headline, KPIs, table and charts change with the case that is open. The content lives in `src/data/cases.ts` and the chart data in `src/data/case-charts.ts`; only case 01 (Velora) is from Figma, cases 02–04 are placeholders written for the concept.
 - Footer: laid out on the grid after "the footer is off" feedback.
 - Hero intro: the first version (in the user's order, with a preload line and a full-screen picture) was replaced on 2026-12-06 by the handoff spec in `reference/hero/`. See the Hero intro section. The text effects (headline data-dot reveal, body pixel cursor A) are the ones from `reference/strata-text-animation-reference.html`.
@@ -213,11 +223,12 @@ These rules exist because the same corrections came back more than once: type si
 ### Motion
 - Add no animation, transition or scroll-triggered motion until the user asks for phase 3. Until then, the only motion in the build is Lenis smooth scroll, the how-it-works scene, the hero intro, the hero reveal with its depth (the airport waits pinned under the hero while the hero scrolls away), eased pinning (airport exit, What we do panel), the case study menu line (fills in 20 seconds, then the next case opens) and the chart change when a case opens, all asked for by the user. The hover colors of the use-case cards are instant, with no transition.
 - Smooth-scroll feel changes only through `LERP` in `smooth-scroll.ts`. Add no other scroll easing.
-- The native scroll position stays intact. After any change, one sticky section (what we do or industries) still pins and releases correctly. A panel with eased pinning has no transform once it is pinned, and its entry and exit are smooth (sample its top edge every 70px of scroll: the step changes steadily, with no jump).
+- The native scroll position stays intact. After any change, one sticky section (what we do, or industries on desktop) still pins and releases correctly. A panel with eased pinning has no transform once it is pinned, and its entry and exit are smooth (sample its top edge every 70px of scroll: the step changes steadily, with no jump).
 - `prefers-reduced-motion: reduce` turns off Lenis and any later motion.
 
 ### Assets
 - Use the graphics and images the user exported as given, from `public/graphics` and `public/images`. Do not redraw, recompress or recolor them.
+- The user exporting is the default. Fetch an asset from Figma yourself only when the user allows it for that asset. Then treat it like an export: save it as given in `public/graphics` or `public/images`, do not recompress or recolor it, and say in the report that you fetched it. Figma's asset URLs expire after 7 days, so never use one as a runtime `src`.
 - A graphic that Figma shows as an image is an `<img>` of the exported file. A missing file gets a named `placeholder-*` file and a line in Open items. Never invent a drawing.
 - Every image fills its Figma box with no bands: `object-fit: cover`, or `contain` when Figma shows the whole picture. Check at the widest and narrowest checked viewport.
 - Every `<img>` has `width`, `height` and `alt` (empty for decoration), and `loading="lazy"` below the hero.
@@ -228,7 +239,11 @@ These rules exist because the same corrections came back more than once: type si
 These are the only allowed departures from the rules above. Add a new one only when the user approves it.
 - Hero spec table and hero chart: text scale 1.1×.
 - Hero lede: exactly 2 lines.
-- Industries sticky offsets: 0 / 30 / 60 / 90px, with the first card flush with the top of the screen.
+- Industries sticky offsets (desktop only): 0 / 30 / 60 / 90px, with the first card flush with the top of the screen.
+- Industries last card (desktop): 80px under its photo, not 30, so the side lines run down to the case cover.
+- Text on the photo tags is 10px on tablet and phone (`t-mono-10`, `m-mono-10`), which is not a Figma text style (user, 2026-12-09).
+- The tag block is drawn 20% longer on tablet and phone (`--tag-wide: 1.2`).
+- Tablet and phone airport photo and industry photos carry the frame, tag and dots; Figma shows the photo alone there.
 - Hero spec table values `240+` connectors and `6 sec` median answer are invented until real numbers exist.
 - Hairline offsets like 374 where the grid gives 373: grid line + 1px.
 - FAQ list and footer split are off the grid on purpose (811 of 1512, `--end-split` in `tokens.css`), so the FAQ questions line up with the footer headline.
@@ -276,8 +291,9 @@ npm run shot -- .problem --name what-we-do-pinned --offset 600
 .claude/launch.json     dev server entry for the Claude desktop app (strata-dev)
 public/fonts/           MonarkRegular.ttf, 42dotSans-Variable.ttf, 42dotSans-OFL.txt (declared in src/styles/fonts.css)
 public/graphics/        SVG exports from Figma, a folder per use: brand, deco, hero, icons, problem, products
-public/images/          photos: airport.png, case-cover.png, case-photo.png, placeholder-footer.svg
-public/images/industries/   one PNG per industry card, named like the card (airports-aviation.png)
+public/images/          photos: case-cover.png, case-photo.png, placeholder-footer.svg
+public/images/inspect/      airport and industry photos with their dot maps (airport-photo.jpg, industry-01-photo.jpg, industry-01-dots.png ...)
+public/images/industries/   the old industry card photos; the page no longer uses them
 public/images/people/       one PNG per person, firstname-lastname.png
 reference/              the user's demo files the code was ported from; not served
 scripts/                check.mjs, shot.mjs (Playwright)
@@ -285,12 +301,14 @@ shots/                  screenshot output, git-ignored
 src/pages/index.astro   the one page, sections in order
 src/layouts/Base.astro  head, font preloads, --vw script, .is-intro, dev grid overlay (press G)
 src/components/         one file per section, plus charts/ (answer stems, source radial)
-src/data/               data that changes per case (cases.ts, case-charts.ts)
-src/scripts/            vanilla TS: smooth-scroll, smooth-pin, hero-intro, hero-graphic, text-fx, reveal-depth, how-it-works, case-autoplay, case-charts-anim
+src/data/               data that changes per case (cases.ts, case-charts.ts) and the image block numbers (inspect.ts)
+src/scripts/            vanilla TS: smooth-scroll, smooth-pin, hero-intro, hero-graphic, text-fx, reveal-depth, how-it-works, case-autoplay, case-charts-anim, inspect
 src/styles/             tokens.css, fonts.css, typography.css, global.css
 ```
 
 New fonts go in `public/fonts` and get an `@font-face` in `fonts.css` plus a preload in `Base.astro`. New graphics and photos go in `public/graphics` and `public/images`, as exported, never recompressed or recolored.
+
+404 page: `src/pages/404.astro`, `src/components/NotFound.astro`, animation in `src/scripts/notfound-graphic.ts`. Spec, source script and still image from the designer's handoff are in `reference/404/` (`404-graphic.js` is the source of every number; tuning variables are at the top of `notfound-graphic.ts`).
 
 ## Current status
 As of 2026-12-06. Nothing here is recorded in the code or git history.
@@ -313,10 +331,10 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 | Section | State | Left to do |
 |---|---|---|
 | Hero | built, new intro (spec in `reference/hero/`) with hover and click, the airport is revealed under it as it scrolls away, measured checks pass | the user reviews the intro in a real browser; decide the matrix size (11x11 or 9x9); side-by-side with Figma |
-| Airport | built with the photo, no graphics on top | side-by-side |
+| Airport | built with the image block (photo, frame, tag, dots; spec table on desktop) | side-by-side |
 | What we do | built, left panel sticky and fits, body text 520px wide (5 lines as in Figma) | side-by-side; the 4 card graphics are the user's SVG exports |
 | How it works | built, scroll scene from the demo | side-by-side with state frames 02–05; the scene file is `@ts-nocheck` |
-| Four products + industries | built, accordion works, industries cut 10% and the last card clears the case image | side-by-side with tab frames 02–04; no layered-graphic motion yet |
+| Four products + industries | built, accordion works, industries cut 10% and the last card clears the case image, industries use the image block | side-by-side with tab frames 02–04; no layered-graphic motion yet |
 | Case studies | 4 cases (01 from Figma, 02–04 placeholders), content from `src/data/cases.ts`, sticky menu with the 20 s line and auto-switch, charts animate on change | real content and chart data for 02–04; side-by-side |
 | Use cases, team | built, carousel works, card hover colors from Figma 551:119526 | side-by-side; exported hover icons; final team photos |
 | FAQ | closed list of 8 questions | answers, open-state design, accordion |
@@ -326,7 +344,7 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 - The hero intro ends with a snap of at most half a pixel: GSAP rounds the moving picture to whole pixels and the static layout is fractional. Not visible.
 - `public/graphics/hero/hero-graphic.svg` is only the `<noscript>` fallback now. It is an older export and differs from the spec (9x9 matrix, 26 nodes, top plane about 50px higher). The canvas takes plane size, plane gap and grid step from Figma node `600:2676` and the origins from the spec.
 - Fonts are TTF; the 42dot Sans variable file is 5.6 MB. Convert to subset WOFF2 before launch. The Monark web-embedding license is unchecked.
-- The photos are unoptimised PNGs (`airport.png` about 2 MB). The rule is to use exports as given, so ask the user before converting.
+- The photos are unoptimised PNGs. The rule is to use exports as given, so ask the user before converting.
 - `footer-image.png` sits in the project root and is not used.
 
 ### Next steps, in order

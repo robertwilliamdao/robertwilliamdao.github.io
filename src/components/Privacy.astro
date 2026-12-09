@@ -1,0 +1,390 @@
+---
+// The privacy page, "Privacy & notices". Figma node 743:29404 (2026-12-09): desktop 737:27406 (1512),
+// tablet 737:28062 (834), phone 737:28267 (393). The header and the footer are the page's own parts
+// (PageHeader.astro, Footer.astro); this file is the title row and the body between them.
+//
+// Layout at 1512, on the 12-column grid:
+//   title row 324 high, the title sits on column 5 (517) and ends 40 above the line.
+//   body: the list of the six parts at the left (393 wide, 1px hairline), then the text from column 5.
+//   Each part is a small line over 24px text, 601 wide; a hairline across the rest of the width sits
+//   between two parts. 70 above the first part, 160 below the last.
+// Tablet: the list is 260 wide, the text is 20px and fills the rest (40 on both sides).
+// Phone: no list at the left; the same six parts are tabs at the bottom of the screen, with a line over them
+//   that fills as you read (Figma 737:29284, "privacy-tabs [sticky bottom]"). They slide up and down like
+//   the case study tabs of the home page (user, 2026-12-09).
+// Behaviour: src/scripts/privacy-toc.ts (the open part follows the scroll; a click goes to a part).
+// Not designed in Figma (open items): hover of the list items and tabs (none is invented here), and what
+// "the line fills" measures (built as how far down the text you have read).
+import { privacy, EMAIL } from '../data/privacy';
+
+// one paragraph, with the {email} mark turned into the address as a link
+const parts = (text: string) => text.split('{email}');
+---
+
+<main class="pv" data-privacy>
+  <div class="pv__intro">
+    <h1 class="pv__title display-80 t-display-64 m-display-48">Privacy <br />&amp; notices</h1>
+  </div>
+
+  <div class="pv__body">
+    <!-- desktop and tablet: the six parts at the left, the open one in ink, the others in ink/40 -->
+    <aside class="pv__side">
+      <nav class="pv__toc" aria-label="On this page">
+        <ol>
+          {privacy.map((s, i) => (
+            <li>
+              <a class="pv__toc-item mono-16 t-mono-14" href={`#${s.id}`} data-link={s.id} aria-current={i === 0 ? 'true' : undefined}>
+                <span>{s.toc}</span>
+                <span>{s.index}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </aside>
+
+    <div class="pv__main">
+      <div class="pv__content" data-content>
+        {privacy.map((s, i) => (
+          <>
+            {i > 0 && <hr class="pv__rule" />}
+            <section class="pv__section" id={s.id} aria-labelledby={`${s.id}-label`} data-section>
+              <h2 class="pv__label mono-14 m-mono-12" id={`${s.id}-label`}>{s.label}</h2>
+              {s.blocks.map((b) =>
+                'list' in b ? (
+                  <ul class="pv__list body-24 t-body-20 m-body-20">
+                    {b.list.map((item) => <li>{item}</li>)}
+                  </ul>
+                ) : (
+                  <p class="pv__text body-24 t-body-20 m-body-20">
+                    {parts(b.p).map((text, k, all) => (
+                      <>
+                        {text}
+                        {k < all.length - 1 && <a class="pv__link" href={`mailto:${EMAIL}`}>{EMAIL}</a>}
+                      </>
+                    ))}
+                  </p>
+                ),
+              )}
+            </section>
+          </>
+        ))}
+      </div>
+    </div>
+
+    <!-- phone only: the same parts as tabs at the bottom of the screen (they slide in while the text is read); the line over them is how far you have read -->
+    <nav class="pv__tabs" aria-label="On this page">
+      <div class="pv__progress" aria-hidden="true"><i></i></div>
+      <div class="pv__tabs-scroll" data-tabs-scroll>
+        <ol class="pv__tabs-list mono-16 m-mono-12">
+          {privacy.map((s, i) => (
+            <li>
+              <a class="pv__tab" href={`#${s.id}`} data-link={s.id} aria-current={i === 0 ? 'true' : undefined}>
+                <span class="pv__tab-index">{s.index}</span>
+                <span class="pv__tab-name">{s.tab}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </nav>
+  </div>
+</main>
+
+<script>
+  import { initPrivacyToc } from '../scripts/privacy-toc';
+  import { initPageHeadline } from '../scripts/text-reveal';
+  const root = document.querySelector<HTMLElement>('[data-privacy]');
+  if (root) initPrivacyToc(root);
+  // the title shows through the dot sweep when the page opens (the same effect as the other headlines)
+  const title = document.querySelector<HTMLElement>('.pv__title');
+  if (title) initPageHeadline(title);
+</script>
+
+<style>
+  .pv {
+    --pv-cols:
+      calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter))
+      calc(var(--grid-col) + var(--grid-gutter))
+      minmax(0, 1fr);
+    /* the space under the last part, in the text column and (so the list stops with the text) in the list's column */
+    --pv-end: 16rem;
+    background: var(--cream);
+    color: var(--ink);
+  }
+
+  /* ---------- title row: 324 high, the title ends 40 above the line (the line is inside the 40, as in Figma) ---------- */
+  .pv__intro {
+    display: grid;
+    grid-template-columns: var(--pv-cols);
+    align-items: end;
+    min-height: 32.4rem;
+    padding-bottom: calc(4rem - 1px);
+    border-bottom: 1px solid var(--ink-20);
+  }
+  .pv__title {
+    grid-column: 3;
+  }
+  /*
+    The title waits hidden until its dot sweep starts (initPageHeadline in text-reveal.ts adds .is-in). If the
+    script never runs, the animation shows it after 8 s, the same failsafe the hero intro has.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    .pv__title {
+      visibility: hidden;
+      animation: pv-title-show 0.01s 8s forwards;
+    }
+    .pv__title.is-in {
+      visibility: visible;
+      animation: none;
+    }
+  }
+  @keyframes pv-title-show {
+    to {
+      visibility: visible;
+    }
+  }
+
+  /* ---------- body: the list at the left, the text from column 5 ---------- */
+  .pv__body {
+    display: grid;
+    grid-template-columns: var(--pv-cols);
+  }
+  /*
+    The list follows the reader (sticky, 14 from the top of the screen, as far as it is from the top of the box
+    at rest) and stops where the last part ends (user, 2026-12-09): the bottom padding here is the same as the
+    text column's (--pv-end), and a sticky box moves only inside the content box of its parent, so the list
+    can never go lower than the last line of text. The hairline at its right still runs the whole height.
+  */
+  .pv__side {
+    grid-column: 1;
+    padding: 1.4rem var(--grid-margin) var(--pv-end);
+    border-right: 1px solid var(--ink-20);
+  }
+  .pv__toc {
+    position: sticky;
+    top: 1.4rem;
+  }
+  .pv__toc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--ink-20);
+    color: var(--ink-40);
+  }
+  .pv__toc-item[aria-current='true'] {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+  }
+  /* switching from one part to the next fades the text and the line under it, colour only (user, 2026-12-09); the phone's tabs fade below */
+  @media (prefers-reduced-motion: no-preference) {
+    .pv__toc-item {
+      transition:
+        color 0.4s ease,
+        border-color 0.4s ease;
+    }
+  }
+
+  .pv__main {
+    grid-column: 3;
+    min-width: 0;
+    padding: 7rem var(--grid-margin) var(--pv-end) 0;
+  }
+  .pv__content {
+    display: flex;
+    flex-direction: column;
+    gap: 6rem;
+  }
+  .pv__section {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    /*
+      The text box is 601 wide in Figma; the hairlines run the whole width of the column. It is 595 here: the
+      page's font sets a hair narrower than Figma's, so at 601 two lines took one more word than Figma's
+      ("what you type. Nothing", "analytics. If that"). At 595 every line breaks where Figma's does.
+    */
+    max-width: 59.5rem;
+    /* a click in the list stops the part a little under the top of the screen */
+    scroll-margin-top: 4rem;
+  }
+  .pv__label {
+    margin: 0;
+  }
+  /* the line sits in the gap above its place (Figma draws it 1px up), so the gaps stay 60 and 60 */
+  .pv__rule {
+    height: 1px;
+    margin: -1px 0 0;
+    border: 0;
+    background: var(--ink-20);
+  }
+  /* the bullets stand outside the text, which starts 36 in (Figma: ms-[36px] on every item) */
+  .pv__list li {
+    margin-left: 3.6rem;
+    list-style: disc outside;
+  }
+  /* Figma's bullet is the font's own dot, smaller than the browser's disc */
+  .pv__list li::marker {
+    content: '\2022\00a0\00a0\2009';
+  }
+  .pv__link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+
+  /* the tabs are for the phone */
+  .pv__tabs {
+    display: none;
+  }
+
+  /*
+    ---------- tablet (Figma 737:28062; 834 wide) ----------
+    1rem is 10px of the 834 frame (the page file takes the height cap off the root size). The list is 260
+    wide, the title row 260 high, the title on the page margin.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .pv {
+      --pv-end: 8rem;
+    }
+    .pv__body {
+      grid-template-columns: 26rem minmax(0, 1fr);
+    }
+    .pv__intro {
+      display: flex;
+      min-height: 26rem;
+      padding-right: var(--grid-margin);
+      padding-left: var(--grid-margin);
+    }
+    .pv__main {
+      grid-column: 2;
+      padding: 4rem 4rem var(--pv-end);
+    }
+    .pv__content {
+      gap: 4.8rem;
+    }
+    .pv__list li {
+      margin-left: 3rem;
+    }
+  }
+
+  /*
+    ---------- phone (Figma 737:28267; 393 wide) ----------
+    One column, margin 12. The tabs are not part of the page: they wait under the screen, slide up once
+    the reader is about 20% into the text and slide down again once the text has gone past, the same slide
+    as the case study tabs (user, 2026-12-09). The look and the slide are CSS here; privacy-toc.ts only says when, with
+    .is-reading on the page.
+  */
+  @media (max-width: 767px) {
+    .pv__intro {
+      display: block;
+      min-height: 0;
+      padding: 5.6rem var(--grid-margin) calc(3.2rem - 1px);
+    }
+    .pv__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pv__side {
+      display: none;
+    }
+    .pv__main {
+      grid-column: 1;
+      padding: 3.2rem var(--grid-margin) 5.6rem;
+    }
+    .pv__content {
+      gap: 4rem;
+    }
+    .pv__section {
+      gap: 2rem;
+    }
+    .pv__list li {
+      margin-left: 3rem;
+    }
+
+    .pv__tabs {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      padding-bottom: 1.2rem;
+      background: var(--cream);
+      transform: translateY(100%);
+      visibility: hidden;
+      transition:
+        transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1),
+        visibility 0s 0.45s;
+    }
+    .pv.is-reading .pv__tabs {
+      transform: none;
+      visibility: visible;
+      transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pv__tabs,
+      .pv.is-reading .pv__tabs {
+        transition: none;
+      }
+    }
+    /* the line over the tabs: ink/20 track, ink fill, as long as the share of the text you have read */
+    .pv__progress {
+      height: 1px;
+      background: var(--ink-20);
+    }
+    .pv__progress i {
+      display: block;
+      height: 1px;
+      background: var(--ink);
+      transform: scaleX(var(--pv-p, 0));
+      transform-origin: left;
+    }
+    /* the six tabs are 120 wide each in a box with a 1px line; the box scrolls sideways */
+    .pv__tabs-scroll {
+      overflow-x: auto;
+      padding: 0 var(--grid-margin);
+      scrollbar-width: none;
+    }
+    .pv__tabs-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .pv__tabs-list {
+      display: flex;
+      width: max-content;
+      border: 1px solid var(--ink-20);
+    }
+    .pv__tab {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      width: 12rem;
+      /* the line at the left is inside the 120, so the text of the second tab on starts 1px later */
+      padding: 0.8rem 1.3rem;
+      color: var(--ink);
+    }
+    .pv__tabs-list li + li .pv__tab {
+      border-left: 1px solid var(--ink-20);
+    }
+    .pv__tab-index {
+      color: var(--ink-a60);
+    }
+    .pv__tab[aria-current='true'] {
+      background: var(--ink);
+      color: var(--cream);
+    }
+    .pv__tab[aria-current='true'] .pv__tab-index {
+      color: var(--cream);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .pv__tab,
+      .pv__tab-index {
+        transition:
+          background-color 0.4s ease,
+          color 0.4s ease;
+      }
+    }
+  }
+</style>

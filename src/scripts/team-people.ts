@@ -5,16 +5,20 @@
   not count), or a person has keyboard focus, or a photo is tapped (touch screen). Then
     - their description types on in the column left of the rule, behind the pixel cursor (text-fx.ts),
     - every other face is partly covered by pixels: some squares of a COLS x COLS grid, most of them
-      over the face. The squares are orange (user, 2026-12-08).
+      over the face. The squares are ink at 95% (user, 2026-12-08; they were orange before), and the
+      photo under them drops to DIM (50%) as they land (user, 2026-12-09, to try).
   Leaving plays both backwards. Moving from one photo to the next swaps them with no wait.
 
-  Phone (Figma 703:66487). One description is always open, under the row of its person; the first one
-  on load. Tapping another person folds it away and unfolds theirs, while the tapped portrait stays
-  where it is on the screen. No pixels over the faces: there is no hover to explain them.
+  Phone (Figma 703:66487). A description opens under the row of its person. Nobody is open on load
+  (user, 2026-12-09; the frame draws the first one open): the first description opens on the first tap.
+  Tapping another person folds it away and unfolds theirs, while the tapped portrait stays
+  where it is on the screen. From the first tap on, the other faces are partly covered by the same
+  pixels as on desktop (user, 2026-12-08); on load all faces are clear. Tapping the picked
+  person again lifts the pixels, and once more puts them back.
 
   Tablet (Figma 703:66303). The same as the phone, with three people to a row.
 
-  Numbers to tune: COLS and COVER (the pixels), IN_MS, OUT_MS, TEXT_SPEED, LINE_GAP, LEAVE_MS.
+  Numbers to tune: COLS and COVER (the pixels), DIM, IN_MS, OUT_MS, TEXT_SPEED, LINE_GAP, LEAVE_MS.
   Reduced motion: everything switches at once.
 */
 import { gsap } from 'gsap';
@@ -28,6 +32,8 @@ gsap.registerPlugin(SplitText);
 /** squares across a face, and the share of them that cover it */
 const COLS = 6;
 const COVER = 0.55;
+/** how visible a covered photo stays between its squares (1 = as it is) */
+const DIM = 0.5;
 /** ms for the squares to land and to leave */
 const IN_MS = 420;
 const OUT_MS = 300;
@@ -61,7 +67,7 @@ function typeOn(p: HTMLElement) {
 }
 type Typing = ReturnType<typeof typeOn>;
 
-/* ---------- desktop: the pixels over a face ---------- */
+/* ---------- the pixels over a face ---------- */
 
 interface Square {
   col: number;
@@ -95,6 +101,7 @@ function squares(index: number): Square[] {
 
 interface Face {
   box: HTMLElement;
+  photo: HTMLElement;
   squares: Square[];
   canvas: HTMLCanvasElement | null;
   p: number;
@@ -103,6 +110,7 @@ interface Face {
 
 /** draw a face's squares at its progress, on whole device pixels so no seam opens between two of them */
 function paint(f: Face, color: string) {
+  f.photo.style.opacity = f.p > 0 ? String(1 - (1 - DIM) * f.p) : '';
   if (f.p <= 0) {
     f.canvas?.remove();
     f.canvas = null;
@@ -132,15 +140,61 @@ function paint(f: Face, color: string) {
   }
 }
 
-function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[]) {
+/** the squares over all the faces: show(i) covers every face but person i's, show(null) clears them all */
+function covers(cards: HTMLElement[]) {
   const faces: Face[] = cards.map((card, i) => ({
     box: card.querySelector<HTMLElement>('.person__face')!,
+    photo: card.querySelector<HTMLElement>('.person__photo')!,
     squares: squares(i),
     canvas: null,
     p: 0,
     target: 0,
   }));
-  const orange = token('--orange');
+  const shade = token('--ink-a95');
+  let running = false;
+  let last = 0;
+
+  const tick = (time: number) => {
+    const dt = (time - last) * 1000;
+    last = time;
+    let busy = false;
+    for (const f of faces) {
+      if (f.p === f.target) continue;
+      f.p = f.target > f.p ? Math.min(f.target, f.p + dt / IN_MS) : Math.max(f.target, f.p - dt / OUT_MS);
+      paint(f, shade);
+      if (f.p !== f.target) busy = true;
+    }
+    if (!busy) {
+      gsap.ticker.remove(tick);
+      running = false;
+    }
+  };
+
+  return {
+    faces,
+    show(except: number | null) {
+      faces.forEach((f, i) => {
+        f.target = except !== null && i !== except ? 1 : 0;
+        if (reduced.matches) {
+          f.p = f.target;
+          paint(f, shade);
+        }
+      });
+      if (running || reduced.matches) return;
+      running = true;
+      last = gsap.ticker.time;
+      gsap.ticker.add(tick);
+    },
+    /** the squares are measured in px: draw them again at a new window size */
+    repaint() {
+      faces.forEach((f) => paint(f, shade));
+    },
+  };
+}
+
+function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[]) {
+  const pixels = covers(cards);
+  const { faces } = pixels;
 
   /* the description that is on screen: `t` ms into its typing, going forward (1) or being taken away (-1) */
   let text: { i: number; typing: Typing | null; t: number; length: number; dir: 1 | -1 } | null = null;
@@ -198,12 +252,6 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
     const dt = (time - last) * 1000;
     last = time;
     let busy = false;
-    for (const f of faces) {
-      if (f.p === f.target) continue;
-      f.p = f.target > f.p ? Math.min(f.target, f.p + dt / IN_MS) : Math.max(f.target, f.p - dt / OUT_MS);
-      paint(f, orange);
-      if (f.p !== f.target) busy = true;
-    }
     if (text?.typing) {
       const d = text;
       d.t = d.dir > 0 ? Math.min(d.length, d.t + dt * TEXT_SPEED) : Math.max(0, d.t - dt * ERASE);
@@ -235,13 +283,7 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
     const next = hover ?? focus ?? tap;
     if (next === active) return;
     active = next;
-    faces.forEach((f, i) => {
-      f.target = next !== null && i !== next ? 1 : 0;
-      if (reduced.matches) {
-        f.p = f.target;
-        paint(f, orange);
-      }
-    });
+    pixels.show(next);
     if (next === null) erase();
     else write(next);
     run();
@@ -325,13 +367,17 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
       if (text.dir < 0) drop();
       else unsplit(text);
     }
-    faces.forEach((f) => paint(f, orange));
+    pixels.repaint();
   });
 }
 
 /* ---------- phone and tablet: one description open under its row ---------- */
 
 function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
+  const pixels = covers(cards);
+  /* the faces are clear on load; the first tap covers the others */
+  let covered = false;
+  window.addEventListener('resize', () => pixels.repaint());
   /* how open each description is, 0 to 1 */
   const open = bios.map((b) => (b.classList.contains('is-on') ? 1 : 0));
   let picked = open.indexOf(1);
@@ -367,6 +413,9 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
   };
 
   const choose = (i: number) => {
+    // the picked person again: the pixels come and go, the description stays open
+    covered = i === picked ? !covered : true;
+    pixels.show(covered ? i : null);
     if (i === picked) return;
     const card = cards[i];
     const top = card.getBoundingClientRect().top;

@@ -6,8 +6,8 @@
   When another tab opens:
     - the open panel and the new one trade height in one eased move (the two always add up to one
       panel, so the section never changes height and nothing below it jumps). The orange bar of the
-      tab wipes across from the left, and the vertical bar of the plus turns a quarter turn onto the
-      horizontal one so the plus becomes a minus (CSS, from --v).
+      tab wipes across from the left, and the mark at its right end turns from a dot into a pixel arrow
+      (FoldMark.astro, from aria-expanded, which this script sets on the tab buttons).
     - the layered picture on the left builds up to (or comes down to) the layer of that tab, one
       layer at a time (products-layers.ts).
     - inside the new panel only the chart in the bottom left plays: the big number counts up, then
@@ -82,8 +82,35 @@ export function initProducts(root: HTMLElement) {
   const phone = isPhone();
   const inside = phone || isTablet();
   const names = items.map((it) => it.querySelector<HTMLElement>('.acc__name')!);
-  const placeFig = (i: number) => {
+  /*
+    The picture does not vanish from the tab that is closing (user, 2026-12-08): a still copy of it, as it
+    was at the click, stays there and folds away with the tab, while the live one builds in the new tab.
+  */
+  const copies = new Map<number, HTMLElement>();
+  let figAt = cur;
+  const dropCopy = (i: number) => {
+    copies.get(i)?.remove();
+    copies.delete(i);
+  };
+  const dropCopies = () => [...copies.keys()].forEach(dropCopy);
+  const leaveCopy = (i: number) => {
+    dropCopy(i);
+    const copy = fig.cloneNode(true) as HTMLElement;
+    copy.setAttribute('aria-hidden', 'true');
+    // the copy needs a clip path of its own: two with one id would cut each other's picture
+    const clip = copy.querySelector('clipPath');
+    if (clip) {
+      clip.id = `products-window-${i}`;
+      copy.querySelector('[clip-path]')?.setAttribute('clip-path', `url(#${clip.id})`);
+    }
+    panels[i].querySelector('.acc__content')!.appendChild(copy);
+    copies.set(i, copy);
+  };
+  const placeFig = (i: number, keep = false) => {
     if (!inside) return;
+    if (keep && figAt !== i) leaveCopy(figAt);
+    dropCopy(i);
+    figAt = i;
     panels[i].querySelector('.acc__content')!.appendChild(fig);
     names.forEach((el, k) => {
       el.classList.toggle('m-mono-12', k === i);
@@ -141,8 +168,9 @@ export function initProducts(root: HTMLElement) {
     const glide = phone ? glideUp(triggers[next]) : null;
     // the panel that is opening must be laid out (not display: none) before anything is built in it
     panels[next].hidden = false;
-    placeFig(next);
+    placeFig(next, animate);
     if (!animate) {
+      dropCopies();
       to.forEach((value, i) => setV(i, value));
       glide?.(1);
       return from;
@@ -158,6 +186,7 @@ export function initProducts(root: HTMLElement) {
       },
       onComplete: () => {
         to.forEach((end, i) => setV(i, end));
+        dropCopies();
         glide?.(1);
         accTween = null;
       },
@@ -229,10 +258,11 @@ export function initProducts(root: HTMLElement) {
       it.classList.toggle('is-open', i === next);
       triggers[i].setAttribute('aria-expanded', String(i === next));
     });
-    showLayer(next);
     live?.settle();
     live = null;
+    // slide() first: it leaves the copy of the picture as it is now, before the next layer starts
     const from = slide(next, !reduce);
+    showLayer(next);
     if (!reduce && from[next] < KEEP_OPEN) play(next);
   }
   triggers.forEach((btn, i) => btn.addEventListener('click', () => open(i)));

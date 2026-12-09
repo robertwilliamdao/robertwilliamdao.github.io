@@ -202,6 +202,14 @@
   }
   .m-mono-14 { font-size: calc(14 * var(--ts, .1rem)); }
   .m-mono-12 { font-size: calc(12 * var(--ts, .1rem)); }
+  /* the tag on the photos (Airport.astro, Industries.astro): 10px on the phone, asked 2026-12-09 */
+  .m-mono-10 {
+    font-family: var(--font-display);
+    font-size: calc(10 * var(--ts, .1rem));
+    line-height: 100%;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
 
   .m-body-24,
   .m-body-20,
@@ -230,10 +238,16 @@
     letter-spacing: -0.05em;
   }
   .m-body-18,
+  .m-body-16,
   .m-body-14 {
     font-family: var(--font-body);
     font-weight: 400;
     letter-spacing: -0.05em;
+  }
+  /* body/16, the phone's concept note on the contact page */
+  .m-body-16 {
+    font-size: calc(16 * var(--ts, .1rem));
+    line-height: 110%;
   }
   .m-body-18 {
     font-size: calc(18 * var(--ts, .1rem));
@@ -300,6 +314,14 @@
   }
   .t-mono-14 { font-size: calc(14 * var(--ts, .1rem)); }
   .t-mono-12 { font-size: calc(12 * var(--ts, .1rem)); }
+  /* the tag on the photos (Airport.astro, Industries.astro): 10px on the tablet, asked 2026-12-09 */
+  .t-mono-10 {
+    font-family: var(--font-display);
+    font-size: calc(10 * var(--ts, .1rem));
+    line-height: 100%;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
 
   .t-body-28,
   .t-body-24,

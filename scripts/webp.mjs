@@ -6,6 +6,9 @@
 
   Quality 0.9 (about 85% smaller than the PNG, no visible difference). The conversion is done by
   Chromium through Playwright, so there is nothing else to install.
+
+  public/images/inspect is left alone: its dot maps are read pixel by pixel (one pixel = one dot), so
+  they must stay lossless PNG, and its photos are already JPG (reference/inspect/).
 */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +17,11 @@ import { chromium } from 'playwright';
 
 const QUALITY = 0.9;
 const root = fileURLToPath(new URL('../public/images', import.meta.url));
-const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+const SKIP = new Set(['inspect']);
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true })
+    .filter((e) => !SKIP.has(e.name))
+    .flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 
 const browser = await chromium.launch();
 const page = await browser.newPage();

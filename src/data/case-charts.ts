@@ -1,6 +1,10 @@
-// Case study chart data, one entry per case. Case 01 (Velora) comes from the Figma frames
-// 530:79913 (questions asked, live) and 530:80174 (sources by domain). Cases 02-04 have no data yet:
-// add an entry with the same shape and the section can swap the charts when its tab is picked.
+// Case study chart data, one entry per case (same ids as cases.ts).
+// Case 01 (Torvane Aviation) is the chart of the Figma frames 530:79913 (questions asked, live) and
+// 530:80174 (sources by domain). In the updated Figma frames (761:68216, 2026-12-09) all four cases draw
+// that same chart; only the labels of the round chart change per case. Cases 02-04 keep their own shapes
+// (a different series and different node places per case, as built on 2026-12-06 at the user's request),
+// so the chart change when a case opens still has something to morph. Their 9 source labels are the ones
+// in the Figma frames, in the same order (the last one, the restricted source, is orange).
 //
 // Coordinates are design pixels (Figma pixels at the 1512 frame), measured inside each chart.
 
@@ -41,7 +45,7 @@ export type RadialChart = {
 export type CaseCharts = { answers: StemChart; sources: RadialChart };
 
 export const caseCharts: Record<string, CaseCharts> = {
-  velora: {
+  'torvane-aviation': {
     answers: {
       title: 'Questions asked, live',
       baseline: 247.63,
@@ -89,11 +93,10 @@ export const caseCharts: Record<string, CaseCharts> = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// PLACEHOLDER data for cases 02-04. There is no Figma data for these cases yet. Each one has the
-// same shape as Velora (117 stems, 9 nodes, the same grid and rings) so the charts can change
-// from one case to the next with the morph in src/scripts/case-charts-anim.ts. Replace an entry
-// with the real data when it exists; keep the stem and node count, or the morph falls back to a
-// plain draw-in.
+// Chosen data for cases 02-04 (the series and the node places are not in Figma, the labels are). Each one has the
+// same shape as Torvane (117 stems, 9 nodes, the same grid and rings) so the charts can change
+// from one case to the next with the morph in src/scripts/case-charts-anim.ts. Keep the stem and
+// node count when you replace an entry, or the morph falls back to a plain draw-in.
 // ---------------------------------------------------------------------------------------------
 const f2 = (n: number) => +n.toFixed(2);
 
@@ -112,9 +115,9 @@ const smooth = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
-/** the answers chart: the title, grid and baseline of Velora, with a series made from a shape */
+/** the answers chart: the title, grid and baseline of Torvane, with a series made from a shape */
 function placeholderAnswers(seed: number, shape: (t: number) => number): StemChart {
-  const v = caseCharts.velora.answers;
+  const v = caseCharts['torvane-aviation'].answers;
   const rand = seeded(seed);
   const count = v.stems.length;
   return {
@@ -132,11 +135,11 @@ function placeholderAnswers(seed: number, shape: (t: number) => number): StemCha
 type NodeSpec = [label: string, cx: number, cy: number, r: number, side: 'l' | 'r', leader: number, hot?: boolean];
 
 /**
- * The sources chart: the hub and rings of Velora, with nodes from a short list. `side` says on
+ * The sources chart: the hub and rings of Torvane, with nodes from a short list. `side` says on
  * which side of the node the leader line and the label sit, `leader` is the length of the line.
  */
 function placeholderSources(nodes: NodeSpec[]): RadialChart {
-  const v = caseCharts.velora.sources;
+  const v = caseCharts['torvane-aviation'].sources;
   return {
     box: v.box,
     hub: v.hub,
@@ -151,50 +154,50 @@ function placeholderSources(nodes: NodeSpec[]): RadialChart {
   };
 }
 
-// 02 Meridian Air: two busy banks, morning and evening
-caseCharts['meridian-air'] = {
+// 02 Brennick Freight: two sorting waves at the hubs, a dip at midday
+caseCharts['brennick-freight'] = {
   answers: placeholderAnswers(7, (t) => 36 + 150 * bump(t, 0.24, 0.11) + 120 * bump(t, 0.72, 0.13)),
   sources: placeholderSources([
-    ['AMOS', 170, 74, 6.5, 'r', 62],
-    ['Crew roster', 76, 118, 6.5, 'l', 48],
-    ['Navitaire', 206, 150, 5.4, 'r', 55],
-    ['Fuel', 118, 150, 3.25, 'l', 60],
-    ['Parts', 52, 204, 4.3, 'l', 40],
-    ['Weather', 112, 232, 3.25, 'l', 34],
-    ['Flight ops', 146, 262, 7, 'r', 60],
-    ['SAP FI', 190, 214, 4.3, 'r', 66],
-    ['SAP HR', 240, 104, 5.4, 'l', 44, true],
+    ['TMS', 170, 74, 6.5, 'r', 62],
+    ['WMS', 76, 118, 6.5, 'l', 48],
+    ['Customs', 206, 150, 5.4, 'r', 55],
+    ['Rates', 118, 150, 3.25, 'l', 60],
+    ['Hub scans', 52, 204, 4.3, 'l', 40],
+    ['ERP', 112, 232, 3.25, 'l', 34],
+    ['Contracts', 146, 262, 7, 'r', 60],
+    ['Email', 190, 214, 4.3, 'r', 66],
+    ['Telematics', 240, 104, 5.4, 'l', 44, true],
   ]),
 };
 
-// 03 Sahra Air: demand builds over the day, then eases
-caseCharts['sahra-air'] = {
-  answers: placeholderAnswers(23, (t) => 30 + 175 * smooth(t / 0.38) * (1 - 0.55 * smooth((t - 0.68) / 0.32))),
+// 03 Tessaly Transit: a sharp morning rush, a steady day, a lower evening rush
+caseCharts['tessaly-transit'] = {
+  answers: placeholderAnswers(23, (t) => 56 + 170 * bump(t, 0.15, 0.06) + 60 * bump(t, 0.45, 0.16) + 120 * bump(t, 0.76, 0.08)),
   sources: placeholderSources([
-    ['Amadeus', 200, 96, 7, 'r', 50],
-    ['Revenue mgmt', 70, 92, 5.4, 'l', 52],
-    ['Loyalty', 214, 176, 4.3, 'r', 50],
-    ['Pricing', 106, 160, 3.25, 'l', 58],
-    ['Crew', 56, 196, 5.4, 'l', 44],
-    ['Catering', 118, 222, 3.25, 'l', 40],
-    ['Hub ops', 134, 250, 5.4, 'l', 58],
-    ['Fleet', 176, 240, 6.5, 'r', 54],
-    ['SAP HR', 244, 126, 5.4, 'l', 48, true],
+    ['GPS', 200, 96, 7, 'r', 50],
+    ['Timetable', 70, 92, 5.4, 'l', 52],
+    ['Depots', 214, 176, 4.3, 'r', 50],
+    ['Incidents', 106, 160, 3.25, 'l', 58],
+    ['Rosters', 56, 196, 5.4, 'l', 44],
+    ['ERP', 118, 222, 3.25, 'l', 40],
+    ['Contracts', 134, 250, 5.4, 'l', 58],
+    ['Maintenance', 176, 240, 6.5, 'r', 54],
+    ['Card data', 244, 126, 5.4, 'l', 48, true],
   ]),
 };
 
-// 04 Kestrel Air: short bursts when a freight bank lands
-caseCharts['kestrel-air'] = {
+// 04 Quillon Grid: short bursts when an outage or an alarm comes in
+caseCharts['quillon-grid'] = {
   answers: placeholderAnswers(41, (t) => 44 + 118 * bump(t, 0.12, 0.035) + 160 * bump(t, 0.41, 0.04) + 100 * bump(t, 0.6, 0.05) + 175 * bump(t, 0.86, 0.035)),
   sources: placeholderSources([
-    ['Cargo mgmt', 186, 86, 7.6, 'r', 56],
-    ['Warehouse', 90, 104, 5.4, 'l', 54],
-    ['Customs', 196, 166, 4.3, 'r', 60],
-    ['Tracking', 110, 172, 3.25, 'l', 50],
-    ['Uplift', 66, 190, 5.4, 'l', 54],
-    ['ULD', 100, 214, 3.25, 'l', 30],
-    ['Slots', 128, 244, 4.3, 'l', 62],
-    ['Ramp ops', 164, 252, 6.5, 'r', 58],
-    ['SAP HR', 244, 118, 5.4, 'l', 46, true],
+    ['SCADA', 186, 86, 7.6, 'r', 56],
+    ['GIS', 90, 104, 5.4, 'l', 54],
+    ['Sensors', 196, 166, 4.3, 'r', 60],
+    ['Crews', 110, 172, 3.25, 'l', 50],
+    ['Outages', 66, 190, 5.4, 'l', 54],
+    ['ERP', 100, 214, 3.25, 'l', 30],
+    ['Contracts', 128, 244, 4.3, 'l', 62],
+    ['Maintenance', 164, 252, 6.5, 'r', 58],
+    ['Meter data', 244, 118, 5.4, 'l', 46, true],
   ]),
 };

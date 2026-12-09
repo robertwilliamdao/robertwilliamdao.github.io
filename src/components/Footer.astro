@@ -1,15 +1,21 @@
 ---
 // section-footer. Figma node 654:58 (2026-12-07; before: 530:81464), 1512x994, orange field with ink
-// hairlines. Footer photo: the user's footer-image.png (870x502) in public/images; the frame is now
-// 811x502, so the photo is cropped a little on both sides, as in Figma.
-// The legal row at the bottom follows Figma 665:20104 (2026-12-08): all three texts in ink, and
-// "about this concept" underlined, without the square brackets.
-// A column marked 'soon' shows a "Coming soon" label on the mouse, the same chip as "Drag" on the use
-// cases (user, 2026-12-08), and a click on its links does nothing.
+// hairlines. Footer photo: footer-image.png in public/images, the new one from Figma 761:89329 (2026-12-09:
+// the station hall, 1024x769 as the Figma export gives it; the old one was 870x502), with its WebP copy;
+// the frame is 811x503, so the photo is cropped a little top and bottom (object-fit: cover), as in Figma.
+// The "Success stories" links are the four new stories of Figma 724:302 (2026-12-09; before, Velora, Kestrel
+// Air, Meridian Air and Sahra Air).
+// The legal row at the bottom follows Figma 724:365 (2026-12-09; before: 665:20104): all three texts in
+// ink, the middle link underlined, without the square brackets, and it reads "Privacy & notices".
+// A column marked 'soon' shows a "Coming soon" label on the mouse (desktop; on a tablet or a phone the
+// same chip grows out of the pressed word for 3 s, soon-tap.ts), the same chip as "Drag" on the use
+// cases (user, 2026-12-08), and a click on its links does nothing. All three columns are marked
+// (user, 2026-12-09; before, only Products was). The middle column's tag reads "Industries" (user,
+// 2026-12-09; before, "Solutions"): its four links are industries. The same tag shows on every screen size.
 const nav = [
   ['Products', ['Foundation', 'Marketplace', 'Governance', 'AI Agents'], 'soon'],
-  ['Solutions', ['Aviation', 'Cargo', 'Transport', 'Energy']],
-  ['Success stories', ['Velora', 'Kestrel Air', 'Meridian Air', 'Sahra Air']],
+  ['Industries', ['Aviation', 'Cargo', 'Transport', 'Energy'], 'soon'],
+  ['Success stories', ['Torvane Aviation', 'Quillon Grid', 'Brennick Freight', 'Tessaly Transit'], 'soon'],
 ];
 const contact = [
   [['head office', 'address', '48 Lattice Street,<br />Docklands VIC 3008, Australia.'], ['email', 'email', 'hello@strata.example']],
@@ -19,10 +25,10 @@ const contact = [
 
 <footer class="foot" id="contact">
   <div class="foot__cta-row">
-    <img class="foot__image" src="/images/footer-image.webp" alt="" width="870" height="502" loading="lazy" />
+    <img class="foot__image" src="/images/footer-image.webp" alt="" width="1024" height="769" loading="lazy" />
     <div class="foot__cta">
       <h2 class="foot__headline display-80 m-display-48 t-display-56" data-reveal="headline">See strata <br class="foot__br-tablet" />on your <br />own data</h2>
-      <a class="foot__demo" href="#request-demo" data-demo-trigger data-btn="primary">
+      <a class="foot__demo" href="/contact" data-demo-trigger data-btn="primary">
         <span class="button-28 m-button-20 t-button-24" data-btn-label>request a demo</span>
         <i class="foot__demo-icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
       </a>
@@ -63,7 +69,7 @@ const contact = [
 
   <div class="foot__legal mono-12">
     <p>strata, a concept by moew studio</p>
-    <a href="#">about this concept</a>
+    <a href="/privacy">Privacy &amp; notices</a>
     <p>© 2026 moew studio</p>
   </div>
 
@@ -72,16 +78,29 @@ const contact = [
 
 <script>
   import { cursorLabel } from '../scripts/cursor-label';
+  import { soonTap } from '../scripts/soon-tap';
+  import { isPhone, isTablet } from '../scripts/viewport';
   const foot = document.querySelector<HTMLElement>('.foot');
   const label = foot?.querySelector<HTMLElement>('[data-soon-label]');
-  foot?.querySelectorAll<HTMLElement>('[data-soon]').forEach((list) => {
+  const lists = Array.from(foot?.querySelectorAll<HTMLElement>('[data-soon]') ?? []);
+  lists.forEach((list) => {
     // nothing to open yet, so the click stays where it is instead of jumping to the top of the page
     list.addEventListener('click', (e) => {
       if ((e.target as Element).closest('a')) e.preventDefault();
     });
-    // the label is the cursor here, like "Drag" on the use cases (user, 2026-12-08)
-    if (label && cursorLabel(list, label, { focus: true })) foot.classList.add('foot--cursor');
   });
+  if (foot && label && lists.length) {
+    // desktop with a mouse: the label is the cursor here, like "Drag" on the use cases (user, 2026-12-08). One
+    // label for the three columns together, so moving between them does not make it shrink and grow back
+    // (user, 2026-12-09)
+    if (!isPhone() && !isTablet() && cursorLabel(lists, label, { focus: true })) foot.classList.add('foot--cursor');
+    else {
+      // tablet, phone, or a screen with no mouse: the tag grows out beside the word that was pressed for 3 s
+      // (user, 2026-12-09), 20% smaller
+      soonTap(lists, label);
+      foot.classList.add('foot--tap');
+    }
+  }
 </script>
 
 <style>
@@ -198,7 +217,7 @@ const contact = [
     content: '';
     grid-column: 3;
     grid-row: 1;
-    background: var(--ink);
+    border-right: 1px solid var(--ink);
   }
 
   /* ---------- nav + contact ---------- */
@@ -233,11 +252,12 @@ const contact = [
   .foot--cursor .foot__links[data-soon] a {
     cursor: none;
   }
-  /* only with a mouse or a keyboard on a mouse machine (the script adds .foot--cursor) */
+  /* only with a mouse or a keyboard on a mouse machine (the script adds .foot--cursor), or on a tablet or a phone, where it pops by the word that was pressed (.foot--tap, soon-tap.ts) */
   .foot .foot__soon {
     display: none; /* (.section-label sets display: flex; this rule is the stronger one) */
   }
-  .foot.foot--cursor .foot__soon {
+  .foot.foot--cursor .foot__soon,
+  .foot.foot--tap .foot__soon {
     display: flex;
     position: fixed;
     top: 0;
@@ -268,18 +288,18 @@ const contact = [
   }
 
   /* ---------- legal ---------- */
+  /* 16 above and 17 below the line, as Figma 724:365 (a row of 45 at 1512; the line is 12 high) */
   .foot__legal {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 4.5rem;
-    padding: 0 var(--page-pad);
+    padding: 1.6rem var(--page-pad) 1.7rem;
   }
-  /* the first line's box is 214 wide in Figma, which is what puts the middle link at 741 of 1512 */
+  /* the first line's box is 214 wide in Figma, which is what puts the middle link at 747 of 1512 */
   .foot__legal p:first-child {
     width: 21.4rem;
   }
-  /* "about this concept" is underlined as in Figma; 1px like every line on the page */
+  /* the middle link is underlined as in Figma; 1px like every line on the page */
   .foot__legal a {
     text-decoration: underline;
     text-decoration-thickness: 1px;

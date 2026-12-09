@@ -41,6 +41,7 @@ const items = [
     graphic: '/graphics/products/ai-layer.svg',
   },
 ];
+import FoldMark from './FoldMark.astro';
 ---
 
 <div class="products" id="products">
@@ -70,7 +71,7 @@ const items = [
               <span class:list={['acc__name', 'button-16', 't-mono-12', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.name}</span>
               <span class="acc__meta mono-14 m-mono-12 t-mono-12">
                 <span>{it.meta}</span>
-                <i class="acc__icon" aria-hidden="true"></i>
+                <span class="acc__icon" aria-hidden="true"><FoldMark /></span>
               </span>
             </button>
           </h3>
@@ -227,20 +228,16 @@ const items = [
     transform-origin: 0 50%;
   }
 
-  /* plus / minus, 14px, 2px bars */
+  /* the FAQ's mark (FoldMark.astro): a dot when the tab is closed, a pixel arrow when it is open. It reads aria-expanded from the tab button. 14px, 12px on the tablet and the phone, as the plus was */
   .acc__icon {
-    position: relative;
+    display: block;
+    flex: none;
+    color: var(--ink);
+  }
+  .acc__icon :global(.mark) {
+    display: block;
     width: 14px;
     height: 14px;
-    background: linear-gradient(var(--ink), var(--ink)) 0 6px / 14px 2px no-repeat;
-  }
-  /* the vertical bar of the plus turns a quarter turn as the panel opens and lies on the horizontal bar, so the plus becomes a minus */
-  .acc__icon::after {
-    content: '';
-    position: absolute;
-    inset: 0 6px;
-    background: var(--ink);
-    transform: rotate(calc(var(--v, 0) * 90deg));
   }
 
   /*
@@ -359,21 +356,17 @@ const items = [
     .acc__meta {
       gap: 1.2rem;
     }
-    .acc__icon {
+    .acc__icon :global(.mark) {
       width: 12px;
       height: 12px;
-      background-size: 12px 2px;
-      background-position: 0 5px;
     }
-    .acc__icon::after {
-      inset: 0 5px;
-    }
+    /* 422 in the frame, plus the 30 the looser bar table takes */
     .acc__panel {
-      height: calc(var(--v, 0) * 42.2rem);
+      height: calc(var(--v, 0) * 45.2rem);
     }
     .acc__content {
       position: relative;
-      height: 42.2rem;
+      height: 45.2rem;
       padding: 3.2rem 2.4rem;
     }
     .acc__top,
@@ -398,11 +391,15 @@ const items = [
     .acc__box.corners::after {
       display: none;
     }
+    /* the bar table has more air than the Figma frame: between the rows, and between a label and its line (user, 2026-12-08) */
     .acc__chart {
       width: 30rem;
     }
+    .acc__rows {
+      gap: 0.8rem;
+    }
     .acc__row {
-      grid-template-columns: 7.5rem 15rem 7.5rem;
+      grid-template-columns: 10rem 15rem 5rem;
     }
     .acc__bottom .cta {
       width: 100%;
@@ -416,7 +413,7 @@ const items = [
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 35.8rem;
+      height: 38.8rem;
     }
     .fig__svg {
       width: 27.4rem;
@@ -429,7 +426,7 @@ const items = [
     /* until the script has the files: the first export, masked to the same two levels */
     .fig__img {
       position: absolute;
-      bottom: 5.7rem;
+      bottom: 7.2rem;
       left: calc(50% - 13.75rem);
       width: 27.5rem;
       height: 39.57rem;
@@ -444,7 +441,7 @@ const items = [
     ---------- phone (Figma 677:27599 header, 677:27604 accordion) ----------
     One column. The layered picture sits inside the open tab, under "learn more" (products-motion.ts
     moves it there). It is a window two levels tall, 280 wide in a 300 high box (Figma 677:27665,
-    spec reference/products section 7): the same exports as on desktop, cropped and slid by
+    spec reference/products section 7; the box is now 240, see below): the same exports as on desktop, cropped and slid by
     products-layers.ts. Every tab is the same height.
   */
   @media (max-width: 767px) {
@@ -474,24 +471,19 @@ const items = [
     .acc__meta {
       gap: 1.2rem;
     }
-    .acc__icon {
+    .acc__icon :global(.mark) {
       width: 12px;
       height: 12px;
-      background-size: 12px 2px;
-      background-position: 0 5px;
-    }
-    .acc__icon::after {
-      inset: 0 5px;
     }
 
-    /* 453 of text and chart, then the picture's 300 */
+    /* 453 of text and chart, then the picture's 240 (300 in the frame, cut by a fifth: user, 2026-12-08) */
     .acc__panel {
-      height: calc(var(--v, 0) * 75.3rem);
+      height: calc(var(--v, 0) * 69.3rem);
     }
     .acc__content {
       justify-content: flex-start;
       gap: 3.2rem;
-      height: 75.3rem;
+      height: 69.3rem;
       padding: 2.4rem 2rem;
     }
     .acc__top,
@@ -529,11 +521,12 @@ const items = [
       flex: none;
       align-items: center;
       justify-content: center;
-      height: 30rem;
+      height: 24rem;
       margin-top: auto;
     }
+    /* 24.4 tall at 28 wide; 27.5 wide keeps it inside the 240 box */
     .fig__svg {
-      width: 28rem;
+      width: 27.5rem;
       height: auto;
     }
     .fig__svg :global(svg) {
@@ -543,10 +536,10 @@ const items = [
     /* until the script has the files: the first export, masked to the same two levels */
     .fig__img {
       position: absolute;
-      bottom: 2.84rem;
-      left: calc(50% - 14.06rem);
-      width: 28.12rem;
-      height: 40.46rem;
+      bottom: 0;
+      left: calc(50% - 13.81rem);
+      width: 27.62rem;
+      height: 39.74rem;
       clip-path: polygon(50% 39.7%, 100% 59.7%, 100% 80%, 50% 100%, 0 80%, 0 59.7%);
     }
     .fig__cross {
