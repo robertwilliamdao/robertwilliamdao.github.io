@@ -140,6 +140,13 @@ function show(c: Card) {
   const k = countFilled(c.sorted, c.p);
   if (k === c.k) return; // the set of filled pixels did not change
   c.k = k;
+  // the cursor fades to ink while the colour comes in, and is cream while the card is dark (cursor-follower.ts)
+  const coloured = k >= c.th.length * 0.35;
+  if (coloured !== c.el.hasAttribute('data-cursor-theme')) {
+    if (coloured) c.el.setAttribute('data-cursor-theme', 'color');
+    else c.el.removeAttribute('data-cursor-theme');
+    window.dispatchEvent(new Event('cursor-refresh'));
+  }
   if (k === 0) {
     c.face.style.visibility = 'hidden';
     c.face.style.clipPath = '';

@@ -265,9 +265,14 @@ export function initProducts(root: HTMLElement) {
     // a click before the first reveal has played: show tab 01 as it is and go on from there
     if (!entered) skipEntrance();
     cur = next;
+    // the cursor's counter (cursor-follower.ts) shows the open layer
+    root.setAttribute('data-cursor-current', String(next + 1));
     items.forEach((it, i) => {
       it.classList.toggle('is-open', i === next);
       triggers[i].setAttribute('aria-expanded', String(i === next));
+      // the open tab is orange: the cursor's diamond turns ink on it
+      if (i === next) triggers[i].setAttribute('data-cursor-theme', 'color');
+      else triggers[i].removeAttribute('data-cursor-theme');
     });
     live?.settle();
     live = null;

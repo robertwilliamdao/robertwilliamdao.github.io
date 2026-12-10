@@ -39,7 +39,7 @@ const specs = [
 
   <header class="hero__header">
     <a class="hero__logo" href="#top" aria-label="strata, back to top">
-      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />
+      <img src="/graphics/brand/logo-strata.svg" alt="strata" width="90" height="18" />
     </a>
 
     <nav class="hero__nav hero__nav--primary mono-14" aria-label="Primary">
@@ -94,7 +94,7 @@ const specs = [
   </div>
 
   <!-- where the picture ends up: 1016x928 at the 1512x982 design size (2px over the header line and the divider, as in Figma). It also takes the hover and the click. -->
-  <div class="hero__graphic">
+  <div class="hero__graphic" data-cursor-nodot>
     <noscript><img class="hero__fallback" src="/graphics/hero/hero-graphic.svg" alt="" width="890" height="928" /></noscript>
   </div>
 
@@ -219,7 +219,7 @@ const specs = [
   }
   .hero__logo img {
     display: block;
-    width: calc(73.8 * var(--u));
+    width: auto;
     height: calc(18 * var(--u));
   }
 
@@ -455,8 +455,8 @@ const specs = [
       justify-content: space-between;
     }
     .hero__logo img {
-      width: calc(57.4 * var(--u)); /* the wordmark of 690:47641 at the phone frame's share of the desktop one */
-      height: auto;
+      width: auto;
+      height: calc(13.9 * var(--u)); /* the height of the wordmark of 690:47641 at the phone frame's share of the desktop one */
     }
     .hero__nav,
     .hero__nav-right,

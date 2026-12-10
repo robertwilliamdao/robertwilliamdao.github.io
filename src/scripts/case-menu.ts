@@ -3,8 +3,8 @@
 // - A case changes only when the reader asks for it: a click, or Tab to a case and Enter or Space (the
 //   menu items are buttons). The cases used to change by themselves every 20 seconds, with a line that
 //   filled under the open case; that was taken out for the Developer Award audit (user, 2026-12-10),
-//   because content that changes by itself must be stoppable (WCAG 2.2.2). The line under the open case
-//   now keeps its Figma length (CaseStudies.astro).
+//   because content that changes by itself must be stoppable (WCAG 2.2.2). On desktop the line under the
+//   open case fills its row, and draws in and out on a change (CSS in CaseStudies.astro).
 // - Only cases with content can be opened (a case without content has a disabled menu button).
 // - On the phone and the tablet a tap also takes the page back up to the start of that case (user, 2026-12-10).
 // - When another case opens, everything that differs changes with a short animation: the two
@@ -73,6 +73,8 @@ export function initCaseMenu(root: HTMLElement) {
     const before = openPanel('cases__main');
     const beforeCtx = openPanel('cases__context');
     letGo();
+    // the cursor's counter (cursor-follower.ts) shows the open case
+    root.querySelector('[data-cursor-count]')?.setAttribute('data-cursor-current', String(i + 1));
     buttons.forEach((b, k) => {
       const on = k === i;
       b.closest('.cases__item')?.classList.toggle('is-active', on);

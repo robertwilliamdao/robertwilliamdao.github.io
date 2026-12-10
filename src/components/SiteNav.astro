@@ -22,7 +22,7 @@ const { after, home = false, phoneOnly = false } = Astro.props;
   inert
 >
   <a class="sitenav__logo" href={home ? '/' : '#top'} aria-label={home ? 'strata, home' : 'strata, back to top'}>
-    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />
+    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="90" height="18" />
   </a>
 
   <nav class="sitenav__nav sitenav__nav--primary" aria-label="Primary, sticky">
@@ -91,9 +91,10 @@ const { after, home = false, phoneOnly = false } = Astro.props;
     justify-self: start;
     display: block;
   }
+  /* the wordmark is set by its height; its width follows the file (5:1) */
   .sitenav__logo img {
     display: block;
-    width: 7.38rem;
+    width: auto;
     height: 1.8rem;
   }
 
@@ -148,8 +149,8 @@ const { after, home = false, phoneOnly = false } = Astro.props;
       height: 3.9rem;
     }
     .sitenav__logo img {
-      width: 5.74rem;
-      height: auto;
+      width: auto;
+      height: 1.39rem;
     }
     .sitenav__nav,
     .sitenav__right {

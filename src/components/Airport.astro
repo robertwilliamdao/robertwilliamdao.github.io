@@ -28,7 +28,7 @@ const rows = [
 ];
 ---
 
-<section class="airport" aria-label="Stand B12 live view" data-inspect={JSON.stringify(airportInspect)}>
+<section class="airport" aria-label="Stand B12 live view" data-inspect={JSON.stringify(airportInspect)} data-cursor-theme="cream">
   {/* fetchpriority low: the photo sits under the hero, so it must not slow down the font the intro waits for.
       The phone has a second file to choose from: a 1080 wide copy (npm run photos) for a screen that cannot
       show more than that. `sizes` is how wide the whole photo is drawn there, which is wider than the screen:

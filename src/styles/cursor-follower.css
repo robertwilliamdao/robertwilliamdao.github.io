@@ -1,0 +1,45 @@
+/*
+  strata cursor follower (the user's second handoff, Figma 812:41 with ink corners; script in
+  src/scripts/cursor-follower.ts). Ported as given: sizes in px, so it keeps one size on every screen, and
+  colours as RGB triplets so one variable drives both themes. Only change: the frame's 1px line is
+  var(--px), like every line on the site. 10% bigger than the handoff (user, 2026-12-10): frame 66px,
+  corners 13px, centre 6.6px; the strokes and the 14px text are unchanged.
+*/
+.sc-cur{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9999;--c:30,30,30;--g:#C0BEB9;--o:#E2572B}
+.sc-cur.is-cream{--c:232,230,224;--g:rgba(232,230,224,.4)}
+/* over buttons, links and the FAQ the follower fades away (user, 2026-12-10) */
+.sc-cur{transition:opacity .2s}
+.sc-cur.is-off{opacity:0}
+.sc-cur .sc-frame{position:absolute;left:0;top:0}
+.sc-cur .sc-box{position:absolute;left:-33px;top:-33px;width:66px;height:66px;border:var(--px,1px) solid rgba(var(--c),.2);transition:border-color .26s}
+.sc-cur.is-int .sc-box{border-color:var(--g)}
+/* corners: 2px stroke, 12px legs, flush with the frame's outer corners. Enter: slide in 4px along the diagonal + fade, 280ms power3.out. Leave: 180ms. */
+.sc-cur .sc-k{position:absolute;width:13px;height:13px;opacity:0;
+  transform:translate(calc(var(--x)*4.4px),calc(var(--y)*4.4px)) scale(var(--sx),var(--sy));
+  transition:transform .18s cubic-bezier(.33,1,.68,1),opacity .18s}
+.sc-cur.is-int .sc-k{opacity:1;transform:scale(var(--sx),var(--sy));transition:transform .28s cubic-bezier(.33,1,.68,1),opacity .2s}
+.sc-cur .sc-k:before,.sc-cur .sc-k:after{content:'';position:absolute;left:0;top:0;background:rgb(var(--c))}
+.sc-cur .sc-k:before{width:13px;height:2px}
+.sc-cur .sc-k:after{width:2px;height:13px}
+.sc-cur .sc-k1{left:-33px;top:-33px;--x:-1;--y:-1;--sx:1;--sy:1}
+.sc-cur .sc-k2{left:20px;top:-33px;--x:1;--y:-1;--sx:-1;--sy:1}
+.sc-cur .sc-k3{left:20px;top:20px;--x:1;--y:1;--sx:-1;--sy:-1}
+.sc-cur .sc-k4{left:-33px;top:20px;--x:-1;--y:1;--sx:1;--sy:-1}
+/* centre: 6px ink square → 8px orange diamond, 260ms power3.out */
+.sc-cur .sc-dot{position:absolute;left:-3.3px;top:-3.3px;width:6.6px;height:6.6px;background:rgb(var(--c));transition:transform .26s cubic-bezier(.33,1,.68,1),background .2s,opacity .2s}
+.sc-cur.is-int .sc-dot{transform:rotate(45deg) scale(1.333);background:var(--o)}
+/* on a coloured ground (orange, or a filled use-case card) all of it is ink, Figma 815:65 (user, 2026-12-10; not in the handoff) */
+.sc-cur.is-color{--g:rgba(30,30,30,.4)}
+.sc-cur.is-int.is-color .sc-box{border-color:rgba(var(--c),.2)}
+.sc-cur.is-int.is-color .sc-dot{background:rgb(var(--c))}
+/* over the hero and request-a-demo pictures only the frame is left (user, 2026-12-10) */
+.sc-cur.is-nodot .sc-dot{opacity:0}
+.sc-cur .sc-cnt{position:absolute;left:49px;top:-7px;font:400 14px/14px Monark,monospace;letter-spacing:.02em;white-space:pre;font-variant-numeric:tabular-nums;color:rgb(var(--c))}
+.sc-cur .sc-cnt .g{color:var(--g)}
+.sc-cur .sc-cnt .h{visibility:hidden}
+/* a change of ground (a card filling with colour under the mouse) fades the colours over (user, 2026-12-10) */
+.sc-cur .sc-box{transition:border-color .35s}
+.sc-cur .sc-k:before,.sc-cur .sc-k:after{transition:background-color .35s}
+.sc-cur .sc-dot{transition:transform .26s cubic-bezier(.33,1,.68,1),background-color .35s,opacity .2s}
+.sc-cur .sc-cnt,.sc-cur .sc-cnt span{transition:color .35s}
+@media (prefers-reduced-motion:reduce){.sc-cur,.sc-cur *,.sc-cur *:before,.sc-cur *:after{transition:none!important}}

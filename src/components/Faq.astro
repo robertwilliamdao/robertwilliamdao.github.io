@@ -16,7 +16,7 @@
 // 2026-12-10); the phone menu uses the same one.
 //
 // The answers below are PLACEHOLDERS written for the concept (the answer in the Figma frame is
-// copied from another project). Replace them here, keep each to about three lines at 520px.
+// copied from another project). Replace them here, keep each to about three lines.
 const faqs = [
   {
     q: 'What does strata do?',
@@ -243,10 +243,11 @@ import FoldMark from './FoldMark.astro';
     overflow: hidden;
   }
   .faq__answer {
-    /* 20px under the question; indented 60px to line up with the question text; 520px wide as in Figma */
-    width: 52rem;
+    /* 20px under the question; indented 60px to line up with the question text. On desktop it runs with the
+       column and stops 40px short of its right edge, just before the arrow, instead of Figma's 520px
+       (user, 2026-12-10: on a wide window the answer stayed narrow) */
     padding-top: 2rem;
-    margin-left: 6rem;
+    margin: 0 4rem 0 6rem;
     color: var(--ink-a60);
   }
 

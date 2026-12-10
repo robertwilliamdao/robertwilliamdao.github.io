@@ -31,12 +31,12 @@ const first = ready[0];
     </div>
   </div>
 
-  <div class="cases__body">
+  <div class="cases__body" data-cursor-count={items.length} data-cursor-current="1" data-cursor-theme="cream">
     <aside class="cases__sidebar">
       <div class="cases__menu">
         <ol class="cases__list">
           {items.map((c) => (
-            <li class:list={['cases__item', { 'is-active': c.id === first.id }]}>
+            <li class:list={['cases__item', { 'is-active': c.id === first.id }]} data-cursor-item={Number(c.num)}>
               <button
                 class="cases__link mono-16 m-mono-12 t-mono-14"
                 type="button"
@@ -262,6 +262,12 @@ const first = ready[0];
   .cases__link:focus-visible {
     outline-offset: calc(-2 * var(--px));
   }
+  /* a case that is not open turns full cream under the mouse (user, 2026-12-10); desktop only, the narrow layouts have cream names already */
+  @media (hover: hover) and (min-width: 1101px) {
+    .cases__link:not(:disabled):hover {
+      color: var(--cream);
+    }
+  }
   .cases__item.is-active .cases__link {
     color: var(--cream);
   }
@@ -273,8 +279,8 @@ const first = ready[0];
   }
 
   /*
-    The line under the open case, as Figma shows it: a short line, 172px (17.2rem). It does not
-    move. (Until 2026-12-10 the cases changed by themselves and this line filled the row in 20 seconds.)
+    The line under the open case. Desktop: see the block below. Tablet and phone: a short line over the
+    open tab that does not move (their own widths further down).
   */
   .cases__bar {
     position: absolute;
@@ -287,6 +293,30 @@ const first = ready[0];
   }
   .cases__item.is-active .cases__bar {
     width: 17.2rem;
+  }
+  /*
+    Desktop (user, 2026-12-10; Figma shows a 172px line): the line under the open case fills the whole row.
+    On a change the new case's line draws in from the left and the old one runs out to the right, as the
+    ink line of the FAQ does.
+  */
+  @media (min-width: 1101px) {
+    .cases__bar,
+    .cases__item.is-active .cases__bar {
+      width: 100%;
+    }
+    .cases__bar {
+      transform: scaleX(0);
+      transform-origin: right;
+    }
+    .cases__item.is-active .cases__bar {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+  @media (min-width: 1101px) and (prefers-reduced-motion: no-preference) {
+    .cases__bar {
+      transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
   }
 
   .cases__context {

@@ -52,7 +52,7 @@ import FoldMark from './FoldMark.astro';
     <p class="products__note body-20 m-body-18-medium">Every plan starts with Foundation. Add the other three when your teams need them.</p>
   </header>
 
-  <div class="products__body" data-products>
+  <div class="products__body" data-products data-cursor-count={items.length} data-cursor-current="1">
     <div class="fig">
       {/* the four exports: the first shows until the script has read the files (and with no script); the script then puts the open one into .fig__svg as inline SVG and animates it */}
       {items.map((it, i) => (
@@ -67,9 +67,9 @@ import FoldMark from './FoldMark.astro';
 
     <div class="acc">
       {items.map((it, i) => (
-        <section class:list={['acc__item', { 'is-open': i === 0 }]} style={`--v:${i === 0 ? 1 : 0}`} data-item>
+        <section class:list={['acc__item', { 'is-open': i === 0 }]} style={`--v:${i === 0 ? 1 : 0}`} data-item data-cursor-item={i + 1}>
           <h3 class="acc__head">
-            <button class="acc__trigger" type="button" id={`product-tab-${i + 1}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`}>
+            <button class="acc__trigger" type="button" id={`product-tab-${i + 1}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`} data-cursor-theme={i === 0 ? 'color' : undefined}>
               <span class:list={['acc__name', 'button-16', 't-mono-12', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.name}</span>
               <span class="acc__meta mono-14 m-mono-12 t-mono-12">
                 <span>{it.meta}</span>
@@ -163,7 +163,7 @@ import FoldMark from './FoldMark.astro';
   .products__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    height: 69.2rem;
+    /* as tall as the four tabs (692 in Figma). A set height missed their sum by up to a few px on other screens: a gap under the last tab, or the tab over the line */
     padding: 0 var(--page-pad);
     border-top: var(--px) solid var(--ink-20);
     border-bottom: var(--px) solid var(--ink-20);
@@ -225,6 +225,7 @@ import FoldMark from './FoldMark.astro';
   .acc__trigger {
     position: relative;
     isolation: isolate;
+    overflow: hidden;
     outline-offset: calc(-4 * var(--px));
     display: flex;
     align-items: center;
@@ -248,6 +249,35 @@ import FoldMark from './FoldMark.astro';
     background: var(--orange);
     transform: scaleX(var(--v, 0));
     transform-origin: 0 50%;
+  }
+
+  /*
+    Under the mouse a closed tab shows a 12px orange strip that slides in from the left (Figma 800:76697,
+    user 2026-12-10). A click leaves the strip where it is and the bar above fills the tab from it.
+  */
+  .acc__trigger::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: 1.2rem;
+    background: var(--orange);
+    /* it slides in from outside the tab (the tab clips it) and stays on its own layer, so nothing is redrawn when it stops (user, 2026-12-10: it jerked at the end) */
+    transform: translate3d(-100%, 0, 0);
+    will-change: transform;
+  }
+  .acc__trigger:active::after {
+    transform: translate3d(0, 0, 0);
+  }
+  @media (hover: hover) {
+    .acc__trigger:hover::after {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .acc__trigger::after {
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
   }
 
   /* the FAQ's mark (FoldMark.astro): an arrow down when the tab is closed, up when it is open (user, 2026-12-10). It reads aria-expanded from the tab button. Its size is set in FoldMark.astro */

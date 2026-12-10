@@ -44,7 +44,7 @@ const contact = [
       {nav.map(([heading, links, soon]) => (
         <div class="foot__col">
           <h3 class="foot__col-title mono-14 m-mono-12">{heading}</h3>
-          <ul class="foot__links" data-soon={soon ? '' : undefined}>
+          <ul class="foot__links" data-soon={soon ? '' : undefined} data-cursor-label={soon ? 'Coming soon' : undefined} data-cursor-theme={soon ? 'color' : undefined}>
             {/* a page that does not exist yet: a link with no address, told to a screen reader as a link that is not
                 available. It keeps its place in the tab order, so the "Coming soon" label shows for the keyboard too. */}
             {(links as string[]).map((l) => (
@@ -94,7 +94,9 @@ const contact = [
     // desktop with a mouse: the label is the cursor here, like "Drag" on the use cases (user, 2026-12-08). One
     // label for the three columns together, so moving between them does not make it shrink and grow back
     // (user, 2026-12-09)
-    if (!isPhone() && !isTablet() && cursorLabel(lists, label, { focus: true })) foot.classList.add('foot--cursor');
+    if (!isPhone() && !isTablet() && cursorLabel(lists, label, { focus: true, pointer: false })) {
+      foot.classList.add('foot--cursor');
+    }
     else {
       // tablet, phone, or a screen with no mouse: the tag grows out beside the word that was pressed for 3 s
       // (user, 2026-12-09), 20% smaller
@@ -236,10 +238,6 @@ const contact = [
     align-self: flex-start;
   }
   /* the label stands in for the mouse pointer over these words */
-  .foot--cursor .foot__links[data-soon],
-  .foot--cursor .foot__links[data-soon] a {
-    cursor: none;
-  }
   /* only with a mouse or a keyboard on a mouse machine (the script adds .foot--cursor), or on a tablet or a phone, where it pops by the word that was pressed (.foot--tap, soon-tap.ts) */
   .foot .foot__soon {
     display: none; /* (.section-label sets display: flex; this rule is the stronger one) */

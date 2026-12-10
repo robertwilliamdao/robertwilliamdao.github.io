@@ -29,7 +29,7 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
 
 <header class="cp__header mono-14">
   <a class="cp__logo" href="/" aria-label="strata, home">
-    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />
+    <img src="/graphics/brand/logo-strata.svg" alt="strata" width="90" height="18" />
   </a>
 
   <nav class="cp__nav" aria-label="Primary">
@@ -54,7 +54,7 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
   <div class="cp__body">
     <aside class="cp__left">
       <!-- the hero's graphic, smaller (src/scripts/contact-graphic.ts) -->
-      <div class="cp__media" data-graphic>
+      <div class="cp__media" data-graphic data-cursor-theme="cream" data-cursor-nodot>
         <canvas class="cp__canvas" aria-hidden="true"></canvas>
       </div>
       <div class="cp__info">
@@ -191,9 +191,10 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
     justify-self: start;
     display: block;
   }
+  /* the wordmark is set by its height; its width follows the file (5:1) */
   .cp__logo img {
     display: block;
-    width: 7.38rem;
+    width: auto;
     height: 1.8rem;
   }
   /* one line of text, links split by a slash with six spaces on each side (as in the hero) */
@@ -771,8 +772,8 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
       border-bottom-color: var(--ink);
     }
     .cp__logo img {
-      width: 5.8rem;
-      height: auto;
+      width: auto;
+      height: 1.41rem;
     }
     .cp__nav,
     .cp__nav-right {

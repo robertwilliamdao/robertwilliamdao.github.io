@@ -1,6 +1,7 @@
 /*
-  A small label that follows the mouse over an area. Used for "Drag" on the use-case cards (user request,
-  2026-12-07) and "Coming soon" on the footer's Products links (2026-12-08).
+  A small label that follows the mouse over an area, or sits beside an item reached with the keyboard. Today
+  only the footer's "Coming soon" uses it, for the keyboard: with the mouse the cursor follower shows the
+  word (cursor-follower.ts, user 2026-12-10). "Drag" on the use cases is the follower's too.
 
   The label is in the eyebrow style (`section-label mono-14`: the orange square and the text) on a cream
   chip. It grows in from nothing and shrinks away, follows the mouse with a short delay, and gets a little
@@ -37,9 +38,11 @@ type Options = {
   yPercent?: number;
   /** also show it beside an item reached with the keyboard */
   focus?: boolean;
+  /** false: leave the mouse alone (the cursor follower names the area there), keyboard only */
+  pointer?: boolean;
 };
 
-export function cursorLabel(target: HTMLElement | HTMLElement[], label: HTMLElement, { xPercent = -50, yPercent = -50, focus = false }: Options = {}) {
+export function cursorLabel(target: HTMLElement | HTMLElement[], label: HTMLElement, { xPercent = -50, yPercent = -50, focus = false, pointer = true }: Options = {}) {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false; // no mouse: no label
   const areas = Array.isArray(target) ? target : [target];
   const inAreas = (el: Element | null) => !!el && areas.some((a) => a.contains(el));
@@ -86,7 +89,7 @@ export function cursorLabel(target: HTMLElement | HTMLElement[], label: HTMLElem
     place(e, !near); // it starts on the mouse, it does not fly in from the corner
     apply();
   };
-  areas.forEach((area) => {
+  (pointer ? areas : []).forEach((area) => {
     area.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'touch') return;
       enter(e);

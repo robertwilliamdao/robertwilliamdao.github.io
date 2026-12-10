@@ -13,11 +13,11 @@ import NavLink from './NavLink.astro';
 const { dark = false } = Astro.props;
 ---
 
-<header class:list={['ph', 'mono-14', { 'ph--dark': dark }]}>
+<header class:list={['ph', 'mono-14', { 'ph--dark': dark }]} data-cursor-theme={dark ? 'cream' : undefined}>
   <a class="ph__logo" href="/" aria-label="strata, home">
     {dark
       ? <span class="ph__logo-mask" aria-hidden="true"></span>
-      : <img src="/graphics/brand/logo-strata.svg" alt="strata" width="74" height="18" />}
+      : <img src="/graphics/brand/logo-strata.svg" alt="strata" width="90" height="18" />}
   </a>
 
   <nav class="ph__nav" aria-label="Primary">
@@ -55,15 +55,16 @@ const { dark = false } = Astro.props;
     justify-self: start;
     display: block;
   }
+  /* the wordmark is set by its height; its width follows the file (5:1) */
   .ph__logo img {
     display: block;
-    width: 7.38rem;
+    width: auto;
     height: 1.8rem;
   }
-  /* the dark header's logo: the same file, used as a mask over cream (74 x 18 at 1512) */
+  /* the dark header's logo: the same file, used as a mask over cream (90 x 18 at 1512) */
   .ph__logo-mask {
     display: block;
-    width: 7.38rem;
+    width: 9rem;
     height: 1.8rem;
     background: var(--cream);
     -webkit-mask: url('/graphics/brand/logo-strata.svg') center / contain no-repeat;
@@ -140,13 +141,12 @@ const { dark = false } = Astro.props;
       height: 3.9rem;
     }
     .ph__logo img {
-      width: 5.8rem;
-      height: auto;
+      width: auto;
+      height: 1.41rem;
     }
     .ph__logo-mask {
-      width: 5.8rem;
-      height: auto;
-      aspect-ratio: 74 / 18;
+      width: 7.05rem;
+      height: 1.41rem;
     }
     .ph.ph--dark {
       border-bottom-color: transparent;

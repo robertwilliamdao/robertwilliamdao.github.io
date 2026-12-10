@@ -73,7 +73,7 @@ const industries = [
       <article class="card" data-bar={c.bar} style={`--top: ${c.top}`}>
         <div class="card__media">
           {/* the photo, the frame, the dimmed outside and the dots (canvas) and the tag text, at every width */}
-          <div class="card__inspect" data-inspect={JSON.stringify(cardInspect[i])}>
+          <div class="card__inspect" data-inspect={JSON.stringify(cardInspect[i])} data-cursor-theme="cream">
             <img class="card__img" src={`/images/inspect/industry-0${i + 1}-photo.jpg`} alt="" width="1352" height="1518" loading="lazy" />
             <canvas class="card__canvas" data-inspect-canvas aria-hidden="true"></canvas>
             <p class="card__spot mono-12 m-mono-10 t-mono-10" data-inspect-tag role="img" aria-label={`${cardInspect[i].spot.label}, ${cardInspect[i].spot.code}`}>
@@ -181,6 +181,12 @@ const industries = [
     gap: 2.4rem;
     width: 58rem;
     padding: 6rem 0 6rem 3rem;
+  }
+  /* desktop: the line under the "Industries" label is 582 wide and breaks into the four lines of Figma 783:4847 */
+  @media (min-width: 1101px) {
+    .ind__lede {
+      width: 58.2rem;
+    }
   }
   .ind__intro-right {
     position: relative;
