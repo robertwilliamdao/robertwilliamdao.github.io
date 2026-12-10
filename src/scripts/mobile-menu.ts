@@ -4,8 +4,21 @@
   reached with the keyboard, and focus goes back to the button that opened it. Each title folds its
   own list out and back, so any number can be open; they are all folded back once the menu is gone.
   It slides in from the right in pixels and leaves the same way (menu-pixels.ts).
+  The word in the top right corner turns letter by letter from "Menu" into "Close" with it, and back
+  (user, 2026-12-10). The page's "Menu" and the sheet's "Close" sit on the same spot, so both show the
+  same letters at every moment and read as one word, whichever of the two the pixels leave on show.
 */
+import { gsap } from 'gsap';
 import { createSweep } from './menu-pixels';
+import { FLIP, swapChars } from './text-swap';
+
+/** seconds the first letter waits for the last one, opening and closing */
+const OPEN_SPREAD = 0.2;
+const CLOSE_SPREAD = 0.15;
+/** opening: the letters start once the pixels have reached the corner, so the change is seen on the sheet */
+const OPEN_DELAY = 0.18;
+/** the jitter swapChars adds to each letter's start (text-swap.ts) */
+const JITTER = 0.06;
 
 export function initMobileMenu(menu: HTMLElement) {
   const openers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-menu-open]'));
@@ -18,7 +31,33 @@ export function initMobileMenu(menu: HTMLElement) {
   const lenis = () => (window as unknown as { lenis?: { stop(): void; start(): void } }).lenis;
   const isOpen = () => menu.classList.contains('is-open');
 
+  // the names a screen reader hears stay put while the letters on screen flip
+  openers.forEach((b) => b.setAttribute('aria-label', 'Menu'));
+  close.setAttribute('aria-label', 'Close');
+  const words = [...openers, close];
+  const clock = { t: 0 };
+  const rest = () => {
+    openers.forEach((b) => (b.textContent = 'Menu'));
+    close.textContent = 'Close';
+  };
+  const flip = (open: boolean) => {
+    gsap.killTweensOf(clock);
+    if (still.matches) return rest();
+    const [a, b] = open ? ['Menu', 'Close'] : ['Close', 'Menu'];
+    const spread = open ? OPEN_SPREAD : CLOSE_SPREAD;
+    const delay = open ? OPEN_DELAY : 0;
+    const end = delay + spread + JITTER + FLIP;
+    const draw = () => {
+      const word = swapChars(a, b, clock.t - delay, spread, 3);
+      words.forEach((el) => (el.textContent = word));
+    };
+    clock.t = 0;
+    draw();
+    gsap.to(clock, { t: end, duration: end, ease: 'none', onUpdate: draw, onComplete: rest });
+  };
+
   const set = (open: boolean) => {
+    flip(open);
     menu.classList.toggle('is-open', open);
     menu.inert = !open;
     document.documentElement.classList.toggle('has-menu', open);

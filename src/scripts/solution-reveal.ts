@@ -4,11 +4,11 @@
   Spec: reference/solution/solution-reveal-spec.md (section 1 and 2). Reference to compare against:
   reference/solution/solution-reveal-reference.html.
 
-  The page: .sol holds .sol__cover (What we do, then .sol__hold, one empty box) and The solution.
-  What we do is pinned by CSS sticky when its bottom edge reaches the bottom of the screen, and The
-  solution sits right under it (index.astro). This script drives the break-up of What we do
-  (pixel-breakup.ts) with a scrubbed progress p (0 to 1, from ScrollTrigger over the length of
-  .sol__hold).
+  The page: .sol holds .sol__cover (What we do, then two empty boxes, .sol__wait and .sol__hold) and
+  The solution. What we do is pinned by CSS sticky when its bottom edge reaches the bottom of the
+  screen, and The solution sits right under it (index.astro). It stands still for the length of
+  .sol__wait, then this script drives its break-up (pixel-breakup.ts) with a scrubbed progress p
+  (0 to 1, from ScrollTrigger over the length of .sol__hold).
 
   It tells the rest of the page how far the reveal is with a `sol:reveal` event on .sol
   (detail.p, and detail.first for the reading taken at load), which starts The solution's
@@ -27,8 +27,9 @@ gsap.registerPlugin(ScrollTrigger);
 export function initSolutionReveal(sol: HTMLElement) {
   const cover = sol.querySelector<HTMLElement>('.sol__cover');
   const problem = sol.querySelector<HTMLElement>('.problem');
+  const wait = sol.querySelector<HTMLElement>('.sol__wait');
   const hold = sol.querySelector<HTMLElement>('.sol__hold');
-  if (!cover || !problem || !hold) return;
+  if (!cover || !problem || !wait || !hold) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   let p = 0;
@@ -57,8 +58,9 @@ export function initSolutionReveal(sol: HTMLElement) {
 
   const st = ScrollTrigger.create({
     trigger: cover,
-    // the pin starts when the bottom edge of What we do reaches the bottom of the screen
-    start: () => `top+=${Math.max(0, problem.offsetHeight - screenHeight())} top`,
+    // the pin starts when the bottom edge of What we do reaches the bottom of the screen, and the
+    // first pixel goes one .sol__wait of scrolling later
+    start: () => `top+=${Math.max(0, problem.offsetHeight - screenHeight()) + wait.offsetHeight} top`,
     end: () => `+=${hold.offsetHeight}`,
     invalidateOnRefresh: true,
     onRefresh: (self) => {

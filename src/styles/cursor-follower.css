@@ -7,6 +7,8 @@
 */
 .sc-cur{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9999;--c:30,30,30;--g:#C0BEB9;--o:#E2572B}
 .sc-cur.is-cream{--c:232,230,224;--g:rgba(232,230,224,.4)}
+/* the browser's arrow is hidden while the follower shows, and comes back where it fades (user, 2026-12-10, a trial) */
+html.sc-nocursor,html.sc-nocursor *{cursor:none!important}
 /* over buttons, links and the FAQ the follower fades away (user, 2026-12-10) */
 .sc-cur{transition:opacity .2s}
 .sc-cur.is-off{opacity:0}
@@ -32,6 +34,17 @@
 .sc-cur.is-color{--g:rgba(30,30,30,.4)}
 .sc-cur.is-int.is-color .sc-box{border-color:rgba(var(--c),.2)}
 .sc-cur.is-int.is-color .sc-dot{background:rgb(var(--c))}
+/* a section where only some things can be picked (products): the centre stays the square until the pointer is on one,
+   then turns into the diamond as everywhere (user, 2026-12-11) */
+.sc-cur.is-int.is-wait .sc-dot{transform:none;background:rgb(var(--c))}
+/* on a section that changes by itself the centre is a pause mark while it runs (user, 2026-12-10): the diamond shrinks
+   away and the two bars grow out of the middle, and back once it is stopped. SVG, so both bars come out alike */
+.sc-cur .sc-pause{position:absolute;left:-4.5px;top:-5.5px;max-width:none;overflow:visible;fill:var(--o)}
+.sc-cur .sc-pause rect{transform:translateX(var(--in)) scaleY(0);transform-box:fill-box;transform-origin:center;transition:transform .26s cubic-bezier(.33,1,.68,1)}
+.sc-cur .sc-pause rect:first-child{--in:3px}
+.sc-cur .sc-pause rect:last-child{--in:-3px}
+.sc-cur.is-int.is-pause .sc-pause rect{transform:none}
+.sc-cur.is-int.is-pause .sc-dot{transform:rotate(45deg) scale(0)}
 /* over the hero and request-a-demo pictures only the frame is left (user, 2026-12-10) */
 .sc-cur.is-nodot .sc-dot{opacity:0}
 .sc-cur .sc-cnt{position:absolute;left:49px;top:-7px;font:400 14px/14px Monark,monospace;letter-spacing:.02em;white-space:pre;font-variant-numeric:tabular-nums;color:rgb(var(--c))}

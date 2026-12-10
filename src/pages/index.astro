@@ -31,6 +31,7 @@ import Footer from '../components/Footer.astro';
     <div class="sol" data-cursor-theme="cream">
       <div class="sol__cover">
         <Problem />
+        <div class="sol__wait" aria-hidden="true"></div>
         <div class="sol__hold" aria-hidden="true"></div>
       </div>
       <HowItWorks />
@@ -41,6 +42,7 @@ import Footer from '../components/Footer.astro';
     <div class="tf">
       <div class="tf__cover">
         <Team />
+        <div class="tf__dwell" aria-hidden="true"></div>
         <div class="tf__hold" aria-hidden="true"></div>
       </div>
       <Faq />
@@ -187,9 +189,11 @@ import Footer from '../components/Footer.astro';
 
   /*
     What we do -> The solution. Spec: reference/solution/solution-reveal-spec.md. Built as:
-      .sol__cover holds What we do and .sol__hold. What we do is sticky with its bottom edge at the
-      bottom of the screen (top = screen height - its own height, --cover-h, set by the script), so
-      it scrolls normally, then stays pinned for as long as .sol__hold is tall (--sol-reveal).
+      .sol__cover holds What we do, .sol__wait and .sol__hold. What we do is sticky with its bottom
+      edge at the bottom of the screen (top = screen height - its own height, --cover-h, set by the
+      script), so it scrolls normally, then stays pinned: first whole and still for .sol__wait
+      (--sol-wait, the same length as People before the FAQ; user, 2026-12-10), then breaking up for
+      as long as .sol__hold is tall (--sol-reveal).
       The solution is pulled up so that its first screen lies right under that pinned screen, and
       its track starts with a lead of reveal + hold (--how-lead, HowItWorks.astro): step 01 plays
       in on a clock while the page waits, then the story scrolls on.
@@ -201,11 +205,18 @@ import Footer from '../components/Footer.astro';
     (src/scripts/solution-exit.ts). Products is pulled up by one screen so that its first screen lies
     right under the pinned stage: at the start of the exit it is one exit-length below the screen,
     and it scrolls up into the holes as they open, reaching the top when the last pixel goes.
+    Before that first pixel, the finished step 05 stands still for --sol-rest of scrolling, the same
+    length as People before the FAQ (user, 2026-12-10).
   */
   .sol {
+    --sol-wait: 60rem;
     --sol-reveal: 110rem;
     --sol-hold: 90rem;
+    --sol-rest: 60rem;
     --sol-exit: 100rem;
+  }
+  .sol__wait {
+    height: var(--sol-wait);
   }
   .sol__hold {
     height: var(--sol-reveal);
@@ -259,9 +270,15 @@ import Footer from '../components/Footer.astro';
     screen, so it scrolls up under People and into the holes, and reaches the top when the last pixel
     goes. A higher --tf-exit makes it slower. It was 80rem for part of 2026-12-08 (a phone request
     that was applied here too); the user had desktop put back to 100rem the same day.
+    Before the first pixel goes, People stands whole for --tf-dwell of scrolling (the empty
+    .tf__dwell), so a light scroll on arrival does not start the break-up (user, 2026-12-10).
   */
   .tf {
+    --tf-dwell: 60rem;
     --tf-exit: 100rem;
+  }
+  .tf.is-pinned .tf__dwell {
+    height: var(--tf-dwell);
   }
   .tf.is-pinned .tf__hold {
     height: var(--tf-exit);
@@ -287,10 +304,13 @@ import Footer from '../components/Footer.astro';
   */
   @media (max-width: 1100px) {
     .sol {
+      --sol-wait: 0px;
       --sol-reveal: 0px;
       --sol-hold: 0px;
+      --sol-rest: 0px;
       --sol-exit: 0px;
     }
+    .sol__wait,
     .sol__hold {
       display: none;
     }
@@ -367,10 +387,13 @@ import Footer from '../components/Footer.astro';
       display: none;
     }
     .sol {
+      --sol-wait: 0px;
       --sol-reveal: 0px;
       --sol-hold: 0px;
+      --sol-rest: 0px;
       --sol-exit: 0px;
     }
+    .sol__wait,
     .sol__hold {
       display: none;
     }

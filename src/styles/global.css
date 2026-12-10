@@ -36,6 +36,24 @@ html.is-intro body {
   overflow: hidden;
 }
 
+/*
+  iPhone (user, 2026-12-10). Safari 26 draws the page behind its floating toolbar and 100svh ends above that strip, so
+  a full screen stopped short and the next section showed under it (99px on a 390x844 iPhone). --screen-tail is how
+  much further a full screen runs to reach the bottom edge. The test matches Safari 26 and later on a touch device
+  only, so Chrome, Android, desktop and Lighthouse get the page as before.
+  Used by the hero (Hero.astro), the phone menu, and the intro lock and page transition in this file.
+*/
+@supports (-webkit-touch-callout: none) and (animation-timeline: scroll()) {
+  @media (max-width: 767px) {
+    :root {
+      --screen-tail: 12rem;
+    }
+    html.is-intro body {
+      height: calc(100svh + var(--screen-tail));
+    }
+  }
+}
+
 body {
   margin: 0;
   background: var(--cream);
@@ -465,6 +483,14 @@ html.is-pt::after {
   to {
     opacity: 0;
     visibility: hidden;
+  }
+}
+@supports (-webkit-touch-callout: none) and (animation-timeline: scroll()) {
+  @media (max-width: 767px) {
+    .pt,
+    html.is-pt::after {
+      height: calc(100lvh + var(--screen-tail));
+    }
   }
 }
 /*

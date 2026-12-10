@@ -32,7 +32,7 @@ const TABS_INTO = 0.2;
 */
 const TABS_LEAVE = 0.12;
 
-type Lenis = { scrollTo(target: HTMLElement): void };
+type Lenis = { scrollTo(target: number): void };
 
 export function initPrivacyToc(root: HTMLElement) {
   const sections = Array.from(root.querySelectorAll<HTMLElement>('[data-section]'));
@@ -42,6 +42,7 @@ export function initPrivacyToc(root: HTMLElement) {
   if (!sections.length || !content) return;
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const phone = window.matchMedia('(max-width: 767px)');
   const lenis = () => (window as unknown as { lenis?: Lenis }).lenis;
   const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
 
@@ -90,10 +91,15 @@ export function initPrivacyToc(root: HTMLElement) {
   window.addEventListener('resize', schedule);
 
   const goTo = (target: HTMLElement) => {
+    // the part stops where its scroll-margin-top says (4rem under the top of the screen). On the way up the sticky
+    // bar slides down (site-nav.ts), so above the phone it stops that much lower, clear of the bar
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    const top = target.getBoundingClientRect().top;
+    const nav = top < margin && !phone.matches ? document.querySelector<HTMLElement>('.sitenav') : null;
+    const y = window.scrollY + top - margin - (nav?.offsetHeight ?? 0);
     const l = lenis();
-    // Lenis leaves the part where its scroll-margin-top says (4rem), as the browser does without it
-    if (l) l.scrollTo(target);
-    else target.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' });
+    if (l) l.scrollTo(y);
+    else window.scrollTo({ top: y, behavior: still.matches ? 'auto' : 'smooth' });
   };
 
   links.forEach((a) =>

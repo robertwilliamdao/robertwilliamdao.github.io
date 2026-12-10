@@ -11,6 +11,8 @@
 //                       on behind the same cursor (text-fx.ts cursorReveal). On the phone it changes
 //                       letter by letter instead, line under line (user, 2026-12-08). When the new text
 //                       has more or fewer lines, its box glides to the new height (no one-line jump).
+//   the big "01/04"     desktop: both digits of the first number flip through digits, "/04" stays (user, 2026-12-11).
+//                       Phone and tablet: the same on the number after "success story" (user, 2026-12-11)
 //   KPI numbers         count from the old number to the new one
 //   short words         the rail labels, KPI labels, the text under the KPI numbers, table cells and
 //                       the names of the sources: a character that is the same stays, one that
@@ -26,7 +28,7 @@
 import { gsap } from 'gsap';
 import { SplitText } from './split-text';
 import { cursorReveal, type Fx } from './text-fx';
-import { FLIP, morphNumber, swapChars } from './text-swap';
+import { FLIP, TICK, morphNumber, swapChars } from './text-swap';
 import { dotGrid, paintDots, sizeCanvas, type DotGrid } from './dot-grid';
 import { clamp, eio, eo, token } from './solution-util';
 import { isPhone, isTablet } from './viewport';
@@ -44,6 +46,10 @@ const TM = {
   /** the cursor: out starts at 0 (+ i * gap) and takes `out`; the new text starts at `swap` (+ i * inGap) */
   para: { gap: 0.04, out: 0.28, swap: 0.44, inGap: 0.08 },
   summary: { at: 0.1 },
+  /** the big number: each digit flips for `flip`, the second `gap` after the first; "/04" takes `glide` to move over */
+  count: { at: 0.05, flip: 0.34, gap: 0.1, glide: 0.2 },
+  /** phone and tablet, the number in the eyebrow: it flips once the list has folded off it, or once the glide up to it is nearly over */
+  eyebrow: { at: 0.35, afterGlide: 0.75 },
   kpiLabel: { at: 0.3, gap: 0.07, spread: 0.26 },
   kpiValue: { at: 0.35, gap: 0.09, dur: 0.9 },
   /** the text under a KPI number flips like a table cell; `spread` is longer because the text is */
@@ -136,6 +142,52 @@ function count(el: HTMLElement, a: string, b: string, at: number, dur: number, k
       set(el, k <= 0 ? a : k >= 1 ? b : (morphNumber(a, b, k) ?? swapChars(a, b, t - at, 0.3, key)));
     },
     done: () => set(el, b),
+  };
+}
+
+/** the digits that are as wide as each other in Monark: "1" and "7" are narrower and would shake the line */
+const WIDE_DIGITS = '02345689';
+
+/**
+ * The big number over the summary ("01" of "01/04"): its digits flip through digits, left to right. Monark's digits
+ * differ in width (a "1" is half of a "2"), so the box holds the wider of the two numbers while they flip, and
+ * "/04" glides over before the flip (a wider number) or after it (a narrower one).
+ */
+function counter(el: HTMLElement, a: string, b: string, at: number): Piece {
+  const C = TM.count;
+  let wa = -1;
+  let wb = -1;
+  const measure = () => {
+    el.style.width = '';
+    set(el, a);
+    wa = el.getBoundingClientRect().width;
+    set(el, b);
+    wb = el.getBoundingClientRect().width;
+  };
+  return {
+    render(t) {
+      if (wa < 0) measure();
+      const u = t - at;
+      const wider = wb > wa;
+      const flipAt = wider ? C.glide : 0;
+      const glideAt = wider ? 0 : C.flip + C.gap * (b.length - 1);
+      el.style.width = `${wa + (wb - wa) * eio(clamp((u - glideAt) / C.glide))}px`;
+      set(
+        el,
+        [...b]
+          .map((to, j) => {
+            const s = flipAt + j * C.gap;
+            if (u < s) return a[j] ?? '';
+            if (u >= s + C.flip) return to;
+            return WIDE_DIGITS[(Math.floor((u - s) / TICK) * 3 + j * 5) % WIDE_DIGITS.length];
+          })
+          .join(''),
+      );
+    },
+    done() {
+      set(el, b);
+      el.style.width = '';
+    },
   };
 }
 
@@ -479,7 +531,16 @@ export function animateCaseText(after: CasePanels, before: CasePanels) {
   // the headline
   changed(pairs(after.main, before.main, '.cases__headline')).forEach((p) => add(headline(p.el, p.a, p.b, TM.headline.at)));
 
-  // the summary and the photo under the menu
+  // the big number, the summary and the photo under the menu
+  if (!isPhone() && !isTablet()) changed(pairs(after.ctx, before.ctx, '.cases__count-now')).forEach((p) => add(counter(p.el, p.a, p.b, TM.count.at)));
+  else {
+    // the number in the eyebrow ("success story · 01/04"). A pick made further down glides the page up to the
+    // start of the case (case-menu.ts), so when the number is above the screen its digits wait for it
+    const nav = document.querySelector<HTMLElement>('.sitenav')?.offsetHeight ?? 0;
+    changed(pairs(after.main, before.main, '.cases__eyebrow-now')).forEach((p) =>
+      add(counter(p.el, p.a, p.b, p.el.getBoundingClientRect().top < nav ? TM.eyebrow.afterGlide : TM.eyebrow.at)),
+    );
+  }
   changed(pairs(after.ctx, before.ctx, '.cases__summary')).forEach((p) =>
     add(isPhone() ? letters(p.el, p.a, p.b, TM.summary.at, 80) : paragraph(p.el, p.a, p.b, TM.summary.at)),
   );

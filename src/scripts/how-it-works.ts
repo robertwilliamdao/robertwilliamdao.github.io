@@ -515,10 +515,16 @@ function draw() {
   });
 
   // ===== FIELD / LAYERS =====
-  const NL = 4, GAP = 64;
-  const h0 = 192 * e4;
-  // copies peel off the top layer and settle below it
-  const copyH = k => lerp(h0, (NL - 1 - k) * GAP * e4, eio(stag(r4, k - 1, NL - 1, .6)));
+  // The layers stand one grid square (M) apart, so every edge of the finished stack lies on a line of the ground grid
+  // behind it (user, 2026-12-10; the reference had 64, which left the edges 6, 12 and 18 off). A height of h shows as the
+  // ground point (u - h, v - h), and the edges are at C = 3 * M.
+  const NL = 4, GAP = M;
+  const h0 = (NL - 1) * GAP * e4;
+  // Desktop (user, 2026-12-10): the lowest layer stays on the ground and the other three lift off it together, evenly
+  // spaced the whole way, so every layer moves one way only. Phone and tablet keep the reference's motion, copies that
+  // peel off the top layer and settle below it (there a layer rises and then sinks, and the last one passes two others).
+  const even = !isPhone() && !isTablet();
+  const copyH = k => even ? (NL - 1 - k) * GAP * e4 : lerp(h0, (NL - 1 - k) * GAP * e4, eio(stag(r4, k - 1, NL - 1, .6)));
   for (let k = NL - 1; k >= 1; k--) {
     if (e4 <= 0) break;
     const h = copyH(k), sep = h0 - h; if (sep < .5) continue;

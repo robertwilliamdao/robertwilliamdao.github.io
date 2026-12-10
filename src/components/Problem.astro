@@ -208,6 +208,17 @@ const cards = [
     --problem-pad: 2rem;
     --problem-base: 0.4rem;
   }
+  /*
+    Desktop with motion: the section stands still before it breaks up (--sol-wait, index.astro), and
+    the whole left panel, its tag included, has to be in that held frame. So the space under the last
+    card is only what keeps the headline on the card's bottom line with the panel still pinned: 24px,
+    not Figma's 76px (user, 2026-12-10).
+  */
+  @media (min-width: 1101px) and (prefers-reduced-motion: no-preference) {
+    .problem {
+      --problem-end: calc(var(--problem-pad) + var(--problem-base));
+    }
+  }
 
   /* ---------- left, sticky ---------- */
   /*

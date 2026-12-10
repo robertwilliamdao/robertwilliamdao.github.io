@@ -500,6 +500,40 @@ const specs = [
   }
 
   /*
+    iPhone, Safari 26 and later (--screen-tail, global.css): the hero runs that much past 100svh, to the bottom edge of
+    the screen behind the floating toolbar, and takes the same distance back with a negative margin, so nothing under
+    it moves. The tail is the button's ink (and the picture's grid while the intro plays). It lies over the top of the
+    airport photo, so it is cut away over the first --screen-tail of scrolling.
+  */
+  @supports (-webkit-touch-callout: none) and (animation-timeline: scroll()) {
+    @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+      .hero {
+        height: calc(100svh + var(--screen-tail));
+        margin-bottom: calc(-1 * var(--screen-tail));
+        /* long names, not the "animation" shorthand: the build folds the timeline into the shorthand, which no browser reads */
+        animation-name: hero-tail;
+        animation-duration: 1ms;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        animation-range: 0px var(--screen-tail);
+      }
+      .hero__cta {
+        height: calc(4 * var(--sq-on) + 2 * var(--pad-on) + var(--screen-tail));
+        padding-bottom: var(--screen-tail);
+      }
+    }
+  }
+  @keyframes hero-tail {
+    from {
+      clip-path: inset(0 0 0 0);
+    }
+    to {
+      clip-path: inset(0 0 var(--screen-tail) 0);
+    }
+  }
+
+  /*
     ---------- tablet (Figma 697:59359, 834x984) ----------
     The header is one row spread across the page: logo, links, "request a demo" without its brackets.
     The left column is 360 of 834, the picture takes the rest.

@@ -80,6 +80,7 @@ Default stack if the user names none: Next.js (or Astro) + CSS variables + GSAP/
 - **Case chart change (done):** when another case opens, the stems morph from the previous case's heights and the radial chart blooms out of its hub (`case-charts-anim.ts`).
 - **Hero to airport depth (done):** the hero darkens and casts a shadow as it leaves, and the photo settles from a zoom; the frame, tag and dots zoom with it so they stay on the aircraft, and the spec table stays still (`reveal-depth.ts`, numbers in `index.astro`).
 - **Eased pinning (done):** a sticky panel glides into its pin and out of it instead of stopping dead (`smooth-pin.ts`). Built for the airport (exit only) and the What we do left panel. Not yet on how it works, industries and the case menu; ask the user before adding it there.
+- **Hold before a break-up (done):** What we do, How it works (after step 05) and People stand whole and still for 60rem of scroll before the pixels start. Desktop only (`--sol-wait`, `--sol-rest`, `--tf-dwell` in `index.astro`).
 
 ## Hero intro
 Spec: `reference/hero/hero-intro-spec.md`. Reference to compare against: `reference/hero/hero-intro-reference.html` (its timing panel is a dev tool and is not shipped). Built on 2026-12-06 as one GSAP master timeline in `src/scripts/hero-intro.ts` (t = 0 when the fonts are ready, times follow the spec table) with the picture drawn on one canvas: `src/scripts/hero-graphic.ts` on the page, the drawing code in `hero-graphic-core.ts`, run in a worker (`hero-graphic.worker.ts`) where the browser allows it. Geometry comes from Figma node `600:2676`; timing and behaviour come from the reference. Text effects stay in `src/scripts/text-fx.ts`.
@@ -222,6 +223,7 @@ These rules exist because the same corrections came back more than once: type si
 
 ### Components & states
 - Shared patterns use the shared classes (`.spec-row` with leader, `.corners`, `.section-label`, `.cta`). A section does not redraw them.
+- A part that more than one page uses (nav bar, footer, buttons, menu) behaves the same on every page and at every screen size. Check it on home, request a demo, privacy and 404 after any change. If a request names one size or page, say what happens on the others and ask.
 - Content that changes per case study (table, stem chart, radial chart, KPIs) comes from `src/data/`. No figures are hard-coded in markup.
 - A chart or table matches its Figma data at 1512 (counts, positions, labels) and fills its column at the other viewports.
 - Compare every state frame in the node table (how it works 02–05, products tab 02–04, FAQ, use cases) with its live state.
@@ -268,6 +270,7 @@ These are the only allowed departures from the rules above. Add a new one only w
 - Hero spec table values `240+` connectors and `6 sec` median answer are invented until real numbers exist.
 - Hairline offsets like 374 where the grid gives 373: grid line + 1px.
 - FAQ list and footer split are off the grid on purpose (811 of 1512, `--end-split` in `tokens.css`), so the FAQ questions line up with the footer headline.
+- What we do (desktop) has 24px under card 04, not Figma's 76px, so the whole left panel is on screen while the section holds.
 
 ## Before reporting a section done
 1. Open the section at the per-section viewports. For sticky and scroll-driven sections, scroll to the pinned state first.

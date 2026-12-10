@@ -34,11 +34,16 @@ const first = ready[0];
   <div class="cases__body" data-cursor-count={items.length} data-cursor-current="1" data-cursor-theme="cream">
     <aside class="cases__sidebar">
       <div class="cases__menu">
-        <ol class="cases__list">
+        {/* phone only (Figma 824:1634): the open case's name, which unfolds the list under it */}
+        <button class="cases__pick mono-14" type="button" aria-expanded="false" aria-controls="cases-list">
+          <span class="cases__pick-name">{first.name}</span>
+          <FoldMark />
+        </button>
+        <ol class="cases__list" id="cases-list">
           {items.map((c) => (
             <li class:list={['cases__item', { 'is-active': c.id === first.id }]} data-cursor-item={Number(c.num)}>
               <button
-                class="cases__link mono-16 m-mono-12 t-mono-14"
+                class="cases__link mono-16 m-mono-14 t-mono-14"
                 type="button"
                 data-case-id={c.id}
                 aria-current={c.id === first.id ? 'true' : undefined}
@@ -55,6 +60,8 @@ const first = ready[0];
 
       {ready.map((c) => (
         <div class="cases__context" data-case-panel={c.id} hidden={c.id !== first.id}>
+          {/* desktop only (Figma 827:2952): which case is open. case-text-anim.ts flips the first number on a change */}
+          <p class="cases__count display-64" aria-hidden="true"><span class="cases__count-now">{c.num}</span>/{String(items.length).padStart(2, '0')}</p>
           <p class="cases__summary body-18-medium m-body-18 t-body-16-medium">{c.content.summary}</p>
           <img class="cases__photo" src={c.content.photo} alt="" width="334" height="360" loading="lazy" />
         </div>
@@ -64,8 +71,8 @@ const first = ready[0];
     {ready.map((c) => (
       <div class="cases__main" data-case-panel={c.id} hidden={c.id !== first.id}>
         <div class="cases__header">
-          {/* the eyebrow of 665:6150; desktop only, the phone frame has none */}
-          <p class="cases__eyebrow section-label mono-14"><span class="section-label__text">success story</span></p>
+          {/* the eyebrow of 665:6150. Phone and tablet add which case is open (783:52791, 827:2954); case-text-anim.ts flips the first number */}
+          <p class="cases__eyebrow section-label mono-14"><span class="section-label__text">success story<span class="cases__eyebrow-count"> · <span class="cases__eyebrow-now">{c.num}</span>/{String(items.length).padStart(2, '0')}</span></span></p>
           <h2 class="cases__headline display-64 m-display-36 t-display-40">{c.content.headline}</h2>
         </div>
 
@@ -143,7 +150,7 @@ const first = ready[0];
   // the cover photo fills in from pixels as it scrolls in, inside its own frame (src/scripts/cover-pixels.ts); desktop only
   import { initCoverPixels } from '../scripts/cover-pixels';
   import { initCaseDrops } from '../scripts/case-drops';
-  // phone and tablet: the tabs slide up and down with the section (src/scripts/case-tabs.ts)
+  // phone and tablet: the picker slides in and out with the section (src/scripts/case-tabs.ts)
   import { initCaseTabs } from '../scripts/case-tabs';
   // the dot icon on the card rail, drawn sharp at every screen scaling
   import { initPixelIcons } from '../scripts/pixel-icons';
@@ -230,6 +237,9 @@ const first = ready[0];
   .cases__menu {
     flex: 1 1 auto;
     padding-bottom: 4rem;
+  }
+  .cases__pick {
+    display: none; /* the phone's (further down) */
   }
   .cases__list {
     position: sticky;
@@ -318,11 +328,36 @@ const first = ready[0];
       transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
   }
+  /* with the timer on (desktop with a mouse) the line is the open case's clock: case-menu.ts draws it, the CSS holds it empty */
+  .cases.is-timed .cases__item .cases__bar {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: none;
+  }
 
   .cases__context {
     display: flex;
     flex-direction: column;
     gap: 2rem;
+  }
+  .cases__count {
+    white-space: nowrap;
+    color: var(--cream-20);
+  }
+  .cases__count-now,
+  .cases__eyebrow-now {
+    display: inline-block; /* its width is set while the digits flip */
+  }
+  .cases__eyebrow-count {
+    display: none; /* desktop has the big number over the summary instead */
+  }
+  @media (max-width: 1100px) {
+    .cases__count {
+      display: none;
+    }
+    .cases__eyebrow-count {
+      display: inline;
+    }
   }
   .cases__summary {
     /*
@@ -512,38 +547,11 @@ const first = ready[0];
     color: var(--orange);
   }
 
-  /* ---------- phone and tablet: the tab bar waits under the screen and slides up (case-tabs.ts) ---------- */
-  @media (max-width: 1100px) {
-    .cases__menu {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 5;
-      background: var(--ink);
-      transform: translateY(100%);
-      visibility: hidden;
-      transition: transform .45s cubic-bezier(.22, .61, .36, 1), visibility 0s .45s;
-    }
-    .cases.is-reading .cases__menu {
-      transform: none;
-      visibility: visible;
-      transition: transform .45s cubic-bezier(.22, .61, .36, 1);
-    }
-  }
-  @media (max-width: 1100px) and (prefers-reduced-motion: reduce) {
-    .cases__menu,
-    .cases.is-reading .cases__menu {
-      transition: none;
-    }
-  }
-
   /*
     ---------- tablet (Figma 686:44357 cover, 686:44358 case) ----------
-    Headline and summary beside the photo, the card under them across the page, and the cases as four
-    tabs on the bottom of the screen while this section is read: they slide up when it has come half way
-    and down as the next section comes in (user, 2026-12-08). The sidebar and the case panel dissolve (display:
-    contents) into one grid. The cream line over the tabs is the open case's .cases__bar.
+    Headline and summary beside the photo, the card under them across the page. The cases are picked in the same
+    picker as on the phone (the shared block at the end; user, 2026-12-11). The sidebar and the case panel dissolve
+    (display: contents) into one grid.
   */
   @media (min-width: 768px) and (max-width: 1100px) {
     .cases__cover {
@@ -552,7 +560,7 @@ const first = ready[0];
     .cases__body {
       /* Figma 686:44360 (updated 2026-12-09): text 474 | gap 60 | photo 260, headline display/40, 24 under it the summary */
       grid-template-columns: minmax(0, 474fr) minmax(0, 260fr);
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto auto 1fr auto;
       column-gap: 6rem;
       padding: 6.4rem var(--grid-margin);
     }
@@ -563,29 +571,31 @@ const first = ready[0];
       display: contents;
     }
     .cases__eyebrow {
-      display: none;
+      grid-area: 1 / 1;
+      padding: 0;
     }
     .cases__headline {
-      grid-area: 1 / 1;
+      grid-area: 2 / 1;
       width: auto;
+      margin-top: 2rem;
       padding: 0;
     }
     .cases__summary {
-      grid-area: 2 / 1;
+      grid-area: 3 / 1;
       align-self: start;
       width: auto;
       margin-top: 2.4rem;
     }
-    /* as tall as the text beside it (208 in Figma for 3 + 4 lines); height 0 + min-height 100% keeps the picture from sizing the rows */
+    /* as tall as the eyebrow and the text beside it (242 in Figma, 783:60911); height 0 + min-height 100% keeps the picture from sizing the rows */
     .cases__photo {
-      grid-area: 1 / 2 / 3;
+      grid-area: 1 / 2 / 4;
       align-self: stretch;
       height: 0;
       min-height: 100%;
     }
 
     .ccard {
-      grid-area: 3 / 1 / auto / -1;
+      grid-area: 4 / 1 / auto / -1;
       flex-direction: column;
       min-width: 0;
       min-height: 0;
@@ -656,55 +666,6 @@ const first = ready[0];
       border-bottom: 0;
     }
 
-    .cases__menu {
-      padding: 1.3rem var(--grid-margin) calc(1.2rem + env(safe-area-inset-bottom, 0px));
-    }
-    .cases__menu::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      right: 0;
-      left: 0;
-      height: 0;
-      border-bottom: var(--px) solid var(--cream-20);
-    }
-    .cases__list {
-      position: static;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      border: var(--px) solid var(--cream-a20);
-      transition: none;
-    }
-    .cases__item + .cases__item {
-      border-left: var(--px) solid var(--cream-a20);
-    }
-    .cases__link {
-      position: static;
-      flex-direction: column-reverse;
-      align-items: flex-start;
-      gap: 0.4rem;
-      padding: 1.2rem 1.6rem;
-      border: 0;
-      color: var(--cream);
-    }
-    .cases__num {
-      color: var(--cream-a60);
-    }
-    .cases__item.is-active {
-      background: var(--orange);
-    }
-    .cases__item.is-active .cases__link,
-    .cases__item.is-active .cases__num {
-      color: var(--ink);
-    }
-    .cases__bar {
-      top: 0;
-      bottom: auto;
-      z-index: 1;
-    }
-    .cases__item.is-active .cases__bar {
-      width: 35rem;
-    }
     /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
     .cases__headline,
     .cases__summary {
@@ -717,11 +678,9 @@ const first = ready[0];
 
   /*
     ---------- phone (Figma 682:33205 cover, 682:34184 case) ----------
-    One column: headline, summary, the card (orange head, 2x2 figures, the questions as two columns,
-    the two charts folded under their headers). The cases are tabs on the bottom of the screen while
-    this section is read: they slide up when it has come half way and down as the next section comes
-    in (user, 2026-12-08). The sidebar and the case panel dissolve (display: contents), so their parts can take
-    this order. The line over the tabs is the open case's .cases__bar, placed against the tab bar.
+    One column: eyebrow, headline, summary, the card (orange head, 2x2 figures, the questions as two columns, the two
+    charts folded under their headers). The cases are picked in the picker at the top of the screen (the shared block
+    at the end). The sidebar and the case panel dissolve (display: contents), so their parts can take this order.
   */
   @media (max-width: 767px) {
     .cases__cover {
@@ -738,11 +697,13 @@ const first = ready[0];
       display: contents;
     }
     .cases__eyebrow {
-      display: none;
+      order: 1;
+      padding: 0 var(--grid-margin);
     }
     .cases__headline {
       order: 1;
       width: auto;
+      margin-top: 2rem;
       padding: 0 var(--grid-margin);
     }
     .cases__context {
@@ -927,78 +888,6 @@ const first = ready[0];
       height: 0;
       border-bottom: calc(2 * var(--px)) solid var(--cream);
     }
-
-    /* the cases: tabs at the bottom of the screen */
-    .cases__menu {
-      padding: 1.2rem 0 calc(1.2rem + env(safe-area-inset-bottom, 0px));
-    }
-    .cases__menu::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      right: 0;
-      left: 0;
-      height: 0;
-      border-bottom: var(--px) solid var(--cream-20);
-    }
-    .cases__list {
-      position: static;
-      display: flex;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-      /* padding, not margin: the strip of tabs is as wide as the screen, so the tabs and their frame
-         run off the edge instead of being cut at the page margin (user, 2026-12-08) */
-      padding: 0 var(--grid-margin);
-      transition: none;
-    }
-    .cases__list::-webkit-scrollbar {
-      display: none;
-    }
-    /* the frame round the tabs is drawn tab by tab, so it travels with them as they are swiped */
-    /* 14rem: the longest name ("brennick freight", 10.6rem) and the 1.3rem padding either side fit on one line (user, 2026-12-09; it was 12rem and two lines) */
-    .cases__item {
-      flex: none;
-      width: 14rem;
-      border-top: var(--px) solid var(--cream-a20);
-      border-bottom: var(--px) solid var(--cream-a20);
-      border-left: var(--px) solid var(--cream-a20);
-    }
-    .cases__item:last-child {
-      border-right: var(--px) solid var(--cream-a20);
-    }
-    .cases__link {
-      position: static;
-      flex-direction: column-reverse;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 0.4rem;
-      height: 4.4rem;
-      padding: 0 1.3rem;
-      border: 0;
-      color: var(--cream);
-    }
-    .cases__name {
-      white-space: nowrap;
-    }
-    .cases__num {
-      color: var(--cream-a60);
-    }
-    .cases__item.is-active {
-      background: var(--orange);
-    }
-    .cases__item.is-active .cases__link,
-    .cases__item.is-active .cases__num {
-      color: var(--ink);
-    }
-    .cases__bar {
-      top: 0;
-      bottom: auto;
-      z-index: 1;
-    }
-    .cases__item.is-active .cases__bar {
-      width: 15.5rem;
-    }
   }
   @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
     .cdrop__body {
@@ -1006,6 +895,126 @@ const first = ready[0];
     }
     .cdrop.is-open .cdrop__body {
       transition: grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+    }
+  }
+  /*
+    ---------- phone and tablet: the case picker (Figma 824:1634, user, 2026-12-10 and -11) ----------
+    The open case's name over a hairline; a tap unfolds the list of cases over the page. It is not part of the page:
+    it waits above the screen and slides down when the case reaches the top, and back up when the reader leaves
+    (case-tabs.ts sets .is-reading). It takes the place of the tabs at the bottom of the screen, which jumped with the
+    iPhone's Safari toolbar. It steps down while the sticky nav is out (SiteNav.astro).
+  */
+  @media (max-width: 1100px) {
+    .cases__menu {
+      position: fixed;
+      top: var(--nav-shift, 0px);
+      right: 0;
+      left: 0;
+      z-index: 5;
+      padding: 0 var(--grid-margin);
+      background: var(--ink);
+      transform: translateY(-100%);
+      visibility: hidden;
+    }
+    .cases.is-reading .cases__menu {
+      transform: none;
+      visibility: visible;
+    }
+    /* the open case's name and the arrow, over a hairline */
+    .cases__pick {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 3.9rem;
+      padding: 0;
+      border: 0;
+      border-bottom: var(--px) solid var(--cream-20);
+      color: var(--cream);
+      text-align: left;
+      cursor: pointer;
+    }
+    .cases__pick:focus-visible {
+      outline-offset: calc(-2 * var(--px));
+    }
+    /* a 44px tap area round the 39px row */
+    .cases__pick::before {
+      content: '';
+      position: absolute;
+      inset: -3px 0;
+    }
+    /* the list: over the page, under the line; it unrolls downwards */
+    .cases__list {
+      position: absolute;
+      top: 3.9rem;
+      right: 0;
+      left: 0;
+      padding: 1.2rem var(--grid-margin) 0.9rem;
+      background: var(--ink);
+      visibility: hidden;
+      clip-path: inset(0 0 100% 0);
+    }
+    .cases__list::after {
+      content: '';
+      position: absolute;
+      right: var(--grid-margin);
+      bottom: 0;
+      left: var(--grid-margin);
+      border-bottom: var(--px) solid var(--cream-20);
+    }
+    .cases__pick[aria-expanded='true'] + .cases__list {
+      visibility: visible;
+      clip-path: inset(0);
+    }
+    /* the open case: an orange row with its words 12 in; the others sit 4 in, their numbers dimmed */
+    .cases__link {
+      height: 3.8rem;
+      padding: 0 0.4rem;
+      border: 0;
+      color: var(--cream);
+    }
+    .cases__num {
+      color: var(--cream-20);
+    }
+    .cases__item.is-active {
+      background: var(--orange);
+    }
+    .cases__item.is-active .cases__link {
+      padding: 0 1.2rem;
+    }
+    .cases__item.is-active .cases__num {
+      color: var(--cream);
+    }
+    .cases__bar {
+      display: none;
+    }
+  }
+  /* the tablet's picker is taller (Figma 827:2951, user, 2026-12-11): 47 closed and 46 a row; the phone's are 39 and 38 */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .cases__pick {
+      height: 4.7rem;
+    }
+    .cases__list {
+      top: 4.7rem;
+    }
+    .cases__link {
+      height: 4.6rem;
+    }
+  }
+  @media (max-width: 1100px) and (prefers-reduced-motion: no-preference) {
+    /* out: it goes, then it is taken out of reach */
+    .cases__menu {
+      transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 0.45s;
+    }
+    .cases.is-reading .cases__menu {
+      transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+    .cases__list {
+      transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.5s;
+    }
+    .cases__pick[aria-expanded='true'] + .cases__list {
+      transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
     }
   }
 </style>

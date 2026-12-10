@@ -46,6 +46,12 @@ const END = 3.9;
 */
 const DONE_AT = 1;
 /**
+  Once the story has been past step 01, the finished step 01 stays whole on the way back until this share of the scroll,
+  and takes itself apart below it. Taking it apart from DONE_AT cut off the change from step 02 back to step 01 after
+  about 40px of scroll, so the text just switched (user, 2026-12-10). 0.6 leaves the change about 800px to play.
+*/
+const BACK_AT = 0.6;
+/**
   The rulers on the top and left edges of the map are the first thing of step 01 (user, 2026-12-06): they draw in over
   the first RULER_K of the scroll through it (0.1 is about 23vh; 0.15 since the user asked for them a little slower),
   alone on the stage. The top ruler runs out of the middle, the left ruler (and the sidebar edge line) from the top down.
@@ -465,25 +471,29 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
   */
   let revealP = 0;
   let scrubK = 0;
+  /** where on that scroll the page is finished: DONE_AT on the way in, BACK_AT after the story has been further */
+  let doneAt = DONE_AT;
   /** `redraw` is false when the caller redraws the scene itself right after (the scroll handler does) */
   const sync = (redraw = true) => {
     if (revealP < RESET_BELOW) return; // What we do is still mostly there: the page is empty (enterIdle)
-    if (scrubK >= DONE_AT) {
+    if (scrubK >= DONE_AT) doneAt = BACK_AT;
+    if (scrubK >= doneAt) {
       if (phase !== 'done') finishNow();
       return;
     }
     if (phase === 'done') {
       // a little room before it takes the finished page apart, so a scroll that rests on the line does not rebuild it again and again
-      if (scrubK > DONE_AT - 0.02) return;
+      if (scrubK > doneAt - 0.02) return;
       enterIdle();
     }
     tween?.kill();
     tween = null;
     phase = 'playing';
     // the rulers first (R), then everything else (E) from a little before the rulers are complete
-    sol.R = clamp(scrubK / RULER_K);
+    const k = (scrubK / doneAt) * DONE_AT; // stretched over the shorter way back, so nothing jumps where it starts
+    sol.R = clamp(k / RULER_K);
     const e0 = RULER_K * RULER_OVERLAP;
-    sol.E = paceAt((scrubK - e0) / (DONE_AT - e0));
+    sol.E = paceAt((k - e0) / (DONE_AT - e0));
     tick(redraw);
   };
 
@@ -520,8 +530,9 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     revealP = p;
     if (p >= RESET_BELOW) {
       sync();
-    } else if (phase !== 'idle') {
-      enterIdle();
+    } else {
+      doneAt = DONE_AT; // What we do is back over it: the next time is a first time again
+      if (phase !== 'idle') enterIdle();
     }
   });
 

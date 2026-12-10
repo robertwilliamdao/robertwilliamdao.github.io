@@ -250,6 +250,72 @@ function mobFrame(s: Scene, lv: number) {
   }
 }
 
+/* ---------- desktop: the layers of the picture can be pointed at ---------- */
+
+/** the corners of the bottom layer in the exports (viewBox 369 x 531): back, right, front, left */
+const GROUND: Pt[] = [
+  [184.107, 317.719],
+  [367.214, 423.433],
+  [184.107, 529.147],
+  [1, 423.433],
+];
+
+/**
+  The picture as a second set of tabs (desktop; user, 2026-12-11). A clear sheet over it has one diamond per layer.
+  Pointing at a layer that is not open darkens it to about half of the open one, a click asks for it.
+    above the open layer   its faint outline (18%) goes to 50%
+    below the open layer   its outline is already full, so what is on it goes from 30% to 50%
+  Where two diamonds overlap the open layer wins, then the higher one. The tabs stay the way in from the keyboard.
+*/
+export function layerPicker(fig: HTMLElement, onPick: (level: number) => void) {
+  const sheet = document.createElementNS(NS, 'svg');
+  sheet.setAttribute('class', 'fig__pick');
+  sheet.setAttribute('viewBox', '0 0 369 531');
+  sheet.setAttribute('aria-hidden', 'true');
+  const planes = [0, 1, 2, 3].map((k) => {
+    const p = document.createElementNS(NS, 'polygon');
+    p.setAttribute('points', GROUND.map(([x, y]) => `${x},${(y - LIFT * k).toFixed(3)}`).join(' '));
+    p.setAttribute('stroke', '#1C1C1B');
+    p.setAttribute('data-level', String(k));
+    p.setAttribute('data-cursor-item', String(k + 1)); // the cursor counts it, as over its tab
+    p.setAttribute('data-cursor-pick', '');
+    sheet.appendChild(p);
+    return p;
+  });
+  fig.appendChild(sheet);
+
+  let open = 0;
+  let over = -1;
+  const paint = () => {
+    planes.forEach((p, k) => p.classList.toggle('is-over', k === over && k > open));
+    // the levels under the open one are the groups of the picture, bottom one first
+    fig.querySelectorAll('.fig__svg > svg > g[opacity]').forEach((g, k) => g.classList.toggle('is-over', k === over && k < open));
+  };
+  const level = (e: Event) => Number((e.target as Element).getAttribute('data-level') ?? -1);
+  sheet.addEventListener('pointermove', (e) => {
+    over = level(e);
+    paint();
+  });
+  sheet.addEventListener('pointerleave', () => {
+    over = -1;
+    paint();
+  });
+  sheet.addEventListener('click', (e) => {
+    const k = level(e);
+    if (k >= 0) onPick(k);
+  });
+
+  return {
+    /** the open layer changed: its diamond goes to the top of the sheet */
+    set(k: number) {
+      open = k;
+      planes.forEach((p, i) => i !== k && sheet.appendChild(p));
+      sheet.appendChild(planes[k]);
+      paint();
+    },
+  };
+}
+
 interface Options {
   /** the four exports, level 0 first */
   urls: string[];

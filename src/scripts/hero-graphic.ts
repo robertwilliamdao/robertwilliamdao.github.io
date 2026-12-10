@@ -162,7 +162,10 @@ export function createHeroGraphic(o: HeroGraphicOptions): HeroGraphic {
       const px = s; // one design pixel of the phone frame
       s = px * Math.min(PHONE_SCALE, sl.height / px / PHONE_STACK_H);
       const drop = (DZ + STACK_OFF) * s; // the middle plane lies this far under the origin
-      start = [W / 2, H / 2 - drop];
+      // iPhone: the hero runs past the screen to cover Safari's toolbar strip (Hero.astro, a negative margin gives the
+      // distance back). The picture fills that strip too, and stays centred on the screen above it.
+      const tail = Math.max(0, -(parseFloat(getComputedStyle(hero).marginBottom) || 0));
+      start = [W / 2, (H - tail) / 2 - drop];
       end = [slotLeft + sl.width / 2, slotTop + sl.height / 2 - drop + 2 * px];
     } else if (isTablet() && !o.scale) {
       const px = s; // one design pixel of the tablet frame

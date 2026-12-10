@@ -90,7 +90,7 @@ const first = steps[0];
           <hr class="how__divider" />
 
           <!-- the numbers below belong to a demo customer, not to strata (Figma 789:71064, 2026-12-10) -->
-          <p class="how__example body-18-medium m-mono-12 t-mono-12">Example: One ground handler, week 4</p>
+          <p class="how__example body-18-medium m-body-16-medium t-body-16-medium">Example: One ground handler, week 4</p>
 
           <dl class="how__readouts">
             {first.readouts.map(([label, value]) => (
@@ -212,9 +212,11 @@ const first = steps[0];
       background, not the track, so the holes show Products and not ink.
     */
     --how-exit: var(--sol-exit, 0px);
+    /* between the story and the exit: the finished step 05 stands still before the first pixel (--sol-rest, index.astro) */
+    --how-rest: var(--sol-rest, 0px);
     position: relative;
-    height: calc(var(--how-lead) + (100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1vh + var(--how-exit));
-    height: calc(var(--how-lead) + (100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1svh + var(--how-exit));
+    height: calc(var(--how-lead) + (100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1vh + var(--how-rest) + var(--how-exit));
+    height: calc(var(--how-lead) + (100 + var(--how-first) + (5 - var(--how-p0)) * var(--how-step) + 4 * var(--how-dwell) + var(--how-hold)) * 1svh + var(--how-rest) + var(--how-exit));
     color: var(--cream);
   }
   /* nothing scrubs with reduced motion: no stops, no extra scroll, the handoff's own end hold */
@@ -772,13 +774,14 @@ const first = steps[0];
       min-height: calc(99 * var(--u));
       padding: calc(20 * var(--u)) var(--grid-margin);
     }
+    /* 24 between the blocks and 20 between the readouts (Figma 783:59908, 2026-12-10) */
     .how__sidebar-content {
-      gap: calc(32 * var(--u));
+      gap: calc(24 * var(--u));
     }
     .how__readouts {
       display: flex;
       flex-direction: column;
-      gap: calc(24 * var(--u));
+      gap: calc(20 * var(--u));
       width: auto;
     }
     .how__hud-slot {

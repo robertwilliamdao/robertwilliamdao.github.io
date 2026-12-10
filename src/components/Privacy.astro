@@ -163,7 +163,14 @@ const parts = (text: string) => text.split('{email}');
   }
   .pv__toc {
     position: sticky;
-    top: 1.4rem;
+    /* steps down while the sticky nav is out, so the nav does not cover the list (SiteNav.astro) */
+    top: calc(1.4rem + var(--nav-shift, 0rem));
+    transition: top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pv__toc {
+      transition: none;
+    }
   }
   .pv__toc-item {
     display: flex;

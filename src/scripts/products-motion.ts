@@ -24,12 +24,15 @@
   Reduced motion: every change is instant, nothing plays, the numbers are final from the start, the
   picture swaps to the finished layer.
 
+  Desktop: the layers of the picture can be pointed at and clicked, and a click opens that tab
+  (layerPicker in products-layers.ts; user, 2026-12-11).
+
   Numbers to tune: ACC_TIME (seconds the panels trade height) and the T table (seconds from the
   click when the chart starts). The picture's own speed is BASE, DOWN, CLIMB and SWEEP in products-layers.ts.
 */
 import { gsap } from 'gsap';
 import { fmtNum } from './solution-util';
-import { initProductsLayers } from './products-layers';
+import { initProductsLayers, layerPicker } from './products-layers';
 import { isPhone, isTablet } from './viewport';
 
 /** seconds the open panel and the new one take to trade height */
@@ -193,6 +196,8 @@ export function initProducts(root: HTMLElement) {
         dropCopies();
         glide?.(1);
         accTween = null;
+        // the tabs have moved under a mouse that may be still: the cursor reads again what it is on
+        window.dispatchEvent(new Event('cursor-refresh'));
       },
     });
     return from;
@@ -260,11 +265,16 @@ export function initProducts(root: HTMLElement) {
     else pending = gsap.delayedCall(T.picture, () => gfx.go(i, true));
   };
 
+  // desktop: the layers of the picture open their tabs too
+  const picker = inside ? null : layerPicker(fig, (k) => open(k));
+  picker?.set(cur);
+
   function open(next: number) {
     if (next === cur) return;
     // a click before the first reveal has played: show tab 01 as it is and go on from there
     if (!entered) skipEntrance();
     cur = next;
+    picker?.set(next);
     // the cursor's counter (cursor-follower.ts) shows the open layer
     root.setAttribute('data-cursor-current', String(next + 1));
     items.forEach((it, i) => {

@@ -212,6 +212,18 @@ import FoldMark from './FoldMark.astro';
     }
   }
 
+  /* iPhone: the sheet runs behind Safari's floating toolbar too, and the list can scroll clear of it (--screen-tail, global.css) */
+  @supports (-webkit-touch-callout: none) and (animation-timeline: scroll()) {
+    @media (max-width: 767px) {
+      .mmenu {
+        height: calc(100dvh + var(--screen-tail));
+      }
+      .mmenu__nav {
+        padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px) + var(--screen-tail));
+      }
+    }
+  }
+
   @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
     .mmenu__fold {
       transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.45s;

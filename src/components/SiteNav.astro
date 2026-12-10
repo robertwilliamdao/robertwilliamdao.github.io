@@ -4,23 +4,19 @@
 // header (same links, same grid columns, same 51px), so keep the two looking alike.
 // Behaviour: src/scripts/site-nav.ts. While it is out, <html> carries .has-site-nav and
 // --nav-shift is its height, for whatever is stuck near the top of the screen (the case menu).
-// The other pages (privacy, contact) use it on the phone only (user, 2026-12-09): their own header scrolls
-// away with the page and this bar slides down again on scroll up, as on the home page. They pass
-//   after      the selector of their own header: the bar stays away while that is on screen, as it does
-//              for the hero on the home page
-//   home       the logo goes to the home page (on the home page itself it goes to the top)
-//   phoneOnly  the bar does not exist on the tablet and the desktop
+// The other pages with a header (privacy, contact) use it the same way, on every screen size (user, 2026-12-10;
+// for a day it was on their phone size only, which read as broken on the desktop): their own header scrolls away
+// with the page and this bar slides down again on scroll up. A part that every page shares behaves the same on
+// every page and at every size. Those pages pass
+//   after  the selector of their own header: the bar stays away while that is on screen, as it does for the hero
+//          on the home page
+//   home   the logo goes to the home page (on the home page itself it goes to the top)
 import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
-const { after, home = false, phoneOnly = false } = Astro.props;
+const { after, home = false } = Astro.props;
 ---
 
-<header
-  class:list={['sitenav', 'mono-14', { 'sitenav--phone': phoneOnly }]}
-  data-after={after}
-  data-phone-only={phoneOnly ? '' : undefined}
-  inert
->
+<header class="sitenav mono-14" data-after={after} inert>
   <a class="sitenav__logo" href={home ? '/' : '#top'} aria-label={home ? 'strata, home' : 'strata, back to top'}>
     <img src="/graphics/brand/logo-strata.svg" alt="strata" width="90" height="18" />
   </a>
@@ -158,13 +154,6 @@ const { after, home = false, phoneOnly = false } = Astro.props;
     }
     .sitenav__menu {
       display: block;
-    }
-  }
-
-  /* on the other pages the bar is for the phone only (after the tablet rules above, which set display) */
-  @media (min-width: 768px) {
-    .sitenav--phone {
-      display: none;
     }
   }
 </style>

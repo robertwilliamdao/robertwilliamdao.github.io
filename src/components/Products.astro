@@ -52,24 +52,20 @@ import FoldMark from './FoldMark.astro';
     <p class="products__note body-20 m-body-18-medium">Every plan starts with Foundation. Add the other three when your teams need them.</p>
   </header>
 
-  <div class="products__body" data-products data-cursor-count={items.length} data-cursor-current="1">
+  <div class="products__body" data-products data-cursor-count={items.length} data-cursor-current="1" data-cursor-wait>
     <div class="fig">
       {/* the four exports: the first shows until the script has read the files (and with no script); the script then puts the open one into .fig__svg as inline SVG and animates it */}
       {items.map((it, i) => (
         <img class="fig__img" src={it.graphic} alt="" width="369" height="531" data-graphic hidden={i !== 0} loading={i === 0 ? 'eager' : 'lazy'} />
       ))}
       <div class="fig__svg" aria-hidden="true"></div>
-      <span class="fig__cross fig__cross--tl" aria-hidden="true"></span>
-      <span class="fig__cross fig__cross--tr" aria-hidden="true"></span>
-      <span class="fig__cross fig__cross--bl" aria-hidden="true"></span>
-      <span class="fig__cross fig__cross--br" aria-hidden="true"></span>
     </div>
 
     <div class="acc">
       {items.map((it, i) => (
         <section class:list={['acc__item', { 'is-open': i === 0 }]} style={`--v:${i === 0 ? 1 : 0}`} data-item data-cursor-item={i + 1}>
           <h3 class="acc__head">
-            <button class="acc__trigger" type="button" id={`product-tab-${i + 1}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`} data-cursor-theme={i === 0 ? 'color' : undefined}>
+            <button class="acc__trigger" type="button" id={`product-tab-${i + 1}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`product-${i + 1}`} data-cursor-theme={i === 0 ? 'color' : undefined} data-cursor-pick>
               <span class:list={['acc__name', 'button-16', 't-mono-12', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.name}</span>
               <span class="acc__meta mono-14 m-mono-12 t-mono-12">
                 <span>{it.meta}</span>
@@ -198,20 +194,41 @@ import FoldMark from './FoldMark.astro';
   .fig[data-live] .fig__img {
     display: none;
   }
-  /* "+" registration marks, 14px, 2px bars */
-  .fig__cross {
-    position: absolute;
-    width: calc(14 * var(--px));
-    height: calc(14 * var(--px));
-    background:
-      linear-gradient(var(--ink), var(--ink)) 0 calc(6 * var(--px)) / calc(14 * var(--px)) calc(2 * var(--px)) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) calc(6 * var(--px)) 0 / calc(2 * var(--px)) calc(14 * var(--px)) no-repeat;
+  /* the clear sheet over the picture that makes its layers clickable (layerPicker in products-layers.ts, desktop only) */
+  .fig :global(.fig__pick) {
+    grid-area: 1 / 1;
+    width: 36.9rem;
+    height: 53.1rem;
+    overflow: visible;
+    pointer-events: none;
   }
-  .fig__cross--tl { top: 1.6rem; left: 1.6rem; }
-  .fig__cross--tr { top: 1.6rem; right: 1.6rem; }
-  .fig__cross--bl { bottom: 1.6rem; left: 1.6rem; }
-  .fig__cross--br { bottom: 1.6rem; right: 1.6rem; }
-
+  .fig :global(.fig__pick polygon) {
+    fill: transparent;
+    stroke-opacity: 0;
+    pointer-events: all;
+    cursor: pointer;
+  }
+  /* a layer above the open one: with the export's own 18% line under it this comes to 50% */
+  .fig :global(.fig__pick polygon.is-over) {
+    stroke-opacity: 0.39;
+  }
+  /* a layer under the open one: its content from 30% to 50% */
+  .fig :global(.fig__svg g.is-over) {
+    opacity: 0.5;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .fig :global(.fig__pick polygon) {
+      transition: stroke-opacity 0.2s;
+    }
+    .fig :global(.fig__svg g.is-over) {
+      transition: opacity 0.2s;
+    }
+  }
+  @media (max-width: 1100px) {
+    .fig :global(.fig__pick) {
+      display: none;
+    }
+  }
   .acc {
     display: flex;
     flex-direction: column;
@@ -509,9 +526,6 @@ import FoldMark from './FoldMark.astro';
       height: 39.57rem;
       clip-path: polygon(50% 39.7%, 100% 59.7%, 100% 80%, 50% 100%, 0 80%, 0 59.7%);
     }
-    .fig__cross {
-      display: none;
-    }
   }
 
   /*
@@ -610,9 +624,6 @@ import FoldMark from './FoldMark.astro';
       width: 27.62rem;
       height: 39.74rem;
       clip-path: polygon(50% 39.7%, 100% 59.7%, 100% 80%, 50% 100%, 0 80%, 0 59.7%);
-    }
-    .fig__cross {
-      display: none;
     }
   }
 </style>
