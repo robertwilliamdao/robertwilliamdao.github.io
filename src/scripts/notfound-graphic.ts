@@ -24,7 +24,7 @@
   In astro dev, window.__nf.seek(t) draws the frame at t seconds and stops the loop, window.__nf.play() runs it again.
 */
 import { token } from './solution-util';
-import { isPhone, isTablet } from './viewport';
+import { isPhone, isTablet, pageUnit } from './viewport';
 
 /** background lines, quiet: grid, lattice marks, main axes */
 const GRID_A = 0.06;
@@ -87,13 +87,16 @@ export function initNotFoundGraphic(stage: HTMLElement) {
   let W = 0;
   let H = 0;
   let dpr = 1;
+  let unit = 1;
   let O = { x: 0, y: 0 };
   const fit = () => {
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = stage.clientWidth;
-    H = stage.clientHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    // drawn in design px: on a screen larger than the design the whole picture, lines too, grows with the page
+    unit = pageUnit();
+    W = stage.clientWidth / unit;
+    H = stage.clientHeight / unit;
+    canvas.width = Math.round(stage.clientWidth * dpr);
+    canvas.height = Math.round(stage.clientHeight * dpr);
     O = { x: W / 2, y: H / 2 };
   };
 
@@ -167,7 +170,7 @@ export function initNotFoundGraphic(stage: HTMLElement) {
   function draw(t: number, scan = true) {
     const c = ctx!;
     const ti = t * K; // build-in clock
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.setTransform(dpr * unit, 0, 0, dpr * unit, 0, 0);
     c.fillStyle = BG;
     c.fillRect(0, 0, W, H);
     const span = Math.ceil(Math.max(W, H) / G) + 4;

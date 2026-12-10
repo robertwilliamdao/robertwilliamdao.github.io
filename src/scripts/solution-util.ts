@@ -76,11 +76,55 @@ export const CHART_FRAME_W = 303;
 */
 export const CHART_GRID_Y = [4.5, 42.5, 81.5, 119.5];
 
+/**
+  The mini charts' 1px line and the square that sits on it, in whole canvas pixels (user, 2026-12-10: every
+  square must be square and dead centre on its line). `dev` is canvas pixels per design px and `size` the
+  square in the drawing, 2 or 3 design px. The line is `line` pixels wide; the square is the line plus `edge`
+  pixels on every side, so the two always share a centre. The 3px squares get one pixel more than the 2px ones.
+*/
+export function pixelMark(dev: number, size = 2) {
+  const line = Math.max(1, Math.round(dev));
+  const edge = Math.max(1, Math.round((2 * dev - line) / 2)) + (size > 2 ? 1 : 0);
+  return { line, edge, side: line + 2 * edge };
+}
+
+/**
+  A mini chart's canvas, one of its pixels to one screen pixel (user, 2026-12-10: a square must be square).
+  The box CSS gives it is a fraction of a pixel wide, so the browser resampled the drawing and painted a 3px
+  square 4 wide. Here the canvas holds a whole number of screen pixels and is shown at exactly that size.
+*/
+export function fitPixels(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const dpr = window.devicePixelRatio || 1;
+  const style = cv.style;
+  style.width = style.height = ''; // back to the box CSS gives it
+  const box = getComputedStyle(cv);
+  const W = Math.round(parseFloat(box.width) * dpr);
+  const H = Math.round(parseFloat(box.height) * dpr);
+  if (cv.width !== W || cv.height !== H) {
+    cv.width = W;
+    cv.height = H;
+  }
+  style.width = `${W / dpr}px`;
+  style.height = `${H / dpr}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w: W / dpr, h: H / dpr, dpr };
+}
+
+/**
+  1234.5 with 1 decimal is "1,234.5": the text toLocaleString('en-US') gives. That call is not used, because the
+  first time a page asks the browser to format a number it sets up its number formatting, which takes about 8 ms
+  of the page's thread (measured on the home page, in the start-up of the numbers that count up).
+*/
+export function formatNumber(value: number, decimals = 0, group = true) {
+  const [whole, fraction] = value.toFixed(decimals).split('.');
+  return (group ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole) + (fraction ? `.${fraction}` : '');
+}
+
 /** "38,902" or "1.2M" or "6 sec" scaled to k (0 to 1) of its value, keeping its decimals and its suffix */
 export function fmtNum(full: string, k: number) {
   const m = /^([\d,.]+)(.*)$/.exec(full);
   if (!m) return full;
   const target = parseFloat(m[1].replace(/,/g, ''));
   const decimals = (m[1].split('.')[1] || '').length;
-  return (target * k).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + m[2];
+  return formatNumber(target * k, decimals) + m[2];
 }

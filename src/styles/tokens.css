@@ -31,14 +31,16 @@
   --green: #3e8960;
 
   /*
-    layout: the 12-column grid of the Figma frame. Margin and gutter stay 20px at every width,
-    the 12 columns stretch. At 1512 a column is 104.33px (see the grid rule in CLAUDE.md).
+    layout: the 12-column grid of the Figma frame. Margin and gutter are 20px up to the 1512 frame
+    (they grow with the page on a larger screen, see --px below), the 12 columns stretch. At 1512 a column is 104.33px (see the grid rule in CLAUDE.md).
     --grid-col is one column, measured against the width of the box it is used in, so use it
     in a track list or a width of a full-width box: the 5th column line is
     calc(var(--grid-margin) + 5 * var(--grid-col) + 4 * var(--grid-gutter)).
   */
   --grid-margin: 20px;
   --grid-gutter: 20px;
+  /* one design px for lines, marks and small fixed shapes (see "Larger than the design" below) */
+  --px: 1px;
   --grid-col: calc((100% - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
   --page-pad: var(--grid-margin);
 
@@ -64,7 +66,8 @@
   --vw (set by the inline script in Base.astro) is 1% of the usable width, so a scrollbar does
   not push the page 1% wider than the screen. 1vw is the fallback before the script runs.
 
-  Fixed sizes stay in px: 1px lines, 2px corner brackets, the 20px page padding.
+  Lines, corner brackets and small marks are written in --px, never in px: 1px up to the design
+  size, and more on a larger screen (below).
   Tablet and mobile: re-base the root size at the breakpoint, e.g. 100 / 991 * 10 for a 991 frame.
 
   ONE scale for the whole page. Two text styles that share a size in Figma share it on the live
@@ -81,6 +84,21 @@
 */
 html {
   font-size: min(calc(var(--vw, 1vw) * 100 / 151.2), calc(100svh / 92));
+}
+
+/*
+  Larger than the design (user, 2026-12-10: zoomed out to 33%, the margins looked shifted and the lines
+  of the graphics were gone). Text and boxes grow with the screen, so on a screen larger than the 1512
+  frame the fixed sizes grow with them: lines, brackets, marks, the page margin and the gutter. One --px
+  is a design px (0.1rem) and never thinner than a CSS px, so at 1512 and below nothing changes. Desktop
+  only. The canvases read the same rule from pageUnit() in src/scripts/viewport.ts.
+*/
+@media (min-width: 1101px) {
+  :root {
+    --px: max(1px, 0.1rem);
+    --grid-margin: calc(20 * var(--px));
+    --grid-gutter: calc(20 * var(--px));
+  }
 }
 
 /*

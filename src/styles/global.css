@@ -121,14 +121,63 @@ textarea {
 }
 
 /*
+  Skip link (Base.astro): the first stop of the Tab key on every page. It waits above the screen and is on show
+  only while it has the keyboard focus: an ink block in the top left corner, over the sticky bar and the menu,
+  under the page transition. Its ring is cream and inside the block. The content it sends the focus to shows no ring.
+*/
+.skip {
+  --focus: var(--cream);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 300;
+  padding: 1.6rem 2rem;
+  background: var(--ink);
+  color: var(--cream);
+  /* its whole height and a little more: at exactly its height, its bottom edge left a hairline on the top row of the screen */
+  transform: translateY(calc(-100% - 1rem));
+}
+.skip:focus {
+  transform: none;
+}
+.skip:focus-visible {
+  outline-offset: calc(-6 * var(--px));
+}
+#content:focus {
+  outline: none;
+}
+
+/*
+  Tap area (phone and tablet: any screen worked with a finger). The logo, "Menu", the nav words and the small
+  "Privacy & notices" link are boxes as tall as their text (13 to 19px), which is hard to hit with a finger. This
+  layer takes the press in a 44px area around the middle of each and shows nothing, so the look, the layout and
+  the focus ring stay as they are. With a mouse nothing changes. The FAQ rows and "Close" in the menu have their
+  own (Faq.astro, MobileMenu.astro).
+*/
+@media (pointer: coarse) {
+  :is(.hero__logo, .cp__logo, .ph__logo, .sitenav__logo, .mmenu__logo, .hero__menu, .cp__menu, .ph__menu, .sitenav__menu, .navlink, .foot__legal a, .cp__legal a) {
+    position: relative;
+  }
+  :is(.hero__logo, .cp__logo, .ph__logo, .sitenav__logo, .mmenu__logo, .hero__menu, .cp__menu, .ph__menu, .sitenav__menu, .navlink, .foot__legal a, .cp__legal a)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/*
   Focus state: a 2px ring, shown for keyboard focus only. --focus is the ring colour and has to
   contrast with the surface the ring sits on: ink by default, cream inside the dark sections
   (set --focus on the section). Full-width bars (nav cells, CTAs, accordion triggers) pull the
   ring inside the box with a negative outline-offset, so overflow: hidden cannot clip it.
 */
 :focus-visible {
-  outline: 2px solid var(--focus, var(--ink));
-  outline-offset: 2px;
+  outline: calc(2 * var(--px)) solid var(--focus, var(--ink));
+  outline-offset: calc(2 * var(--px));
 }
 
 /*
@@ -146,17 +195,17 @@ textarea {
 }
 .spec-row__leader {
   flex: 1 1 0;
-  min-width: 1px;
+  min-width: var(--px);
   height: var(--leader-h, calc(12em / 14));
   background-image: repeating-linear-gradient(
     to right,
     var(--leader-color, var(--ink)) 0,
-    var(--leader-color, var(--ink)) 1px,
-    transparent 1px,
-    transparent 4px
+    var(--leader-color, var(--ink)) var(--px),
+    transparent var(--px),
+    transparent calc(4 * var(--px))
   );
   background-repeat: no-repeat;
-  background-size: 100% 1px;
+  background-size: 100% var(--px);
   background-position: 0 var(--leader-y, round(calc(8em / 14), 1px));
 }
 
@@ -171,7 +220,7 @@ textarea {
   --c: var(--corner-color, var(--ink));
   content: '';
   position: absolute;
-  inset: -1px;
+  inset: calc(-1 * var(--px));
   pointer-events: none;
   background-repeat: no-repeat;
   background-image:
@@ -185,10 +234,10 @@ textarea {
     0 100%, 0 100%,
     100% 100%, 100% 100%;
   background-size:
-    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px),
-    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px),
-    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px),
-    var(--corner-size, 12px) 2px, 2px var(--corner-size, 12px);
+    var(--corner-size, calc(12 * var(--px))) calc(2 * var(--px)), calc(2 * var(--px)) var(--corner-size, calc(12 * var(--px))),
+    var(--corner-size, calc(12 * var(--px))) calc(2 * var(--px)), calc(2 * var(--px)) var(--corner-size, calc(12 * var(--px))),
+    var(--corner-size, calc(12 * var(--px))) calc(2 * var(--px)), calc(2 * var(--px)) var(--corner-size, calc(12 * var(--px))),
+    var(--corner-size, calc(12 * var(--px))) calc(2 * var(--px)), calc(2 * var(--px)) var(--corner-size, calc(12 * var(--px)));
 }
 
 /* Section label: orange 5px square + text. Add .mono-14 next to .section-label. */
@@ -200,8 +249,8 @@ textarea {
 .section-label::before {
   content: '';
   flex: none;
-  width: 5px;
-  height: 5px;
+  width: calc(5 * var(--px));
+  height: calc(5 * var(--px));
   background: var(--orange);
 }
 .section-label__text {
@@ -220,6 +269,8 @@ textarea {
   --btn-on: var(--ink);
   /* padding: one value for top, right, bottom and left, so a button is never tighter on one side. The button's own rule uses it: padding: var(--btn-pad) */
   --btn-pad: 2.4rem;
+  /* the pixel fill is the answer to a tap: no grey flash of the browser's own over it */
+  -webkit-tap-highlight-color: transparent;
 }
 [data-btn='secondary'] {
   --btn-fill: var(--ink);
@@ -269,9 +320,9 @@ textarea {
 [data-btn='primary']:focus-visible::after {
   content: '';
   position: absolute;
-  inset: 2px;
-  border: 2px solid var(--cream);
-  box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink);
+  inset: calc(2 * var(--px));
+  border: calc(2 * var(--px)) solid var(--cream);
+  box-shadow: 0 0 0 calc(2 * var(--px)) var(--ink), inset 0 0 0 calc(2 * var(--px)) var(--ink);
   pointer-events: none;
 }
 
@@ -285,26 +336,77 @@ textarea {
   align-items: center;
   justify-content: space-between;
   width: var(--cta-w, 29rem);
-  /* the same padding on all four sides (--btn-pad above) */
-  padding: var(--btn-pad);
-  border: 1px solid var(--ink);
+  /* height and padding: the rule of the icon buttons below */
+  --btn-bw: var(--px);
+  border: var(--btn-bw) solid var(--ink);
 }
 .cta__icon {
-  position: relative;
+  fill: var(--ink);
+}
+
+/*
+  The icon of a button (every data-btn="primary" and "secondary"): four squares at the right end.
+
+  The squares sit the same distance from the top, the bottom and the right edge (user, 2026-12-10). The button's
+  height is the icon plus that distance twice, so a label can never stretch it. The distance is --btn-pad. The
+  left side may differ (--btn-pad-left) where a label lines up with something above it.
+
+  The four squares are the same on every screen (user, 2026-12-10): a square is --btn-sq rounded to whole screen
+  pixels (--dpx is one screen pixel, set in Base.astro), and the icon is an SVG with four <rect>. As HTML boxes the
+  squares were snapped to the pixel grid one by one: a square of 4.69px came out 4 wide here and 5 wide there, and
+  a device preview on a screen set to 120% did the same. A component sets only the colour (fill) of its icon.
+*/
+[data-btn='primary'] {
+  --btn-sq: 0.6rem;
+}
+[data-btn='secondary'] {
+  --btn-sq: calc(3 * var(--px));
+}
+@media (max-width: 1100px) {
+  [data-btn='primary'] {
+    --btn-sq: 0.5rem;
+    --btn-pad: 2rem;
+  }
+}
+@media (max-width: 767px) {
+  [data-btn='primary'] {
+    --btn-sq: 0.4rem;
+  }
+}
+[data-btn='primary'],
+[data-btn='secondary'] {
+  --sq-on: var(--btn-sq);
+  --pad-on: var(--btn-pad);
+  height: calc(4 * var(--sq-on) + 2 * var(--pad-on) + 2 * var(--btn-bw, 0px));
+  padding: 0 var(--pad-on) 0 var(--btn-pad-left, var(--pad-on));
+}
+@supports (width: round(1px, 1px)) {
+  [data-btn='primary'],
+  [data-btn='secondary'] {
+    --sq-on: round(var(--btn-sq), var(--dpx, 1px));
+    --pad-on: round(var(--btn-pad), var(--dpx, 1px));
+  }
+}
+[data-btn] > [data-btn-icon] {
+  display: block;
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: calc(4 * var(--sq-on));
+  height: calc(4 * var(--sq-on));
+  overflow: visible;
 }
-.cta__icon b {
-  position: absolute;
-  width: 3px;
-  height: 3px;
-  background: var(--ink);
+[data-btn] > [data-btn-icon] > rect {
+  width: var(--sq-on);
+  height: var(--sq-on);
 }
-.cta__icon b:nth-child(1) { top: 0; left: 0; }
-.cta__icon b:nth-child(2) { top: 0; right: 0; }
-.cta__icon b:nth-child(3) { bottom: 0; right: 0; }
-.cta__icon b:nth-child(4) { bottom: 0; left: 0; }
+[data-btn] > [data-btn-icon] > rect:nth-child(2) {
+  transform: translate(calc(3 * var(--sq-on)), 0);
+}
+[data-btn] > [data-btn-icon] > rect:nth-child(3) {
+  transform: translate(calc(3 * var(--sq-on)), calc(3 * var(--sq-on)));
+}
+[data-btn] > [data-btn-icon] > rect:nth-child(4) {
+  transform: translate(0, calc(3 * var(--sq-on)));
+}
 
 /*
   A rendered line of a headline while it shows through the dot sweep (text-reveal.ts, text-fx.ts

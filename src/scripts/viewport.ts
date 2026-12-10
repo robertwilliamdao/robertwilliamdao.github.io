@@ -33,3 +33,8 @@ export const screenHeight = () => {
   }
   return probe.offsetHeight || window.innerHeight;
 };
+
+// How many CSS px one design px of a line or a small fixed shape takes: the script side of --px in tokens.css.
+// 1 on phone and tablet and on desktop up to the 1512 frame, more on a larger screen, where they grow with the page.
+export const pageUnit = () =>
+  query.matches || tablet.matches ? 1 : Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 10) / 10);

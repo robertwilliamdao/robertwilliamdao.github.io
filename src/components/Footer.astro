@@ -30,7 +30,7 @@ const contact = [
       <h2 class="foot__headline display-80 m-display-48 t-display-56" data-reveal="headline">See strata <br class="foot__br-tablet" />on your <br />own data</h2>
       <a class="foot__demo" href="/contact" data-demo-trigger data-btn="primary">
         <span class="button-28 m-button-20 t-button-24" data-btn-label>request a demo</span>
-        <i class="foot__demo-icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+        <svg class="foot__demo-icon" data-btn-icon aria-hidden="true"><rect /><rect /><rect /><rect /></svg>
       </a>
     </div>
   </div>
@@ -45,7 +45,11 @@ const contact = [
         <div class="foot__col">
           <h3 class="foot__col-title mono-14 m-mono-12">{heading}</h3>
           <ul class="foot__links" data-soon={soon ? '' : undefined}>
-            {(links as string[]).map((l) => <li><a class="body-24" href="#" aria-label={soon ? `${l}, coming soon` : undefined}>{l}</a></li>)}
+            {/* a page that does not exist yet: a link with no address, told to a screen reader as a link that is not
+                available. It keeps its place in the tab order, so the "Coming soon" label shows for the keyboard too. */}
+            {(links as string[]).map((l) => (
+              <li>{soon ? <a class="body-24" role="link" aria-disabled="true" tabindex="0" aria-label={`${l}, coming soon`}>{l}</a> : <a class="body-24" href="#">{l}</a>}</li>
+            ))}
           </ul>
         </div>
       ))}
@@ -80,15 +84,12 @@ const contact = [
   import { cursorLabel } from '../scripts/cursor-label';
   import { soonTap } from '../scripts/soon-tap';
   import { isPhone, isTablet } from '../scripts/viewport';
-  const foot = document.querySelector<HTMLElement>('.foot');
-  const label = foot?.querySelector<HTMLElement>('[data-soon-label]');
-  const lists = Array.from(foot?.querySelectorAll<HTMLElement>('[data-soon]') ?? []);
-  lists.forEach((list) => {
-    // nothing to open yet, so the click stays where it is instead of jumping to the top of the page
-    list.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('a')) e.preventDefault();
-    });
-  });
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
+  later(() => {
+    const foot = document.querySelector<HTMLElement>('.foot');
+    const label = foot?.querySelector<HTMLElement>('[data-soon-label]');
+    const lists = Array.from(foot?.querySelectorAll<HTMLElement>('[data-soon]') ?? []);
   if (foot && label && lists.length) {
     // desktop with a mouse: the label is the cursor here, like "Drag" on the use cases (user, 2026-12-08). One
     // label for the three columns together, so moving between them does not make it shrink and grow back
@@ -101,6 +102,7 @@ const contact = [
       foot.classList.add('foot--tap');
     }
   }
+  });
 </script>
 
 <style>
@@ -122,12 +124,12 @@ const contact = [
   .foot__cta-row,
   .foot__info {
     display: grid;
-    grid-template-columns: calc(var(--foot-split) + 1px) minmax(0, 1fr);
-    border-bottom: 1px solid var(--ink);
+    grid-template-columns: calc(var(--foot-split) + var(--px)) minmax(0, 1fr);
+    border-bottom: var(--px) solid var(--ink);
   }
   .foot__cta-row > :first-child,
   .foot__info > :first-child {
-    border-right: 1px solid var(--ink);
+    border-right: var(--px) solid var(--ink);
   }
 
   /* ---------- CTA row ---------- */
@@ -164,16 +166,15 @@ const contact = [
   .foot__demo {
     --focus: var(--cream);
     position: relative;
-    outline-offset: -4px;
+    outline-offset: calc(-4 * var(--px));
     display: flex;
     align-items: center;
     justify-content: space-between;
     /*
-      24px above and below as every primary button (--btn-pad, global.css), but 20px at the sides
-      (Figma 654:65): the label starts on the headline's edge and the icon ends on the page margin,
-      under the squares of the FAQ.
+      Height, and the space round the squares: the icon buttons' rule in global.css. On the left the label starts
+      on the headline's edge (Figma 654:65).
     */
-    padding: var(--btn-pad) var(--grid-margin) var(--btn-pad) var(--foot-pad);
+    --btn-pad-left: var(--foot-pad);
     background: var(--ink);
     color: var(--cream);
   }
@@ -184,28 +185,15 @@ const contact = [
     height: 3rem;
   }
   .foot__demo-icon {
-    position: relative;
-    flex: none;
-    width: 2.4rem;
-    height: 2.4rem;
+    fill: var(--orange);
   }
-  .foot__demo-icon b {
-    position: absolute;
-    width: 0.6rem;
-    height: 0.6rem;
-    background: var(--orange);
-  }
-  .foot__demo-icon b:nth-child(1) { top: 0; left: 0; }
-  .foot__demo-icon b:nth-child(2) { top: 0; right: 0; }
-  .foot__demo-icon b:nth-child(3) { bottom: 0; right: 0; }
-  .foot__demo-icon b:nth-child(4) { bottom: 0; left: 0; }
 
   /* ---------- colour strip ---------- */
   .foot__strip {
     display: grid;
-    grid-template-columns: calc(var(--foot-split) / 2) calc(var(--foot-split) / 2) 1px minmax(0, 1fr);
+    grid-template-columns: calc(var(--foot-split) / 2) calc(var(--foot-split) / 2) var(--px) minmax(0, 1fr);
     height: 2.4rem;
-    border-bottom: 1px solid var(--ink);
+    border-bottom: var(--px) solid var(--ink);
   }
   .foot__strip-sage { background: var(--sage); }
   .foot__strip-steel { background: var(--steel); }
@@ -217,7 +205,7 @@ const contact = [
     content: '';
     grid-column: 3;
     grid-row: 1;
-    border-right: 1px solid var(--ink);
+    border-right: var(--px) solid var(--ink);
   }
 
   /* ---------- nav + contact ---------- */
@@ -302,7 +290,7 @@ const contact = [
   /* the middle link is underlined as in Figma; 1px like every line on the page */
   .foot__legal a {
     text-decoration: underline;
-    text-decoration-thickness: 1px;
+    text-decoration-thickness: var(--px);
     text-underline-offset: 0.15em;
   }
   /*
@@ -323,18 +311,6 @@ const contact = [
     }
     .foot__br-tablet {
       display: inline;
-    }
-    .foot__demo {
-      padding-top: 1.8rem;
-      padding-bottom: 1.8rem;
-    }
-    .foot__demo-icon {
-      width: 2rem;
-      height: 2rem;
-    }
-    .foot__demo-icon b {
-      width: 0.5rem;
-      height: 0.5rem;
     }
     .foot__nav {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -369,7 +345,7 @@ const contact = [
     .foot__image {
       display: block;
       height: 30rem;
-      border-bottom: 1px solid var(--ink);
+      border-bottom: var(--px) solid var(--ink);
     }
     .foot__cta {
       padding: 0;
@@ -380,16 +356,7 @@ const contact = [
       padding: 3.2rem var(--grid-margin);
     }
     .foot__demo {
-      padding: 1.4rem 1.6rem;
-    }
-    .foot__demo-icon,
-    .foot__demo-icon b {
-      width: 1.6rem;
-      height: 1.6rem;
-    }
-    .foot__demo-icon b {
-      width: 0.4rem;
-      height: 0.4rem;
+      --btn-pad-left: 1.6rem;
     }
     .foot__strip {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -404,7 +371,7 @@ const contact = [
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 3.2rem 4rem;
       padding: 3.2rem var(--grid-margin);
-      border-bottom: 1px solid var(--ink);
+      border-bottom: var(--px) solid var(--ink);
     }
     .foot__contact {
       gap: 3.2rem;

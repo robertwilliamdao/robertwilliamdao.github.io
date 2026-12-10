@@ -16,7 +16,10 @@ export function initSiteNav(nav: HTMLElement) {
   const phone = window.matchMedia('(max-width: 767px)');
   // where the page's own header ends, from the top of the page
   const topEnd = () => (own ? own.getBoundingClientRect().bottom + window.scrollY : (hero?.offsetHeight ?? window.innerHeight));
-  let heroEnd = topEnd();
+  // measured at the first scroll, not here: reading a height while the page is starting up makes the browser lay
+  // the whole page out on the spot, in the middle of the other scripts
+  let heroEnd: number | null = null;
+  const end = () => (heroEnd ??= topEnd());
   let last = window.scrollY;
   /** distance moved since the last turn: + down, - up */
   let run = 0;
@@ -36,7 +39,7 @@ export function initSiteNav(nav: HTMLElement) {
       const y = window.scrollY;
       const d = y - last;
       last = y;
-      if (y < heroEnd || (phoneOnly && !phone.matches)) {
+      if (y < end() || (phoneOnly && !phone.matches)) {
         run = 0;
         set(false);
         return;
@@ -50,7 +53,7 @@ export function initSiteNav(nav: HTMLElement) {
     { passive: true },
   );
   window.addEventListener('resize', () => {
-    heroEnd = topEnd();
+    heroEnd = null;
     if (phoneOnly && !phone.matches) set(false);
   });
 }

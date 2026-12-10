@@ -206,11 +206,14 @@ export function initUseCasesHover(root: HTMLElement) {
       show(c);
       return;
     }
-    if (!moving.size) {
+    // The card joins the set before the loop starts: when GSAP's frame loop is asleep (nothing else on the page
+    // is moving), add() runs `tick` once at once, and a tick that finds the set empty takes itself off again.
+    const idle = !moving.size;
+    moving.add(c);
+    if (idle) {
       last = gsap.ticker.time;
       gsap.ticker.add(tick);
     }
-    moving.add(c);
   };
 
   const ro = new ResizeObserver((entries) => {

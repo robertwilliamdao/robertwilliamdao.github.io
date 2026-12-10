@@ -40,7 +40,7 @@ const steps = [
   },
   {
     intro:
-      'strata joins your sources into one layer with shared definitions. A gate delay in the ops system and a cost line in SAP now point to the same flight.',
+      'Your sources join one layer with shared definitions. A gate delay in the ops system and a cost line in SAP now point to the same flight.',
     readouts: [['Sources linked', '214'], ['Records joined', '4.2M'], ['Data products', '36'], ['Definitions', '1,204']],
     hud: ['Sources joining the layer', '214 sources', 'One layer'],
     status: ['Linking...', 'Matching  Entity', 'Records joined  4.2M'],
@@ -69,7 +69,7 @@ const first = steps[0];
 
 <!-- phone only (Figma 677:27524): the intro of step 01 stands on its own above the stage and scrolls past -->
 <div class="how-intro">
-  <div class="section-label mono-14"><span class="section-label__text">the solution</span></div>
+  <div class="section-label mono-14"><span class="section-label__text">how it works</span></div>
   <p class="body-20">{first.intro}</p>
 </div>
 
@@ -83,11 +83,14 @@ const first = steps[0];
       <aside class="how__sidebar">
         <div class="how__sidebar-content">
           <div class="how__intro">
-            <div class="section-label mono-14"><span class="section-label__text">the solution</span></div>
+            <div class="section-label mono-14"><span class="section-label__text">how it works</span></div>
             <p class="how__intro-text body-20 t-body-18-medium" data-bind="intro">{first.intro}</p>
           </div>
 
           <hr class="how__divider" />
+
+          <!-- the numbers below belong to a demo customer, not to strata (Figma 789:71064, 2026-12-10) -->
+          <p class="how__example body-18-medium m-mono-12 t-mono-12">Example: One ground handler, week 4</p>
 
           <dl class="how__readouts">
             {first.readouts.map(([label, value]) => (
@@ -163,7 +166,14 @@ const first = steps[0];
 
 <script>
   import { initHowItWorks } from '../scripts/how-it-works';
-  document.querySelectorAll('[data-how-it-works]').forEach((el) => initHowItWorks(el));
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
+  document.querySelectorAll<HTMLElement>('[data-how-it-works]').forEach((el) => {
+    later(() => initHowItWorks(el));
+    // The blink of the Active dot (CSS, .is-live) plays only while the section is on screen. Left running, it
+    // made the browser work out and send a new frame 60 times a second on every other part of the page.
+    new IntersectionObserver(([entry]) => el.classList.toggle('is-away', !entry.isIntersecting)).observe(el);
+  });
 </script>
 
 <style>
@@ -221,7 +231,7 @@ const first = steps[0];
     position: absolute;
     top: 0;
     left: 0;
-    width: 1px;
+    width: var(--px);
     height: var(--how-lead);
     visibility: hidden;
     pointer-events: none;
@@ -231,7 +241,7 @@ const first = steps[0];
     position: absolute;
     top: 0;
     left: 0;
-    width: 1px;
+    width: var(--px);
     height: var(--sol-reveal, 0px);
     visibility: hidden;
     pointer-events: none;
@@ -241,7 +251,7 @@ const first = steps[0];
     position: absolute;
     top: 0;
     left: 0;
-    width: 1px;
+    width: var(--px);
     height: calc(var(--how-first) * 1vh);
     height: calc(var(--how-first) * 1svh);
     visibility: hidden;
@@ -253,7 +263,7 @@ const first = steps[0];
     position: absolute;
     bottom: 0;
     left: 0;
-    width: 1px;
+    width: var(--px);
     height: var(--how-exit);
     visibility: hidden;
     pointer-events: none;
@@ -277,7 +287,7 @@ const first = steps[0];
       at the start of the gutter. The stage content starts on column 4 and ends on column 12.
     */
     display: grid;
-    grid-template-columns: calc(var(--grid-margin) + 3 * var(--grid-col) + 2 * var(--grid-gutter) + 1px) minmax(0, 1fr);
+    grid-template-columns: calc(var(--grid-margin) + 3 * var(--grid-col) + 2 * var(--grid-gutter) + var(--px)) minmax(0, 1fr);
     height: 100%;
   }
 
@@ -285,7 +295,7 @@ const first = steps[0];
   .how__sidebar {
     min-height: 0;
     padding: calc(20 * var(--u)) var(--grid-gutter) calc(20 * var(--u)) var(--grid-margin);
-    border-right: 1px solid var(--cream-a20);
+    border-right: var(--px) solid var(--cream-a20);
   }
   .how.is-sol-pre .how__sidebar {
     border-right-color: transparent;
@@ -325,11 +335,16 @@ const first = steps[0];
   .how__divider::before {
     content: '';
     position: absolute;
-    inset: -1px 0 auto;
+    inset: calc(-1 * var(--px)) 0 auto;
     height: 0;
-    border-bottom: 1px solid var(--cream-a20);
+    border-bottom: var(--px) solid var(--cream-a20);
     transform: scaleX(var(--k, 1));
     transform-origin: 0 50%;
+  }
+
+  .how__example {
+    flex: none;
+    margin: 0;
   }
 
   .how__readouts {
@@ -386,7 +401,7 @@ const first = steps[0];
     right: 0;
     top: var(--leader-y);
     height: 0;
-    border-bottom: 1px solid var(--orange);
+    border-bottom: var(--px) solid var(--orange);
     transform: scaleX(0);
     transform-origin: left center;
     pointer-events: none;
@@ -404,9 +419,10 @@ const first = steps[0];
   /*
     The square of the active row grows in beside its word and the one before shrinks away; at width 0 its
     gap is taken back, so a row at rest looks as it did without it.
+    Its size is whole px: a part of a pixel paints it as a rectangle (4 by 3, 5 by 4).
   */
   .how__state {
-    --dot: calc(6 * var(--u));
+    --dot: round(calc(6 * var(--u)), 1px);
     --dot-gap: calc(6 * var(--u));
     display: flex;
     align-items: center;
@@ -448,8 +464,10 @@ const first = steps[0];
     }
   }
   /* live loop (after 2 s of the entrance): the active dot blinks, 600 ms on and 600 ms at 15% */
-  .how.is-live .how__row[data-state='active'] .how__state i {
-    animation: how-blink 1.2s steps(1, end) infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    .how.is-live:not(.is-away) .how__row[data-state='active'] .how__state i {
+      animation: how-blink 1.2s steps(1, end) infinite;
+    }
   }
   @keyframes how-blink {
     50% {
@@ -472,7 +490,7 @@ const first = steps[0];
     grid-template-rows: auto 1fr auto;
     height: calc(216 * var(--u));
     padding: calc(15 * var(--u)) calc(15 * var(--u)) calc(13 * var(--u));
-    border: 1px solid var(--cream-a15);
+    border: var(--px) solid var(--cream-a15);
     background: var(--ink-a92);
   }
   .how__hud-title {
@@ -506,7 +524,7 @@ const first = steps[0];
     position: absolute;
     inset: 0 0 auto;
     height: 0;
-    border-bottom: 1px solid var(--cream-a40);
+    border-bottom: var(--px) solid var(--cream-a40);
     transform: scaleX(var(--k, 1));
     transform-origin: 0 50%;
   }
@@ -573,27 +591,28 @@ const first = steps[0];
     inset: 0;
     z-index: -1;
     background: var(--ink);
-    border: 1px solid var(--cream-a15);
+    border: var(--px) solid var(--cream-a15);
     opacity: var(--fa, 0);
   }
   /* the four corners slide in from --o design pixels outside the box */
   .how__chat.corners::after {
-    inset: calc(-1px - var(--o, 14) * var(--u));
+    inset: calc(calc(-1 * var(--px)) - var(--o, 14) * var(--u));
     opacity: var(--ca, 0);
   }
-  /* the 5px square where the line lands on the box edge */
+  /* the 5px square where the line lands on the box edge, in whole px so it stays square */
   .how__chat-pin {
+    --pin: round(calc(5 * var(--u)), 1px);
     position: absolute;
-    top: calc(50% - 2.5 * var(--u));
-    width: calc(5 * var(--u));
-    height: calc(5 * var(--u));
+    top: calc(50% - var(--pin) / 2);
+    width: var(--pin);
+    height: var(--pin);
     background: var(--orange);
   }
   .how__chat[data-side='right'] .how__chat-pin {
-    left: calc(-2.5 * var(--u));
+    left: calc(var(--pin) / -2);
   }
   .how__chat[data-side='left'] .how__chat-pin {
-    right: calc(-2.5 * var(--u));
+    right: calc(var(--pin) / -2);
   }
   .how__chat-answer p {
     margin: 0;
@@ -636,7 +655,7 @@ const first = steps[0];
     position: absolute;
     inset: 0;
     z-index: -1;
-    border: 1px solid var(--cream-a15);
+    border: var(--px) solid var(--cream-a15);
     opacity: var(--oa, 0);
   }
   .how__chat-wait {
@@ -658,7 +677,7 @@ const first = steps[0];
     justify-content: space-between;
     min-height: calc(126 * var(--u));
     /* left edge on column 4 (the stage starts 1px after column 3), right edge on column 12 */
-    padding: calc(16 * var(--u)) var(--grid-margin) calc(20 * var(--u)) calc(var(--grid-gutter) - 1px);
+    padding: calc(16 * var(--u)) var(--grid-margin) calc(20 * var(--u)) calc(var(--grid-gutter) - var(--px));
   }
   /* the rule between the map and the footer (the entrance draws it on .how__rules until it ends) */
   .how__footer {
@@ -669,7 +688,7 @@ const first = steps[0];
     position: absolute;
     inset: 0 0 auto;
     height: 0;
-    border-bottom: 1px solid var(--cream-a20);
+    border-bottom: var(--px) solid var(--cream-a20);
   }
   .how.is-sol-pre .how__footer::before {
     opacity: 0;
@@ -742,7 +761,7 @@ const first = steps[0];
     }
     .how__sidebar {
       grid-area: 1 / 1;
-      padding-right: calc(20 * var(--u) - 1px);
+      padding-right: calc(20 * var(--u) - var(--px));
     }
     .how__scene {
       grid-area: 1 / 2;
@@ -780,7 +799,7 @@ const first = steps[0];
     }
     /* only the square is left of the state, before the name; without it the row's gap is taken back too */
     .how__state {
-      --dot: 5px;
+      --dot: calc(5 * var(--px));
       --dot-gap: 0px;
       order: -1;
       margin-right: calc(-8 * var(--u));
@@ -788,20 +807,14 @@ const first = steps[0];
     .how__row[data-state='active'] .how__state {
       margin-right: 0;
     }
+    /* every name has its line, the last one too (Figma 783:59930, 2026-12-10). The 1px of the line takes no
+       height, as in Figma: a step is 30 (name 14, 8, line, 8) */
     .how__row .spec-row__leader {
-      --leader-h: 1px;
+      --leader-h: var(--px);
       --leader-y: 0px;
       order: 1;
       flex: 0 0 100%;
-      margin: 0;
-    }
-    /* the frame has no line under the last name; its fill still needs the place */
-    .how__row:last-child .spec-row__leader {
-      --leader-color: transparent;
-      position: absolute;
-      top: calc(100% + .8rem);
-      right: 0;
-      left: 0;
+      margin: calc(-1 * var(--px)) 0 0;
     }
     /* step 04: no room beside the layer, so one chat sits above it and one below, with no line to it */
     .how__chat {
@@ -834,9 +847,8 @@ const first = steps[0];
     display: none;
   }
   /*
-    The break-up from What we do, on the phone. The intro is pulled up under What we do (index.astro)
-    and scrolls with the page: it slides in from the bottom while the pixels break, the stage follows it
-    and pins for the five steps. So the track has no lead of its own.
+    The intro scrolls with the page, then the stage pins for the five steps, so the track has no lead of
+    its own. (No pixel break-up from What we do here since 2026-12-10.)
     The stage is as tall as the screen with the address bar gone, its content as tall as the screen
     with the bar showing, so nothing is cut off and no strip opens under it.
   */
@@ -897,6 +909,11 @@ const first = steps[0];
       order: 3;
       margin: 0 var(--grid-margin);
     }
+    /* same order as the line above it, and it follows that line in the markup */
+    .how__example {
+      order: 3;
+      margin: 0 var(--grid-margin);
+    }
     .how__readouts {
       order: 4;
       grid-template-rows: 4.5rem 5.6rem;
@@ -910,8 +927,8 @@ const first = steps[0];
       margin: 0 var(--grid-margin);
     }
     .how__state {
-      --dot: 0.4rem;
-      --dot-gap: 0.4rem;
+      --dot: calc(4 * var(--px)); /* Figma 677:27563, whole px so it stays square */
+      --dot-gap: calc(4 * var(--px));
     }
     .how__status {
       position: absolute;
@@ -945,12 +962,11 @@ const first = steps[0];
       display: none;
     }
   }
-  /* an empty screen before the text, then the 48 of the block: it starts below the screen when What we do
-     begins to break (after the block above, which sets the intro's padding) */
-  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    .how-intro {
-      padding-top: calc(100vh + 4.8rem);
-      padding-top: calc(100svh + 4.8rem);
+  /* phone and tablet have no break-up at the end (index.astro), so the finished step 05 rests for a short
+     stretch before the stage scrolls away (40vh, the handoff's own end hold) */
+  @media (max-width: 1100px) {
+    .how {
+      --how-hold: 40;
     }
   }
 </style>

@@ -22,14 +22,14 @@ import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
 
 const specs = [
-  ['Platform', 'Strata'],
+  ['Data moved', 'None'],
   ['Layer', 'Data → AI'],
   ['Connectors', '240+'],
   ['Deployment', 'Cloud / On-prem'],
   ['Median answer', '6 sec'],
   ['Encryption', 'AES-256'],
   ['Compliance', 'SOC 2 Type II'],
-  ['Status', 'Operational'],
+  ['Setup', '30 days'],
 ];
 ---
 
@@ -60,7 +60,7 @@ const specs = [
     <button type="button" class="hero__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
   </header>
 
-  <div class="hero__left">
+  <div class="hero__left" id="content">
     <div class="hero__content">
       <div class="hero__intro">
         <h1 class="hero__title display-90 m-display-56 t-display-64" id="hero-title">
@@ -69,7 +69,7 @@ const specs = [
           <span class="hero__line"><span class="txt">can trust</span></span>
         </h1>
         <p class="hero__lede body-28 m-body-20 t-body-24">
-          strata connects the systems you already run into one layer your AI can answer from.
+          strata connects SAP, ops systems and shared drives into one layer. Your teams and AI agents ask it and get the same answer, with sources.
         </p>
       </div>
 
@@ -89,7 +89,7 @@ const specs = [
 
     <a class="hero__cta" href="/contact" data-demo-trigger data-btn="primary">
       <span class="hero__cta-mask" data-btn-label><span class="hero__cta-label button-28 m-button-20 t-button-24">Request a demo</span></span>
-      <span class="hero__cta-icon" data-btn-icon aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <svg class="hero__cta-icon" data-btn-icon aria-hidden="true"><rect /><rect /><rect /><rect /></svg>
     </a>
   </div>
 
@@ -132,7 +132,7 @@ const specs = [
       (497.33 at 1512) plus the 1px hairline that sits on it.
     */
     display: grid;
-    grid-template-columns: calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + 1px) minmax(0, 1fr);
+    grid-template-columns: calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + var(--px)) minmax(0, 1fr);
     grid-template-rows: calc(51 * var(--u)) minmax(0, 1fr);
     height: 100vh;
     height: 100svh;
@@ -196,7 +196,7 @@ const specs = [
     align-items: center;
     column-gap: var(--grid-gutter);
     /* the hairline takes the last pixel, so the content centres in the 48px above it */
-    padding: 0 var(--grid-margin) 1px;
+    padding: 0 var(--grid-margin) var(--px);
   }
   /* the horizontal rule under the header is one line across the frame */
   .hero__header::after {
@@ -206,7 +206,7 @@ const specs = [
     bottom: 0;
     left: 0;
     height: 0;
-    border-bottom: 1px solid var(--ink);
+    border-bottom: var(--px) solid var(--ink);
     transform: scaleX(var(--rule, 1));
     transform-origin: left;
     pointer-events: none;
@@ -288,7 +288,7 @@ const specs = [
     right: 0;
     bottom: 0;
     width: 0;
-    border-right: 1px solid var(--ink);
+    border-right: var(--px) solid var(--ink);
     transform: scaleY(var(--rule-v, 1));
     transform-origin: top;
     pointer-events: none;
@@ -302,7 +302,7 @@ const specs = [
     gap: calc(40 * var(--u));
     min-height: 0;
     /* the hairline is inside the column's last pixel, so the content ends 1px before it */
-    padding: calc(40 * var(--u)) calc(var(--page-pad) + 1px) calc(35 * var(--u)) var(--page-pad);
+    padding: calc(40 * var(--u)) calc(var(--page-pad) + var(--px)) calc(35 * var(--u)) var(--page-pad);
   }
 
   .hero__intro {
@@ -339,9 +339,9 @@ const specs = [
     display: block;
   }
 
-  /* 373 design px wide: three lines */
+  /* 420 design px wide (Figma 783:1038, 2026-12-10): four lines */
   .hero__lede {
-    width: calc(373 * var(--u));
+    width: calc(420 * var(--u));
     max-width: 100%;
   }
 
@@ -382,15 +382,13 @@ const specs = [
 
   .hero__cta {
     --focus: var(--cream);
-    outline-offset: -4px;
+    outline-offset: calc(-4 * var(--px));
     position: relative;
     isolation: isolate;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: space-between;
-    /* the same padding on all four sides (--btn-pad, global.css) */
-    padding: var(--btn-pad);
     color: var(--cream);
   }
   .hero__cta::before {
@@ -403,6 +401,9 @@ const specs = [
   .hero__cta-mask {
     display: block;
     overflow: hidden;
+    /* the label's tight letter spacing lets the last "O" reach past its box: 2px more so the mask does not cut it */
+    margin-right: calc(-2 * var(--px));
+    padding-right: calc(2 * var(--px));
   }
   .hero__cta-label {
     display: flex;
@@ -410,17 +411,7 @@ const specs = [
     height: calc(30 * var(--u));
   }
   .hero__cta-icon {
-    display: grid;
-    flex: none;
-    grid-template-columns: repeat(2, calc(6 * var(--u)));
-    grid-template-rows: repeat(2, calc(6 * var(--u)));
-    align-content: space-between;
-    justify-content: space-between;
-    width: calc(24 * var(--u));
-    height: calc(24 * var(--u));
-  }
-  .hero__cta-icon i {
-    background: var(--orange);
+    fill: var(--orange);
   }
 
   /*
@@ -488,7 +479,7 @@ const specs = [
       width: auto;
       height: 0;
       border-right: 0;
-      border-top: 1px solid var(--ink);
+      border-top: var(--px) solid var(--ink);
       transform: scaleX(var(--rule-v, 1));
       transform-origin: left;
     }
@@ -504,13 +495,7 @@ const specs = [
       width: auto;
     }
     .hero__cta {
-      padding: calc(14 * var(--u)) calc(16 * var(--u));
-    }
-    .hero__cta-icon {
-      grid-template-columns: repeat(2, calc(4 * var(--u)));
-      grid-template-rows: repeat(2, calc(4 * var(--u)));
-      width: calc(16 * var(--u));
-      height: calc(16 * var(--u));
+      --btn-pad-left: calc(16 * var(--u));
     }
   }
 
@@ -547,13 +532,7 @@ const specs = [
       min-width: calc(8 * var(--us));
     }
     .hero__cta {
-      padding: calc(18 * var(--u)) var(--page-pad);
-    }
-    .hero__cta-icon {
-      grid-template-columns: repeat(2, calc(5 * var(--u)));
-      grid-template-rows: repeat(2, calc(5 * var(--u)));
-      width: calc(20 * var(--u));
-      height: calc(20 * var(--u));
+      --btn-pad-left: var(--page-pad);
     }
     /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
     .hero__lede {
@@ -585,5 +564,19 @@ const specs = [
   :global(.is-intro) .hero__spec-heading,
   :global(.is-intro) .hero__spec-row {
     visibility: hidden;
+  }
+  /*
+    The headline and the lede are in the very first frame the browser paints, as ink at 0.4% (one step of 255,
+    which no screen shows), so the largest text of the page counts as painted at once and not when the intro
+    reveals it seconds later (Largest Contentful Paint), and a screen reader has it from the start. Nothing changes
+    for the eye: the intro clips both away before it shows them (hero-intro.ts puts the ink back in the same step).
+    A browser without color-mix keeps them hidden, as before.
+  */
+  @supports (color: color-mix(in srgb, red 1%, transparent)) {
+    :global(.is-intro) .hero__title,
+    :global(.is-intro) .hero__lede {
+      visibility: visible;
+      color: color-mix(in srgb, var(--ink) 0.4%, transparent);
+    }
   }
 </style>

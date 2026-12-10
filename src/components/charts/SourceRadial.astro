@@ -2,6 +2,9 @@
 // "Sources by domain": every source is a node around the strata hub, placed by how long its
 // answers take (rings at 5s / 10s / 15s). A restricted source is drawn in orange.
 // Figma node 530:80174 (281 x 338). Data from src/data/case-charts.ts.
+// The sources and the hub are squares, as wide as the Figma circles (2r); the rings stay round (user, 2026-12-10).
+// Each of those squares is a small SVG of its own, laid over the drawing: its box lands on whole screen pixels, so the
+// square is exact in a browser window, and in a device preview (which rounds HTML boxes to CSS px) it stays square.
 //
 // The SVG is drawn in design pixels and scaled with the page. Its text is HTML (the chart/10
 // style), so it follows the same scale as every other text on the page.
@@ -19,6 +22,8 @@ const { chart, label = 'Sources by domain' } = Astro.props;
 const [bx, by, bw, bh] = chart.box;
 const [hx, hy] = chart.hub;
 const f = (n: number) => +n.toFixed(2);
+/** the middle and the width of a square, as numbers of rem (case-charts-anim.ts moves them) */
+const square = (cx: number, cy: number, r: number) => `--cx: ${+((cx - bx) / 10).toFixed(3)}; --cy: ${+((cy - by) / 10).toFixed(3)}; --d: ${+(r / 5).toFixed(3)}`;
 
 // ring labels sit just above each ring (15.17), 4.33 right of the hub
 const ringLabels = chart.rings.map(([r, text]) => ({ text, style: `--lx: ${f(hx / 10)}; --ldx: 0.433; --ly: ${f((hy - r - by) / 10)}; --ldy: 1.517` }));
@@ -36,11 +41,10 @@ const ringLabels = chart.rings.map(([r, text]) => ({ text, style: `--lx: ${f(hx 
     <g class="radial__leaders">
       {chart.nodes.map((n) => <line class:list={{ 'is-hot': n.hot }} x1={n.x1} y1={n.cy} x2={n.x2} y2={n.cy} />)}
     </g>
-    <g class="radial__nodes">
-      {chart.nodes.map((n) => <circle class:list={{ 'is-hot': n.hot }} cx={n.cx} cy={n.cy} r={n.r} />)}
-    </g>
-    <circle class="radial__hub" cx={hx} cy={hy} r={chart.hubR} />
   </svg>
+
+  {chart.nodes.map((n) => <svg class:list={['radial__node', { 'is-hot': n.hot }]} style={square(n.cx, n.cy, n.r)}><rect /></svg>)}
+  <svg class="radial__hub" style={square(hx, hy, chart.hubR)}><rect /></svg>
 
   {ringLabels.map((l) => (
     <span class="radial__label radial__label--ring chart-10" style={l.style}>{l.text}</span>
@@ -68,7 +72,7 @@ const ringLabels = chart.rings.map(([r, text]) => ({ text, style: `--lx: ${f(hx 
   /* strokes stay 1px at any page scale */
   .radial__svg :is(circle, line) {
     vector-effect: non-scaling-stroke;
-    stroke-width: 1px;
+    stroke-width: var(--px);
   }
 
   /* graphic colours, as in Figma */
@@ -90,16 +94,42 @@ const ringLabels = chart.rings.map(([r, text]) => ({ text, style: `--lx: ${f(hx 
   .radial__leaders line.is-hot {
     stroke: #e2572b;
   }
-  .radial__nodes circle {
+  /*
+    The squares. A Figma circle is 2r wide with its line on the edge, so a square paints one line wider. Its side
+    is a whole number of screen pixels (--dpx is one, set in Base.astro): square at every screen scale
+  */
+  .radial__node,
+  .radial__hub {
+    --side: calc(var(--d) * var(--rk) * 1rem + var(--px));
+    position: absolute;
+    top: calc(var(--cy) * var(--rk) * 1rem - var(--side) / 2);
+    left: calc(var(--cx) * var(--rk) * 1rem - var(--side) / 2);
+    width: var(--side);
+    height: var(--side);
+    overflow: visible;
+  }
+  .radial__node rect {
+    x: calc(var(--px) / 2);
+    y: calc(var(--px) / 2);
+    width: calc(var(--side) - var(--px));
+    height: calc(var(--side) - var(--px));
     fill: #141413;
     stroke: rgba(232, 230, 224, 0.6);
+    stroke-width: var(--px);
   }
-  .radial__nodes circle.is-hot {
+  .radial__node.is-hot rect {
     stroke: #e2572b;
   }
-  .radial__hub {
+  .radial__hub rect {
+    width: var(--side);
+    height: var(--side);
     fill: #e2572b;
-    stroke: #e2572b;
+  }
+  @supports (width: round(1px, 1px)) {
+    .radial__node,
+    .radial__hub {
+      --side: round(calc(var(--d) * var(--rk) * 1rem + var(--px)), var(--dpx, 1px));
+    }
   }
 
   .radial__label {

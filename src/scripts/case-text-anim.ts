@@ -1,5 +1,5 @@
 // Case studies: how the words and numbers change when another case opens (called from
-// case-autoplay.ts, together with the charts in case-charts-anim.ts).
+// case-menu.ts, together with the charts in case-charts-anim.ts).
 //
 // Every case has its own copy of its text in the page. The panel that has just been shown starts
 // with the text of the case that was open (read from that panel) and turns it into its own text:
@@ -24,7 +24,7 @@
 // click while a change is playing ends that change at once and starts the next from its last frame.
 // A text that is the same in both cases does not move. The look is the TM table below.
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { cursorReveal, type Fx } from './text-fx';
 import { FLIP, morphNumber, swapChars } from './text-swap';
 import { dotGrid, paintDots, sizeCanvas, type DotGrid } from './dot-grid';

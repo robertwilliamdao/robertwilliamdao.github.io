@@ -23,7 +23,7 @@
   script does nothing. In astro dev, window.__nfIntro is the timeline, so a test can pause and seek it.
 */
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { cursorReveal, dotReveal, type Fx } from './text-fx';
 import { labelFlip } from './nav-fx';
 import { token } from './solution-util';

@@ -5,11 +5,13 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/stamp.mjs",
     "preview": "astro preview",
     "shot": "node scripts/shot.mjs",
     "check": "node scripts/check.mjs",
-    "images": "node scripts/webp.mjs"
+    "images": "node scripts/webp.mjs",
+    "fonts": "node scripts/woff2.mjs",
+    "photos": "node scripts/small-photo.mjs"
   },
   "dependencies": {
     "astro": "^7.4.14",

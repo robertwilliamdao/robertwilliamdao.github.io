@@ -1,21 +1,26 @@
 ---
-// The mark of a row that folds out (Figma "faq-toggle": FAQ 665:12003 with its annotations "not
-// active" and "active", and the phone menu 686:37679). Closed it is one 4px dot; open it is a pixel
-// arrow pointing down, 9 cells on a 5 x 5 grid in a 20px box. It moves on a click only, not on hover or
-// focus (user, 2026-12-08): the dot runs down to be the tip of the arrow and the rest of the arrow
-// comes in above it.
+// The mark of a row that folds out or a list that opens (FAQ, Products tabs, the phone menu, the case
+// study charts on the phone, the Role field of the contact form): a pixel arrow, 9 cells on a 5 x 5 grid
+// in a 20px box, down while closed and up while open (user, 2026-12-10; Figma 783:66172). Nothing turns:
+// the arrow folds into its tip row by row, the tip runs to the other end and the other arrow builds out
+// from it. It moves on a click only, not on hover or focus (user, 2026-12-08). Until 2026-12-10 the closed
+// state was one dot (Figma "faq-toggle" 665:12003, phone menu 686:37679).
 //
 // It reads the state from the button around it (aria-expanded="true" is open) and takes that button's
-// text colour. With `go` it is the finished arrow turned to the right, for a row that leads somewhere
-// instead of folding (the menu's "request a demo", Figma 723:15).
+// text colour. With `go` it is the arrow turned to the right, for a row that leads somewhere instead of
+// folding (the menu's "request a demo", Figma 723:15).
 const { go = false } = Astro.props;
 
-// The arrow on the 5 x 5 grid. Its tip (2, 4) is the dot that sits in the middle while the row is
-// closed. The other cells, [column, row, step], come in step by step from the tip upwards.
+// The arrow down on the 5 x 5 grid, its tip at (2, 4). The other cells, [column, row, step], come in
+// step by step from the tip upwards.
 const BUILD = [[2, 3, 0], [1, 3, 0], [3, 3, 0], [2, 2, 1], [0, 2, 1], [4, 2, 1], [2, 1, 2], [2, 0, 3]];
 // the finished arrow as one shape: separate squares show hairlines between them where the page scale
 // puts their edges between two screen pixels, one shape does not
-const SOLID = [[2, 4], ...BUILD].map(([x, y]) => `M${x * 4} ${y * 4}h4v4h-4z`).join('');
+const shape = (cells: number[][]) => cells.map(([x, y]) => `M${x * 4} ${y * 4}h4v4h-4z`).join('');
+const SOLID = shape([[2, 4], ...BUILD]);
+// the same arrow upside down, its tip on top (2, 0)
+const UP = BUILD.map(([x, y, k]) => [x, 4 - y, k]);
+const UP_SOLID = shape([[2, 0], ...UP]);
 ---
 
 {go ? (
@@ -23,52 +28,84 @@ const SOLID = [[2, 4], ...BUILD].map(([x, y]) => `M${x * 4} ${y * 4}h4v4h-4z`).j
     <path d={SOLID} transform="rotate(-90 10 10)" />
   </svg>
 ) : (
-  /* the squares do the moving; the one-piece arrow covers them once they have arrived */
+  /* the squares do the moving; a one-piece arrow covers them once they have arrived */
   <svg class="mark" viewBox="0 0 20 20" aria-hidden="true">
-    <rect class="mark__tip" x="8" y="8" width="4" height="4" />
-    {BUILD.map(([x, y, k]) => <rect class="mark__fill" x={x * 4} y={y * 4} width="4" height="4" style={`--k: ${k}`} />)}
-    <path class="mark__solid" d={SOLID} />
+    <rect class="flip__tip" x="8" y="16" width="4" height="4" />
+    <g class="flip__down">
+      {BUILD.map(([x, y, k]) => <rect x={x * 4} y={y * 4} width="4" height="4" style={`--k: ${k}`} />)}
+      <path d={SOLID} />
+    </g>
+    <g class="flip__up">
+      {UP.map(([x, y, k]) => <rect x={x * 4} y={y * 4} width="4" height="4" style={`--k: ${k}`} />)}
+      <path d={UP_SOLID} />
+    </g>
   </svg>
 )}
 
 <style>
+  /*
+    One size for every mark on the site, set here only: 14px on desktop, 12px on tablet and phone, the sizes of
+    the Products tabs (user, 2026-12-10; Figma draws 20px).
+  */
   .mark {
     flex: none;
-    width: 2rem;
-    height: 2rem;
+    width: calc(14 * var(--px));
+    height: calc(14 * var(--px));
     fill: currentColor;
   }
-  .mark__fill,
-  .mark__solid {
+  @media (max-width: 1100px) {
+    .mark {
+      width: calc(12 * var(--px));
+      height: calc(12 * var(--px));
+    }
+  }
+  /*
+    The one exception: the phone menu, where the arrows sit by 30px titles and are a quarter bigger, 15px (user,
+    2026-12-10: "about 20%"; 15 rather than 14.4 so that each of the five cells is a whole 3px).
+  */
+  @media (max-width: 767px) {
+    :global(.mmenu__row) .mark {
+      width: calc(15 * var(--px));
+      height: calc(15 * var(--px));
+    }
+  }
+  /* one arrow on show at a time, and the tip that travels between their two ends */
+  .flip__up > *,
+  :global([aria-expanded='true']) .flip__down > * {
     opacity: 0;
   }
-  :global([aria-expanded='true']) .mark__tip {
-    transform: translateY(8px); /* units of the 20 x 20 drawing, so it scales with the mark */
-  }
-  :global([aria-expanded='true']) :is(.mark__fill, .mark__solid) {
+  :global([aria-expanded='true']) .flip__up > * {
     opacity: 1;
   }
-
+  :global([aria-expanded='true']) .flip__tip {
+    transform: translateY(-16px);
+  }
   /*
-    Opening (420ms): the dot runs down for the first 220ms, then the rows of the arrow come in from the
-    tip upwards. Closing (320ms): the rows leave from the top down and the dot runs back up.
+    About half a second, the same both ways: the rows of the old arrow leave from its tail to its tip (0 to 140ms),
+    the tip runs to the other end (120 to 320ms), the rows of the new arrow come in from the tip (300 to 480ms),
+    and the one-piece arrow switches on over them.
   */
   @media (prefers-reduced-motion: no-preference) {
-    .mark__tip {
-      transition: transform 0.18s cubic-bezier(0.65, 0, 0.35, 1) 0.14s;
+    .flip__tip {
+      transition: transform 0.2s cubic-bezier(0.65, 0, 0.35, 1) 0.12s;
     }
-    .mark__fill {
-      transition: opacity 0.04s linear calc((3 - var(--k)) * 0.04s);
+    /* coming in */
+    .flip__down > rect,
+    :global([aria-expanded='true']) .flip__up > rect {
+      transition: opacity 0.04s linear calc(0.3s + var(--k) * 0.045s);
     }
-    :global([aria-expanded='true']) .mark__tip {
-      transition: transform 0.22s cubic-bezier(0.65, 0, 0.35, 1);
+    .flip__down > path,
+    :global([aria-expanded='true']) .flip__up > path {
+      transition: opacity 0s linear 0.48s;
     }
-    :global([aria-expanded='true']) .mark__fill {
-      transition: opacity 0.05s linear calc(0.19s + var(--k) * 0.06s);
+    /* leaving */
+    .flip__up > rect,
+    :global([aria-expanded='true']) .flip__down > rect {
+      transition: opacity 0.03s linear calc((3 - var(--k)) * 0.035s);
     }
-    /* the one-piece arrow switches on when the last square is in, and off at once on closing */
-    :global([aria-expanded='true']) .mark__solid {
-      transition: opacity 0s linear 0.42s;
+    .flip__up > path,
+    :global([aria-expanded='true']) .flip__down > path {
+      transition: none;
     }
   }
 </style>

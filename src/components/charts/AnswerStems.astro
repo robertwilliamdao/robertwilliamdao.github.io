@@ -3,9 +3,10 @@
 // Figma node 530:79913 (704 x 338, this component is the plot below the 26px title: 704 x 280).
 // The data comes from src/data/case-charts.ts, so each case study can bring its own series.
 //
-// The chart is plain HTML boxes, not an SVG: it fills whatever width its column has (x positions
+// The chart is laid out in HTML, not as one SVG: it fills whatever width its column has (x positions
 // are percentages of the width), while heights follow the page scale (rem). Boxes snap to whole
-// pixels, so the 1px stems and grid lines stay crisp at any width. Text uses the chart/12 style.
+// pixels, so the 1px stems and grid lines stay crisp at any width. Each stem with its square is a small
+// SVG of its own (see .stems__stem). Text uses the chart/12 style.
 // Vertical places are given as numbers (custom properties, in rem) and --sk scales them: 1 on
 // desktop (the Figma size), 0.8 on the phone.
 import type { StemChart } from '../../data/case-charts';
@@ -27,7 +28,10 @@ const num = (px: number) => +(px / 10).toFixed(3); // design px as a number of r
     {chart.gridX.map(([x]) => <i class="stems__gx" style={`left: ${pct(x)}`}></i>)}
     {/* data-h is the height in design px; src/scripts/case-charts-anim.ts morphs between cases by changing --sh */}
     {chart.stems.map(([x, h]) => (
-      <i class="stems__stem" data-h={h} style={`left: ${pct(x)}; --sh: ${num(h)}`}></i>
+      <svg class="stems__stem" data-h={h} style={`left: ${pct(x)}; --sh: ${num(h)}`}>
+        <rect class="stems__line" />
+        <rect class="stems__head" />
+      </svg>
     ))}
   </div>
 
@@ -58,32 +62,50 @@ const num = (px: number) => +(px / 10).toFixed(3); // design px as a number of r
   .stems__gy {
     top: calc(var(--sy) * var(--sk) * 1rem);
     left: 0;
-    right: 1px;
+    right: var(--px);
     height: 0;
-    border-bottom: 1px solid rgba(232, 230, 224, 0.08);
+    border-bottom: var(--px) solid rgba(232, 230, 224, 0.08);
   }
   .stems__gx {
     top: 0;
     bottom: 0;
     width: 0;
-    border-right: 1px solid rgba(232, 230, 224, 0.08);
+    border-right: var(--px) solid rgba(232, 230, 224, 0.08);
   }
+  /*
+    A stem and the square on it are one small SVG. The square is dead centre on the line: the line's 1px plus
+    the same again on each side. Both are whole screen pixels (--dpx is one, set in Base.astro), so the square is
+    exact in a browser window. A device preview rounds HTML boxes to CSS px and painted these 2 by 4; what is
+    inside an SVG it leaves as drawn (user, 2026-12-10: every square must be square and centred)
+  */
   .stems__stem {
-    top: calc((var(--sbase) - var(--sh)) * var(--sk) * 1rem);
-    width: 0;
-    height: calc(var(--sh) * var(--sk) * 1rem);
-    border-right: 1px solid rgba(232, 230, 224, 0.15);
-  }
-  /* the dot sits on the top of the stem: 3px, 1px above it, flush with its left edge */
-  .stems__stem::after {
-    content: '';
+    --line: var(--px);
+    --edge: var(--px);
+    --side: calc(var(--line) + 2 * var(--edge));
     position: absolute;
-    top: -1px;
-    left: 0;
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: #e8e6e0;
+    top: calc((var(--sbase) - var(--sh)) * var(--sk) * 1rem - var(--edge));
+    margin-left: calc(-1 * var(--edge));
+    width: var(--side);
+    height: calc(var(--sh) * var(--sk) * 1rem + var(--edge));
+    overflow: visible;
+  }
+  .stems__line {
+    x: var(--edge);
+    y: var(--edge);
+    width: var(--line);
+    height: calc(var(--sh) * var(--sk) * 1rem);
+    fill: rgba(232, 230, 224, 0.15);
+  }
+  .stems__head {
+    width: var(--side);
+    height: var(--side);
+    fill: #e8e6e0;
+  }
+  @supports (width: round(1px, 1px)) {
+    .stems__stem {
+      --line: max(var(--dpx, 1px), round(down, var(--px), var(--dpx, 1px)));
+      --edge: round(var(--px), var(--dpx, 1px));
+    }
   }
 
   /* the 12px label box is centred 15 design px under the plot (270.8 down on desktop) */

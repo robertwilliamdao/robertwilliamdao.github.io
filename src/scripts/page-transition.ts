@@ -31,7 +31,9 @@
   sees the reload before the first paint and sets window.__ptReload. The home keeps its own loading on F5.
 
   A LINK TO THE PAGE YOU ARE ON does nothing but scroll to the top. It used to reload the whole page, and on
-  the phone the menu lagged when "Request a demo" was tapped on the contact page.
+  the phone the menu lagged when "Request a demo" was tapped on the contact page. A plain "#" is not such a
+  link: it is a placeholder, and a click on it does not move the page (user, 2026-12-10; before, "Learn more"
+  threw the visitor back to the top).
 
   The home page has the hero intro, which must not run under the blocks: Base.astro makes a promise,
   window.__ptWait, when a transition is running, and this file releases it (window.__ptRelease) once the
@@ -402,6 +404,11 @@ document.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const link = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
   if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+  // href="#" has nothing to open yet (Learn more, the lists in the phone menu): the page stays where it is
+  if (link.getAttribute('href') === '#') {
+    e.preventDefault();
+    return;
+  }
   const url = new URL(link.href, window.location.href);
   if (url.origin !== window.location.origin) return;
   const to = pathOf(url.pathname);

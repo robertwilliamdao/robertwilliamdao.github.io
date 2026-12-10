@@ -29,8 +29,14 @@ const rows = [
 ---
 
 <section class="airport" aria-label="Stand B12 live view" data-inspect={JSON.stringify(airportInspect)}>
-  {/* fetchpriority low: the photo sits under the hero, so it must not slow down the font the intro waits for */}
-  <img class="airport__image" src="/images/inspect/airport-photo.jpg" alt="" width="1512" height="1045" fetchpriority="low" />
+  {/* fetchpriority low: the photo sits under the hero, so it must not slow down the font the intro waits for.
+      The phone has a second file to choose from: a 1080 wide copy (npm run photos) for a screen that cannot
+      show more than that. `sizes` is how wide the whole photo is drawn there, which is wider than the screen:
+      the box is half a screen high (50svh x 1512 / 1045 = 73vh). Tablet and desktop always take the export. */}
+  <picture>
+    <source media="(max-width: 767px)" srcset="/images/inspect/airport-photo-1080.jpg 1080w, /images/inspect/airport-photo.jpg 1512w" sizes="max(100vw, 73vh)" />
+    <img class="airport__image" src="/images/inspect/airport-photo.jpg" alt="" width="1512" height="1045" fetchpriority="low" />
+  </picture>
 
   {/* the frame, the dimmed outside and the dots (canvas) and the tag text */}
   <div class="airport__box">
@@ -56,8 +62,10 @@ const rows = [
   import { mountInspect, rowsMotion } from '../scripts/inspect';
   import { isPhone, isTablet } from '../scripts/viewport';
   import type { InspectData } from '../data/inspect';
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
 
-  document.querySelectorAll<HTMLElement>('.airport[data-inspect]').forEach((host) => {
+  document.querySelectorAll<HTMLElement>('.airport[data-inspect]').forEach((host) => later(() => {
     const touch = isPhone() || isTablet();
 
     /*
@@ -103,7 +111,7 @@ const rows = [
       onDraw: rowsMotion(rows, 1500, 60),
       trigger: touch ? undefined : trigger,
     });
-  });
+  }));
 </script>
 
 <style>

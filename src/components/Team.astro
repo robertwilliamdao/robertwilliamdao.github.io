@@ -4,7 +4,8 @@
 // hovered (or its person has keyboard focus), and the other faces are partly covered by dark pixels (ink at 95%) over a photo at 50%. Phone: it shows under the row
 // of the person that was tapped, and the tablet (703:66303) does the same with three people to a row.
 // On both nobody is open on load (user, 2026-12-09; the frames draw the first one open): the first
-// description opens on the first tap, and a tap covers the other faces too. Both: src/scripts/team-people.ts.
+// description opens on the first tap, and a tap covers the other faces too; a second tap on the same
+// person closes it (user, 2026-12-10). Both: src/scripts/team-people.ts.
 // Portraits: /images/people/<slug>.webp (from the .png, npm run images), 360x360 (shown at 120x120 on desktop, about 180 to 250 on a phone and a tablet).
 // New photos 2026-12-09: the user's own 360x360 exports of the nine photo nodes of Figma 665:6574, used as given
 // (the raw Figma image assets are squeezed to 2:3 and Figma stretches them back to the square, so cutting the raw
@@ -72,8 +73,10 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   import { initTeamExit } from '../scripts/team-exit';
   import { initTeamPeople } from '../scripts/team-people';
   import { isPhone, isTablet } from '../scripts/viewport';
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
 
-  document.querySelectorAll<HTMLElement>('.team').forEach(initTeamPeople);
+  document.querySelectorAll<HTMLElement>('.team').forEach((el) => later(() => initTeamPeople(el)));
 
   /*
     Two versions of People -> FAQ, both kept (2026-12-07):
@@ -111,8 +114,10 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   document.querySelectorAll<HTMLElement>('[data-team-breakup]').forEach((el) => {
     // no break-up on the tablet either: the annotation in its frame says People -> FAQ has no transition
     if (isPhone() || isTablet()) return;
-    if (mode === 'pinned') initTeamExit(el);
-    else initScrollBreakup(el, { start: START, end: END, name: 'team' });
+    later(() => {
+      if (mode === 'pinned') initTeamExit(el);
+      else initScrollBreakup(el, { start: START, end: END, name: 'team' });
+    });
   });
 </script>
 
@@ -141,18 +146,18 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
     flex-direction: column;
     gap: 2.4rem;
     /* column 4 start, minus the 5px Figma sets the header to the left of it (388 at 1512) */
-    padding-left: calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter) - 5px);
+    padding-left: calc(var(--grid-margin) + 3 * var(--grid-col) + 3 * var(--grid-gutter) - calc(5 * var(--px)));
     margin-bottom: 6rem;
   }
   .team__label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: calc(8 * var(--px));
   }
+  /* a 5px square, as before every other tag (user, 2026-12-10; the desktop frame draws a 6px dot) */
   .team__label i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+    width: calc(5 * var(--px));
+    height: calc(5 * var(--px));
     background: var(--orange);
   }
 
@@ -172,7 +177,7 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
       (top 0, bottom 0), so it follows the height.
     */
     height: 60rem;
-    padding: 2rem var(--grid-margin) 0 calc(var(--grid-left) + 1px + var(--grid-gutter));
+    padding: 2rem var(--grid-margin) 0 calc(var(--grid-left) + var(--px) + var(--grid-gutter));
   }
   /* full-width hairline above the grid, and the 1px rule on the start of column 4 */
   .team__grid::before,
@@ -185,14 +190,14 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
     left: 0;
     right: 0;
     height: 0;
-    border-bottom: 1px solid var(--cream-a20);
+    border-bottom: var(--px) solid var(--cream-a20);
   }
   .team__grid::after {
     top: 0;
     bottom: 0;
     left: var(--grid-left);
     width: 0;
-    border-right: 1px solid var(--cream-a20);
+    border-right: var(--px) solid var(--cream-a20);
   }
 
   .team__row {
@@ -202,8 +207,8 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   }
   .team__row:not(:last-child) {
     padding-bottom: 2rem;
-    margin-bottom: calc(2rem - 1px);
-    border-bottom: 1px solid var(--cream-a20);
+    margin-bottom: calc(2rem - var(--px));
+    border-bottom: var(--px) solid var(--cream-a20);
   }
 
   .person {
@@ -290,11 +295,6 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
       padding: 0 var(--grid-margin);
       margin-bottom: 5.6rem;
     }
-    .team__label i {
-      width: 5px;
-      height: 5px;
-      border-radius: 0;
-    }
     .team__grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -337,7 +337,6 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
     }
     .person__bio-text {
       padding: 2rem calc(100% - 44rem) 0 0;
-      border-top: 1px solid var(--cream-a20);
     }
   }
 
@@ -357,11 +356,6 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
       gap: 2rem;
       padding: 0 var(--grid-margin);
       margin-bottom: 4.4rem;
-    }
-    .team__label i {
-      width: 5px;
-      height: 5px;
-      border-radius: 0;
     }
     .team__grid {
       display: grid;
@@ -404,7 +398,26 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
     }
     .person__bio-text {
       padding-top: 1.6rem;
-      border-top: 1px solid var(--cream-a20);
+    }
+  }
+
+  /*
+    Phone and tablet: the hairline over a description is a piece of the width, --line-s to --line-e, so it
+    can draw in from the left and run out to the right (team-people.ts). The clear border keeps its 1px.
+  */
+  @media (max-width: 1100px) {
+    .person__bio-text {
+      position: relative;
+      border-top: var(--px) solid transparent;
+    }
+    .person__bio-text::before {
+      content: '';
+      position: absolute;
+      top: calc(-1 * var(--px));
+      right: calc((1 - var(--line-e, 1)) * 100%);
+      left: calc(var(--line-s, 0) * 100%);
+      height: var(--px);
+      background: var(--cream-a20);
     }
   }
 </style>

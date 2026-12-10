@@ -12,17 +12,20 @@
   Phone (Figma 703:66487). A description opens under the row of its person. Nobody is open on load
   (user, 2026-12-09; the frame draws the first one open): the first description opens on the first tap.
   Tapping another person folds it away and unfolds theirs, while the tapped portrait stays
-  where it is on the screen. From the first tap on, the other faces are partly covered by the same
-  pixels as on desktop (user, 2026-12-08); on load all faces are clear. Tapping the picked
-  person again lifts the pixels, and once more puts them back.
+  where it is on the screen. While somebody is open, the other faces are partly covered by the same
+  pixels as on desktop (user, 2026-12-08). Tapping the open person again folds their description
+  away and clears every face (user, 2026-12-10; before, the second tap only lifted the pixels).
+  Phone and tablet (user, 2026-12-10): tapping another person of the same row changes the words in the
+  open description, with no folding; and the line over a description draws in from the left as it
+  opens and runs out to the right as it closes.
 
   Tablet (Figma 703:66303). The same as the phone, with three people to a row.
 
-  Numbers to tune: COLS and COVER (the pixels), DIM, IN_MS, OUT_MS, TEXT_SPEED, LINE_GAP, LEAVE_MS.
+  Numbers to tune: COLS and COVER (the pixels), DIM, IN_MS, OUT_MS, TEXT_SPEED, LINE_GAP, LEAVE_MS, FOLD, LINE.
   Reduced motion: everything switches at once.
 */
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { cursorReveal } from './text-fx';
 import { clamp, noiseField, rng, token } from './solution-util';
 import { isPhone, isTablet } from './viewport';
@@ -43,8 +46,10 @@ const LINE_GAP = 70;
 const ERASE = 3;
 /** ms the pointer may be between two photos before everything clears */
 const LEAVE_MS = 150;
-/** phone: seconds for a description to fold or unfold */
+/** phone and tablet: seconds for a description to fold or unfold */
 const FOLD = 0.36;
+/** phone and tablet: seconds for the line over a description to draw in, or to run out */
+const LINE = 0.5;
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -374,9 +379,8 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
 /* ---------- phone and tablet: one description open under its row ---------- */
 
 function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
+  /* the faces are clear until somebody is picked */
   const pixels = covers(cards);
-  /* the faces are clear on load; the first tap covers the others */
-  let covered = false;
   window.addEventListener('resize', () => pixels.repaint());
   /* how open each description is, 0 to 1 */
   const open = bios.map((b) => (b.classList.contains('is-on') ? 1 : 0));
@@ -412,27 +416,61 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
     el.style.marginBottom = `${(isTablet() ? 2.4 : 2) * v}rem`;
   };
 
+  /* the line over each description is the piece of the width from lineS to lineE, 0 to 1 (Team.astro) */
+  const lineS = bios.map(() => 0);
+  const lineE = bios.map(() => 1);
+  const line = (i: number, s: number, e: number) => {
+    lineS[i] = s;
+    lineE[i] = e;
+    bios[i].style.setProperty('--line-s', String(s));
+    bios[i].style.setProperty('--line-e', String(e));
+  };
+  const ease = gsap.parseEase('power2.inOut');
+
   const choose = (i: number) => {
-    // the picked person again: the pixels come and go, the description stays open
-    covered = i === picked ? !covered : true;
-    pixels.show(covered ? i : null);
-    if (i === picked) return;
+    // the picked person again closes: their description folds away and every face is clear (-1 = nobody)
+    const was = picked;
+    const next = i === picked ? -1 : i;
+    // another person of the same row takes over the open description, so only the words change
+    const perRow = isTablet() ? 3 : 2;
+    const swap = was >= 0 && next >= 0 && Math.floor(was / perRow) === Math.floor(next / perRow);
+    pixels.show(next < 0 ? null : next);
     const card = cards[i];
     const top = card.getBoundingClientRect().top;
     fold?.kill();
     stopTyping();
-    picked = i;
-    cards.forEach((c, j) => c.setAttribute('aria-expanded', String(j === i)));
+    picked = next;
+    cards.forEach((c, j) => c.setAttribute('aria-expanded', String(j === next)));
 
-    bios[i].classList.add('is-on'); // shown before it is measured
-    const p = bios[i].firstElementChild as HTMLElement;
-    // if the description would open below the screen, move up by as much as it needs, but keep the portrait in view
-    const bottom = top + card.offsetHeight + p.offsetHeight + 16;
-    const shift = clamp(bottom - window.innerHeight, 0, Math.max(0, top - 80));
+    /* a swap: the new description starts where the old one stands (height, margins, line) */
+    let startH = 0;
+    if (swap) {
+      startH = bios[was].offsetHeight;
+      line(next, lineS[was], lineE[was]);
+      const v = open[was];
+      set(was, 0);
+      open[next] = v;
+    }
+
+    let p: HTMLElement | null = null;
+    let full = 0;
+    let shift = 0;
+    if (next >= 0) {
+      bios[next].classList.add('is-on'); // shown before it is measured
+      p = bios[next].firstElementChild as HTMLElement;
+      full = p.offsetHeight;
+      // if the description would open below the screen, move up by as much as it needs, but keep the portrait in view
+      const bottom = top + card.offsetHeight + full + 16;
+      if (!swap) shift = clamp(bottom - window.innerHeight, 0, Math.max(0, top - 80));
+    }
+    // a description that was shut, or on its way out, draws its line from the left again
+    if (next >= 0 && !swap && (open[next] === 0 || lineS[next] > 0)) line(next, 0, 0);
+    const fromS = lineS.slice();
+    const fromE = lineE.slice();
     const from = open.slice();
-    const to = open.map((_, j) => (j === i ? 1 : 0));
+    const to = open.map((_, j) => (j === next ? 1 : 0));
 
-    if (!reduced.matches) {
+    if (p && !reduced.matches) {
       text = typeOn(p);
       t = 0;
       last = gsap.ticker.time;
@@ -441,11 +479,22 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
 
     const root = document.documentElement;
     root.style.overflowAnchor = 'none'; // the browser must not correct the scroll a second time
-    const step = (k: number) => {
+    // x runs from 0 to 1 over the LINE seconds of the whole change
+    const step = (x: number) => {
+      // a box that opens moves first and a box that closes moves last, so the line has time to get out
+      const kIn = ease(Math.min(1, (x * LINE) / FOLD));
+      const kOut = ease(clamp((x * LINE - (LINE - FOLD)) / FOLD, 0, 1));
+      const kLine = ease(x);
       to.forEach((end, j) => {
-        if (from[j] !== end) set(j, from[j] + (end - from[j]) * k);
+        if (end || from[j] > 0) {
+          // opening: the right end travels to the edge. Closing: the left end follows it out.
+          const s = end ? fromS[j] * (1 - kLine) : fromS[j] + (1 - fromS[j]) * kLine;
+          line(j, s, fromE[j] + (1 - fromE[j]) * kLine);
+        }
+        if (from[j] !== end) set(j, from[j] + (end - from[j]) * (end ? kIn : kOut));
       });
-      const off = card.getBoundingClientRect().top - (top - shift * k);
+      if (swap) bios[next].style.height = kIn < 1 ? `${startH + (full - startH) * kIn}px` : '';
+      const off = card.getBoundingClientRect().top - (top - shift * kIn);
       if (Math.abs(off) >= 0.5) window.scrollBy({ top: off, behavior: 'instant' });
     };
     if (reduced.matches) {
@@ -454,12 +503,12 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
       return;
     }
     step(0);
-    const at = { k: 0 };
+    const at = { x: 0 };
     fold = gsap.to(at, {
-      k: 1,
-      duration: FOLD,
-      ease: 'power2.inOut',
-      onUpdate: () => step(at.k),
+      x: 1,
+      duration: LINE,
+      ease: 'none',
+      onUpdate: () => step(at.x),
       onComplete: () => {
         root.style.overflowAnchor = '';
       },

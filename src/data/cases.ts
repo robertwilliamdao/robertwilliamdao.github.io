@@ -3,8 +3,7 @@
 // 761:68625, 761:69033, 761:69441). Copy, numbers, tables and photos are the Figma ones.
 // Only the chart data is not: Figma draws the same chart in all four frames (with the labels of the
 // round chart changed), so the shapes in case-charts.ts are chosen per case, see the note there.
-// An entry without `content` would stay in the menu but greyed out, and the 20 second auto-play
-// would skip it. To change a case, edit its `content` object and its chart data in case-charts.ts
+// An entry without `content` would stay in the menu but greyed out, and could not be opened. To change a case, edit its `content` object and its chart data in case-charts.ts
 // under the same id. Nothing else changes.
 import { caseCharts, type CaseCharts } from './case-charts';
 
@@ -30,9 +29,6 @@ export type CaseEntry = {
   name: string;
   content?: CaseContent;
 };
-
-/** how long each case stays up before the next one opens, in milliseconds */
-export const CASE_DURATION = 20000;
 
 export const cases: CaseEntry[] = [
   {
@@ -70,7 +66,7 @@ export const cases: CaseEntry[] = [
       photo: '/images/cases/brennick-freight.webp',
       headline: "Brennick's planners find any shipment without a phone call.",
       kpis: [
-        ['Time to answer', '−94%', 'Shipment questions that took four calls now take one'],
+        ['Time to answer', '−94%', 'Shipment questions that took three calls now take one'],
         ['People asking daily', '380', 'Planners, customer service and hub managers'],
         ['Internal calls', '−62%', 'Fewer calls between hubs to find a shipment'],
         ['Access checks', '100%', 'Each customer sees only its own shipments'],

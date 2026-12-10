@@ -47,7 +47,7 @@ strata is an invented brand for a data intelligence layer: multi-industry, with 
   - `body/32 · 28 · 24 · 20 · 18-medium · 16-medium`: 42dot Sans Medium, LS -5%. 32/28/24 = LH 110%, the rest LH 116%
   - `body/18`: 42dot Sans Regular, LH 116%, LS -5%. `body/16`: 42dot Sans Regular, LH 110%, LS -5%
 - Monark at 12 / 14 / 16px used as a tagline gets **line-height 100%**. All line heights are in %, never px.
-- Lines and strokes are 1px. Corner brackets are 2px. No fractional pixel values.
+- Lines and strokes are 1px and corner brackets 2px at the design size. In CSS write `var(--px)` and `calc(2 * var(--px))`, never `1px`; canvases use `pageUnit()`. On desktop screens larger than the 1512 design they grow with the page, and so do the margin and gutter (user, 2026-12-10).
 - Page side padding is 20px. Sections mostly use 120px top/bottom padding (check each section).
 - Spec tables use **dotted leaders** between label and value: a 1px line, dash 1 / gap 3, ink token.
 - Chart text 12–14px.
@@ -76,13 +76,13 @@ Default stack if the user names none: Next.js (or Astro) + CSS variables + GSAP/
 - **Industries:** 4 cards stick with stacked top offsets (0 / 30 / 60 / 90px: the first card sits flush at the top of the screen, the 30px step comes from the layer names), and every card must be fully visible when it is pinned. Desktop only. The tablet and phone cards do not stick (user, 2026-12-09); they follow each other as a plain list.
 - **Spec-table leaders and dividers:** can draw in left to right on enter.
 - **Hero reveal (done):** the airport section waits pinned under the hero and the hero scrolls away like a curtain. The page length stays hero + airport. Desktop only: on phone and tablet the photo under the hero is a plain section that scrolls up after the hero, with no pin, zoom or depth (user, 2026-12-09, a trial).
-- **Case studies menu (done):** the menu is sticky; the line under the open case fills left to right in 20 seconds, then the next case with content opens. The pointer over the menu does not stop the line.
+- **Case studies menu (done):** the menu is sticky. A case opens only when the reader asks for it: a click, or Tab to a case and Enter or Space. The cases do not change by themselves and the line under the open case keeps its Figma length. The 20-second line and the automatic change were taken out on 2026-12-10 (user, Developer Award audit: content that changes by itself must be stoppable).
 - **Case chart change (done):** when another case opens, the stems morph from the previous case's heights and the radial chart blooms out of its hub (`case-charts-anim.ts`).
 - **Hero to airport depth (done):** the hero darkens and casts a shadow as it leaves, and the photo settles from a zoom; the frame, tag and dots zoom with it so they stay on the aircraft, and the spec table stays still (`reveal-depth.ts`, numbers in `index.astro`).
 - **Eased pinning (done):** a sticky panel glides into its pin and out of it instead of stopping dead (`smooth-pin.ts`). Built for the airport (exit only) and the What we do left panel. Not yet on how it works, industries and the case menu; ask the user before adding it there.
 
 ## Hero intro
-Spec: `reference/hero/hero-intro-spec.md`. Reference to compare against: `reference/hero/hero-intro-reference.html` (its timing panel is a dev tool and is not shipped). Built on 2026-12-06 as one GSAP master timeline in `src/scripts/hero-intro.ts` (t = 0 when the fonts are ready, times follow the spec table) with the picture drawn on one canvas in `src/scripts/hero-graphic.ts`. Geometry comes from Figma node `600:2676`; timing and behaviour come from the reference. Text effects stay in `src/scripts/text-fx.ts`.
+Spec: `reference/hero/hero-intro-spec.md`. Reference to compare against: `reference/hero/hero-intro-reference.html` (its timing panel is a dev tool and is not shipped). Built on 2026-12-06 as one GSAP master timeline in `src/scripts/hero-intro.ts` (t = 0 when the fonts are ready, times follow the spec table) with the picture drawn on one canvas: `src/scripts/hero-graphic.ts` on the page, the drawing code in `hero-graphic-core.ts`, run in a worker (`hero-graphic.worker.ts`) where the browser allows it. Geometry comes from Figma node `600:2676`; timing and behaviour come from the reference. Text effects stay in `src/scripts/text-fx.ts`.
 - The picture is a function of two numbers on `gfx.clock` (`t` and `move`), which the timeline drives, so it scrubs and seeks. After the intro the clock runs in real time and hover, click, node drift and matrix flips take over.
 - Open items from the spec, built as variables: reticle color (`--hero-reticle` in `Hero.astro`, ink now, cream is the alternative); `HOVER_STACK_LIFT` and `HOVER_RETICLE` in `hero-graphic.ts` (both on); `MATRIX_N` in `hero-graphic.ts` (11 as in the spec; the old export `hero-graphic.svg` shows a 9x9 matrix and 26 nodes, ask the user which is right).
 - Node cap: at most 48 live nodes. Nodes that are leaving still show for 1.6 s, so a burst of clicks can show up to about 65 on screen for a moment.
@@ -108,7 +108,7 @@ Things the user decided or asked for in the first sessions (2026-12-05 and 2026-
 - Nothing may feel tighter than Figma. The hero left column and the left panel of "What we do" were both called cramped and overwhelming until the whitespace matched Figma.
 - The 12-column grid (margin 20, gutter 20) is the user's Figma setup. Whatever Figma snaps to a grid line sits on it live.
 - Smooth scroll stays light. It was raised once ("I see nothing") and then eased a little; `LERP = 0.085` is the accepted feel.
-- Hero: always exactly 100svh with everything visible at every screen size; the body is 2 lines; the small chart and the spec table are 1.1x the page scale.
+- Hero: always exactly 100svh with everything visible at every screen size; the body is 4 lines on desktop, as in Figma; the small chart and the spec table are 1.1x the page scale.
 - What we do: the tagline is `mono/14` like every other tagline. The left frame (body, table, headline) is one screen tall and sticky while the 4 cards slide in on the right. The 4-row table there writes its " days" unit in `display/48`.
 - Airport and industries: the photos come from the image-block handoff (`public/images/inspect/`, spec in `reference/inspect/`), with the frame, tag and dots drawn live on top. See "Image blocks".
 - The 4 What we do cards, Four products one layer, and use cases: the graphic is an image in Figma, so each is an `<img>` of the SVG export in `public/graphics`.
@@ -119,10 +119,11 @@ Things the user decided or asked for in the first sessions (2026-12-05 and 2026-
 - Hero intro: the first version (in the user's order, with a preload line and a full-screen picture) was replaced on 2026-12-06 by the handoff spec in `reference/hero/`. See the Hero intro section. The text effects (headline data-dot reveal, body pixel cursor A) are the ones from `reference/strata-text-animation-reference.html`.
 - 2026-12-06 requests: the use-case cards take their own color on hover (Figma 551:119526); the section under the hero is revealed as the hero scrolls away (the user said "sticky bottom"; built as the airport pinned to the top of the screen under the hero); the case study menu is sticky and its line fills for 20 seconds per case before the next case opens; the What we do body text is 520px wide (5 lines) as in Figma.
 - 2026-12-06, later requests: more depth on the way from the hero to the airport ("rough and flat" before; the depth is accepted); a sticky panel must not stop dead, it should "snap in more smoothly" (airport photo and What we do, built as eased pinning); hovering the case menu must not stop its line; all four case menu items are clickable; placeholder content for cases 02–04 with charts that change and animate.
+- 2026-12-10, Developer Award audit. The goal is the Awwwards Developer Award; the first priority is phone blocking time under 200 ms and LCP under 2.5 s with no change to the look or the animation. The user's decisions: the hero text is in the page from the first frame and the intro stays as it is; the contrast colours are not changed; the case studies no longer change by themselves (click and keyboard only); the host moves to Cloudflare; every other item that does not change the look was approved. Standing rule from the user: no change to colour, typography, layout or animation without asking first.
 
 ## Open items (ask before inventing)
 - FAQ answers and the FAQ open-state design
-- Case studies 02–04: the copy, numbers and chart data are PLACEHOLDERS (all use the Velora photo). Replace them in `src/data/cases.ts` and `case-charts.ts` under the same id. Keep 117 stems and 9 sources per chart, or the stem morph falls back to growing from the baseline. An entry without `content` is greyed out and skipped by the 20 s auto-play
+- Case studies 02–04: the copy, numbers and chart data are PLACEHOLDERS (all use the Velora photo). Replace them in `src/data/cases.ts` and `case-charts.ts` under the same id. Keep 117 stems and 9 sources per chart, or the stem morph falls back to growing from the baseline. An entry without `content` is greyed out and cannot be opened
 - Eased pinning on how it works, industries and the case menu: not built, waiting for the user's answer
 - Final team photos (placeholders now)
 - Footer photo: the user's `footer-image.png` sits in the project root and is not wired; the page still uses `public/images/placeholder-footer.svg`
@@ -131,6 +132,10 @@ Things the user decided or asked for in the first sessions (2026-12-05 and 2026-
 - Hover states: only the use-case cards follow Figma (551:119526); the rest are not audited yet, and none are invented beyond the global focus ring
 - Use-case hover icons: Figma shows ink icons on hover. The page turns the cream SVG exports to ink with a CSS filter (`brightness(0) invert(0.118)`), so the 5 small dots of the Finance icon have no brown tone. Swap in exported hover SVGs when the user sends them
 - Monark web-embedding license is unchecked
+- Share picture (1200 x 630) and tab icon: none yet. Put the files in `public/` and set `shareImage` and `icon` in `src/data/site.ts`; their tags are written only when these are set
+- The home page title is still "strata", and no `theme-color` is set (a colour choice: ask the user)
+- Host: the site is still on GitHub Pages. For Cloudflare the user connects the repository themself (build command `npm run build`, output folder `dist`); then `site` in `astro.config.mjs` gets the new address
+- The footer and phone-menu words marked "coming soon" are placeholder links with no `href`. Ask the user whether they should go to sections of the home page
 
 
 ## Stack (decided 2026-12-05)
@@ -141,24 +146,33 @@ Things the user decided or asked for in the first sessions (2026-12-05 and 2026-
 - Hero reveal (`index.astro`): the hero and the airport sit in `.reveal`. `.reveal__under` is pulled up under the hero by `-100svh`, the airport is `position: sticky; top: 0` inside it, and `.reveal__hold` (100svh) is the extra scroll the airport stays pinned for. The page length is hero + airport, as before. It relies on the hero being exactly `100svh`. Reduced motion turns the pinning off.
 - Hero reveal depth: `src/scripts/reveal-depth.ts` publishes `--p` (0 to 1, how far the hero has gone) and `--e` (eased) on `.reveal__under` and adds `.is-depth` on `.reveal`. Every look value (dim, shadow, zoom, how far each layer travels) is CSS in `index.astro`. Without the script or with reduced motion the airport shows exactly as in Figma.
 - Eased pinning: `src/scripts/smooth-pin.ts` adds a transform on top of CSS sticky, so a panel slows into its pin (arrives a little late, below the page flow) and speeds out of it (leaves a little early, above it). Both ends are one parabola with half-width `EASE` x screen height (`EASE = 0.3`, the one number to tune; 0 = plain sticky). The layout, page length and scroll position do not change. The offset is set from `lenis.on('scroll')` so it moves in the same frame as the scroll (the page scripts run before the Lenis script in `Base.astro`, so the hook is made on `DOMContentLoaded`), with the scroll event as fallback. It reads the top of the panel's track and the bottom of the box that ends the pin, never the panel itself. Used in `index.astro` (airport, `end` = `.reveal__under`, no entry) and `Problem.astro` (`.problem__left`, `start` = `.problem`, `end` = `.problem__cards`). Off with reduced motion. While it settles, the What we do panel sits up to about 7% of the screen height low, so its headline is cut at the bottom for a moment.
-- Case studies menu: the content of each case is in `src/data/cases.ts` (a case without `content` is greyed out and skipped); chart data stays in `case-charts.ts` under the same id. Cases 02–04 are placeholders; their chart data is built in `case-charts.ts` from seeded shapes (same 117 stems and 9 sources as Velora). `src/scripts/case-autoplay.ts` fills the line under the open case (`.cases__bar`, Web Animations, `CASE_DURATION` = 20 s), then opens the next case with content (with one case it starts again on the same one). It runs only while the menu is on screen, and stops while a menu button has keyboard focus and while the tab is hidden. The pointer over the menu does not stop it. A click on a case opens it and restarts its line.
-- Case chart change: `src/scripts/case-charts-anim.ts` (GSAP) runs from `show()` in `case-autoplay.ts` when another case opens. Each case has its own copy of both charts in the page. The stems start at the heights the previous case had on screen (read from the DOM, so a change cut short continues from where it was) and wave left to right to their own `data-h`. The radial chart's hub pulses, rings widen, each source flies out of the hub, then its leader line draws and its label wipes in. Numbers: `DURATION` and `SPREAD` at the top of the file, node timing in `radial()`. Off with reduced motion. The menu (`.cases__list`) is sticky inside `.cases__menu`, which ends where the summary starts, so it never overlaps the summary. With reduced motion the line keeps its Figma length (17.2rem) and nothing switches by itself.
-- 12-column grid (from Figma): margin 20px, gutter 20px, columns stretch. At 1512 a column is 104.33px: column N starts at `20 + (N-1) * 124.33` and ends at `N * 124.33`. Margin and gutter are fixed px (`--grid-margin`, `--grid-gutter` in `tokens.css`); everything else scales with rem. Anything Figma snaps to a grid line must sit on that line at every width, so it is built from the grid and not from design-pixel fractions or fixed rem:
+- Case studies menu: the content of each case is in `src/data/cases.ts` (a case without `content` is greyed out and cannot be opened); chart data stays in `case-charts.ts` under the same id. Cases 02–04 are placeholders; their chart data is built in `case-charts.ts` from seeded shapes (same 117 stems and 9 sources as Velora). `src/scripts/case-menu.ts` opens a case on a click, or on Enter or Space (the menu items are buttons); nothing changes by itself. The line under the open case (`.cases__bar`) keeps its Figma length (17.2rem on desktop). The menu (`.cases__list`) is sticky inside `.cases__menu`, which ends where the summary starts, so it never overlaps the summary.
+- Case chart change: `src/scripts/case-charts-anim.ts` (GSAP) runs from `show()` in `case-menu.ts` when another case opens. Each case has its own copy of both charts. The copies of the cases that are not open wait in `<template data-case-chart>` (about 400 elements per case, `CaseStudies.astro`), and `case-menu.ts` puts them in the page when the case is first opened. The stems start at the heights the previous case had on screen (read from the DOM, so a change cut short continues from where it was) and wave left to right to their own `data-h`. The radial chart's hub pulses, rings widen, each source flies out of the hub, then its leader line draws and its label wipes in. Numbers: `DURATION` and `SPREAD` at the top of the file, node timing in `radial()`. Off with reduced motion.
+- 12-column grid (from Figma): margin 20px, gutter 20px, columns stretch. At 1512 a column is 104.33px: column N starts at `20 + (N-1) * 124.33` and ends at `N * 124.33`. Margin and gutter are 20px up to 1512 and grow with the page above it (`--grid-margin`, `--grid-gutter` in `tokens.css`); everything else scales with rem. Anything Figma snaps to a grid line must sit on that line at every width, so it is built from the grid and not from design-pixel fractions or fixed rem:
   - Row of 12 tracks: `grid-template-columns: repeat(12, minmax(0, 1fr))`, `column-gap: var(--grid-gutter)`, `padding-inline: var(--grid-margin)`, then `grid-column: 7 / span 6` (what we do, FAQ).
   - A split at a column end in a full-width box uses `--grid-col` (one column, measured against that box): hero `calc(var(--grid-margin) + 5 * var(--grid-col) + 4 * var(--grid-gutter))`; footer, how it works and case studies add the 1px hairline that sits at the start of the gutter (`+ 1px`). Content right of a hairline starts at `var(--grid-gutter) - 1px`.
   - `--grid-col` holds a `%`, so use it only where the box is the full-width one (track lists, widths, margins and paddings of a child of a full-width box), never in `left` or in a nested box.
   - Halves (products, industries) are 50/50 inside the 20px padding: the split is the middle of the gutter between columns 6 and 7. Three use-case cards are thirds of the page width.
   - Things that are not on the grid in Figma (inner paddings, the footer nav, the airport spec table) stay in rem.
-  - Dev check: press `G` to overlay the grid (only in `astro dev`). To check alignment, compare each edge with `20 + N * col + (N-1) * 20`.
+  - Dev check: press `G` to overlay the grid (only in `astro dev`). To check alignment, compare each edge with `m + N * col + (N-1) * m`.
 - Tokens: `src/styles/tokens.css` (from Figma `meshX / color`, 18 variables). Fonts: `src/styles/fonts.css`, files in `public/fonts`.
-- Fonts: MonarkRegular (license for web embedding not yet checked) and 42dot Sans variable (OFL). TTF for now, convert to subset WOFF2 before launch.
-- Scale: root font-size is `min(calc(var(--vw, 1vw) * 100 / 151.2), calc(100svh / 92))` (`tokens.css`), so **1rem = 10 Figma px at the 1512 frame** and the whole page scales with the page width. Write every size that scales as rem (80px is `8rem`, 374px is `37.4rem`). `--vw` is 1% of the usable width (scrollbar excluded), set by the inline script in `Base.astro` before first paint and kept in sync with a ResizeObserver. The `100svh / 92` cap only matters on a wide, short window: the hero, how it works, the sticky left panel of what we do and the stacked industry cards are about one screen tall (up to 910 Figma px), so the scale never exceeds 10 * (screen height / 920); they always fit and keep some air. Lower the 92 for more air, raise it for bigger text on wide, short windows. Fixed sizes stay px: 1px lines, 2px corner brackets, the 20px page padding. Tablet and mobile: re-base the root size in a media query, e.g. `calc(var(--vw, 1vw) * 100 / 99.1)` for a 991px frame. Below the desktop breakpoint, no tablet frame exists yet, so the page keeps scaling.
+- Fonts: MonarkRegular (license for web embedding not yet checked) and 42dot Sans (OFL), both WOFF2. `MonarkRegular.woff2` is made from the TTF by `npm run fonts` (`scripts/woff2.mjs`, which needs no package); the TTF stays in `public/fonts` as the second `src`. `42dotSans-Latin.woff2` is the Latin subset; the full variable file (5.7 MB) is kept in `reference/fonts/` and is not served.
+- Scale: root font-size is `min(calc(var(--vw, 1vw) * 100 / 151.2), calc(100svh / 92))` (`tokens.css`), so **1rem = 10 Figma px at the 1512 frame** and the whole page scales with the page width. Write every size that scales as rem (80px is `8rem`, 374px is `37.4rem`). `--vw` is 1% of the usable width (scrollbar excluded), set by the inline script in `Base.astro` before first paint and kept in sync with a ResizeObserver. The `100svh / 92` cap only matters on a wide, short window: the hero, how it works, the sticky left panel of what we do and the stacked industry cards are about one screen tall (up to 910 Figma px), so the scale never exceeds 10 * (screen height / 920); they always fit and keep some air. Lower the 92 for more air, raise it for bigger text on wide, short windows. Lines, corner brackets and the page padding are not rem: they use `--px` (1px up to 1512, 0.1rem above; desktop only). Tablet and mobile: re-base the root size in a media query, e.g. `calc(var(--vw, 1vw) * 100 / 99.1)` for a 991px frame. Below the desktop breakpoint, no tablet frame exists yet, so the page keeps scaling.
 - Text styles: `src/styles/typography.css`. One class per style, same name with `/` written as `-` (`display/80` is `.display-80`, `body/18-medium` is `.body-18-medium`, `mono/14` is `.mono-14`). Put the class in the markup, on the element or on a parent whose children share the style. Components never declare `font-family`, `font-size`, `font-weight`, `line-height`, `letter-spacing` or `text-transform`.
   - Size is `calc(N * var(--ts, .1rem))`, which is N / 10 rem.
   - **One scale for the whole page.** Two texts that share a font size in Figma must share it on the live page, in every section and at every screen size (the live size itself does not have to equal the Figma px). So no section gets its own scale (hero and how it works use rem like the rest) and no section gets its own floor on small text. Check it by dividing each text's computed size by N from its class: the result must be the same number everywhere. The only exception is the hero spec table and chart, which are 1.1x on request.
   - No floor on small text; the page scales as one. Rows and cells that hold small text use `min-height`, not `height`.
   - Spec-table leaders are sized in `em` of the row text (box 12/14 em high, line 8/14 em from its top; how it works and industries use 1em and 10/14 em), so the dotted line stays on the baseline at any text size.
 - Graphics: SVG exports must keep named groups/ids (layers, edges, boxes) so GSAP can animate them.
+- Loading and speed (Developer Award audit, 2026-12-10). Keep to these when adding code:
+  - The start-up of everything below the hero waits its turn (`src/scripts/defer.ts`). `later(job)` runs a section's start-up in an idle moment while the intro plays, and at once when there is no intro; `soon(job)` is the second half of a start-up that is too long for one idle moment; `afterLater(job)` runs after the last one. A new section starts through `later()`, never in a burst at load.
+  - The hero picture is drawn in a worker (`hero-graphic.worker.ts`, drawing code in `hero-graphic-core.ts`); a browser without OffscreenCanvas draws it on the page as before. `gfx.watch()` tells `hero-intro.ts` and `contact-graphic.ts` whether the picture is on screen, and its tick is on GSAP's ticker only while it is.
+  - GSAP's ticker sleeps when nothing moves. Code that runs its own loop on it sets its state first and calls `gsap.ticker.add()` last: on a sleeping ticker `add()` runs the callback once at once, and a callback that finds nothing to do takes itself off again (this left the phone's use-case card without its colour). No loop stays on the ticker while its part of the page is off screen or still.
+  - A CSS animation that runs forever is paused while its section is off screen (How it works: `.is-away`, set by an IntersectionObserver in `HowItWorks.astro`).
+  - The stylesheets stay separate files. Writing them into the page was tried and taken back: the layout of the whole page then runs after the first paint, and Lighthouse counts it as blocking time (the note is in `astro.config.mjs`).
+  - Airport photo: a `<picture>` with a 1080-wide copy for phones only (`npm run photos`, `scripts/small-photo.mjs`); tablet and desktop take the export. No other photo has a second size.
+  - `npm run build` is `astro build` followed by `scripts/stamp.mjs`, which adds `?v=<fingerprint>` to every font, graphic and photo address in `dist/`. With it, `public/_headers` (read by Cloudflare) lets browsers keep those files for a year. An address has to be written out in full in the source to be stamped; one that is put together while the page runs is listed by the build as not stamped.
+- Head and search (`Base.astro`): canonical link, Open Graph and Twitter tags, JSON-LD on the home page, `noindex` for the 404 page. The site's address is `site` in `astro.config.mjs`, the one place to change when the site moves; `src/pages/robots.txt.ts` and `sitemap.xml.ts` are built from it. The name, share picture and tab icon are in `src/data/site.ts`; a new page is added to `pages` there to get into the sitemap.
 
 ## Build checklist
 
@@ -175,7 +189,7 @@ These rules exist because the same corrections came back more than once: type si
 - A panel that is one screen tall in Figma (hero, how it works, sticky "what we do", stacked industry cards) is at most `100svh` high and has `scrollHeight <= clientHeight` at every checked viewport.
 - Check sticky panels while they are pinned: all content is visible and the offsets match Figma.
 - The last pinned block ends clear of the next section. At the end of the scroll, no card, image or text overlaps what follows it.
-- Anything Figma snaps to a grid line is built from the 12-column grid. At 1512 and at one wider width, its edge is within 0.6px of `20 + N * col + (N-1) * 20` (press `G` for the overlay, or measure).
+- Anything Figma snaps to a grid line is built from the 12-column grid. At 1512 and at one wider width, its edge is within 0.6px of `m + N * col + (N-1) * m`, where `m` is the computed `--grid-margin` (press `G` for the overlay, or measure).
 - A box that spans grid columns has no fixed rem width. No empty band appears beside a graphic, chart or table at 1920 and 2560.
 - A graphic or canvas fills its Figma frame edge to edge at every checked viewport, with no black or empty side bands. Compare the graphic's box with its frame's box.
 - A fixed-height grid or flex box that holds an `<img>` has `grid-template-rows: minmax(0, 1fr)`, and the image's parent has `min-height: 0`. This keeps the image's aspect ratio from sizing the track.
@@ -220,8 +234,15 @@ These rules exist because the same corrections came back more than once: type si
 - Every interactive element shows a visible focus state.
 - Text on orange and on images meets WCAG AA contrast. List any miss in the report; do not change the design color.
 
+- Every page starts with the skip link (`.skip` in `Base.astro`, seen only on Tab) and has one `id="content"` on its main block.
+- A link that goes nowhere yet has no `href`: `<a role="link" aria-disabled="true" tabindex="0">`, with "coming soon" in its label. Never `href="#"`.
+- A heading that waits for its reveal is held with `opacity: 0`, never `visibility: hidden`: a hidden heading drops out of the heading order a screen reader hears.
+- Nothing changes by itself on a timer unless the reader can stop it.
+- On a touch screen a small text link or button gets a 44px tap area (the `pointer: coarse` block in `global.css`); add a new one to that list. Nothing changes for the mouse.
+- No two elements share an `id`, the footer included.
+
 ### Motion
-- Add no animation, transition or scroll-triggered motion until the user asks for phase 3. Until then, the only motion in the build is Lenis smooth scroll, the how-it-works scene, the hero intro, the hero reveal with its depth (the airport waits pinned under the hero while the hero scrolls away), eased pinning (airport exit, What we do panel), the case study menu line (fills in 20 seconds, then the next case opens) and the chart change when a case opens, all asked for by the user. The hover colors of the use-case cards are instant, with no transition.
+- Add no animation, transition or scroll-triggered motion until the user asks for phase 3. Until then, the only motion in the build is Lenis smooth scroll, the how-it-works scene, the hero intro, the hero reveal with its depth (the airport waits pinned under the hero while the hero scrolls away), eased pinning (airport exit, What we do panel) and the chart change when a case opens, all asked for by the user. The hover colors of the use-case cards are instant, with no transition.
 - Smooth-scroll feel changes only through `LERP` in `smooth-scroll.ts`. Add no other scroll easing.
 - The native scroll position stays intact. After any change, one sticky section (what we do, or industries on desktop) still pins and releases correctly. A panel with eased pinning has no transform once it is pinned, and its entry and exit are smooth (sample its top edge every 70px of scroll: the step changes steadily, with no jump).
 - `prefers-reduced-motion: reduce` turns off Lenis and any later motion.
@@ -238,7 +259,7 @@ These rules exist because the same corrections came back more than once: type si
 ### Known exceptions
 These are the only allowed departures from the rules above. Add a new one only when the user approves it.
 - Hero spec table and hero chart: text scale 1.1×.
-- Hero lede: exactly 2 lines.
+- Hero lede: exactly 4 lines on desktop (420 wide, Figma 783:1038).
 - Industries sticky offsets (desktop only): 0 / 30 / 60 / 90px, with the first card flush with the top of the screen.
 - Industries last card (desktop): 80px under its photo, not 30, so the side lines run down to the case cover.
 - Text on the photo tags is 10px on tablet and phone (`t-mono-10`, `m-mono-10`), which is not a Figma text style (user, 2026-12-09).
@@ -274,11 +295,13 @@ Node 26 and npm 11 were used. There are no environment variables and no secrets 
 npm install
 npx playwright install chromium   # once per machine, about 125 MB
 npm run dev                       # http://localhost:4321/
-npm run build                     # static site into dist/
+npm run build                     # static site into dist/, then stamps the asset addresses (scripts/stamp.mjs)
 npm run preview                   # serve dist/
 npm run check                     # measured checklist checks, needs `npm run dev` running
 npm run shot -- .hero             # section screenshots into shots/
 npm run shot -- .problem --name what-we-do-pinned --offset 600
+npm run fonts                     # MonarkRegular.ttf -> MonarkRegular.woff2, after a new font file
+npm run photos                    # the phone copy of the airport photo, after a new photo
 ```
 
 - `npm run check` (`scripts/check.mjs`) runs at 1512x920, 1280x720 and 1920x950 with reduced motion on and checks: console errors and failed requests, the type-scale ratio of every text-style class (the hero spec table and chart are listed apart as the 1.1x exception), that the one-screen panels (`.hero`, `.how__sticky`, `.problem__left`, `.ind .card`) fit, sideways scroll, and `width`, `height` and `alt` on every image. It exits with 1 on a failure. Pass `--sizes 1440x790,2560x1300` for the full pass.
@@ -289,20 +312,21 @@ npm run shot -- .problem --name what-we-do-pinned --offset 600
 
 ```
 .claude/launch.json     dev server entry for the Claude desktop app (strata-dev)
-public/fonts/           MonarkRegular.ttf, 42dotSans-Variable.ttf, 42dotSans-OFL.txt (declared in src/styles/fonts.css)
+public/fonts/           MonarkRegular.woff2 (and the .ttf it is made from), 42dotSans-Latin.woff2, 42dotSans-OFL.txt (declared in src/styles/fonts.css)
+public/_headers         how long browsers keep each kind of file; read by Cloudflare
 public/graphics/        SVG exports from Figma, a folder per use: brand, deco, hero, icons, problem, products
 public/images/          photos: case-cover.png, case-photo.png, placeholder-footer.svg
 public/images/inspect/      airport and industry photos with their dot maps (airport-photo.jpg, industry-01-photo.jpg, industry-01-dots.png ...)
 public/images/industries/   the old industry card photos; the page no longer uses them
 public/images/people/       one PNG per person, firstname-lastname.png
-reference/              the user's demo files the code was ported from; not served
-scripts/                check.mjs, shot.mjs (Playwright)
+reference/              the user's demo files the code was ported from; not served. reference/fonts holds the full 42dot Sans file
+scripts/                check.mjs, shot.mjs (Playwright), webp.mjs, woff2.mjs, small-photo.mjs, stamp.mjs
 shots/                  screenshot output, git-ignored
 src/pages/index.astro   the one page, sections in order
 src/layouts/Base.astro  head, font preloads, --vw script, .is-intro, dev grid overlay (press G)
 src/components/         one file per section, plus charts/ (answer stems, source radial)
-src/data/               data that changes per case (cases.ts, case-charts.ts) and the image block numbers (inspect.ts)
-src/scripts/            vanilla TS: smooth-scroll, smooth-pin, hero-intro, hero-graphic, text-fx, reveal-depth, how-it-works, case-autoplay, case-charts-anim, inspect
+src/data/               data that changes per case (cases.ts, case-charts.ts), the image block numbers (inspect.ts), the site's name, share picture and page list (site.ts)
+src/scripts/            vanilla TS: smooth-scroll, smooth-pin, hero-intro, hero-graphic, text-fx, reveal-depth, how-it-works, case-menu, case-charts-anim, inspect, defer
 src/styles/             tokens.css, fonts.css, typography.css, global.css
 ```
 
@@ -325,6 +349,7 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 - The new hero intro (2026-12-06, Playwright, Chromium headless): frames at 1.0, 2.0, 3.4, 4.2, 5.0 and 7.0 s next to the reference at 1512x982 match (pairs in `shots/hero-intro/`); 60 fps between 3.0 and 4.2 s (software rendering, not a real GPU); 30 clicks in 3 s keep the live nodes at 48 and leave no exited node behind; no console errors; the hero fits at 1280x720, 1440x790, 1512x920, 1920x950 and 2560x1300 with no sideways scroll; reduced motion shows the end state; a tap on a touch screen drops nothing; the airport still pins under the hero. Not tested: feel with a real wheel on a real GPU, Safari and Firefox, a real touch device, 2560x1300 by eye.
 - 2026-12-06 additions, measured in the browser pane at 1512x920, 1280x720 and 1920x950 (and `npm run check` passes with them): the What we do body text (52rem, 5 lines; the panel keeps 19.5% and 19.6% free height at 1280x720 and 1920x950, Figma has 24.9%), the hero reveal (airport pinned at `top: 0` for one screen, page length unchanged), the case menu (pins 2rem from the top, stops 4rem above the summary, the 20 s line fills and the cycle switches and skips greyed items, tested by enabling items in the console), the use-case hover colors (all 5 match Figma), and a line-count audit of 36 multi-line text blocks against Figma (all match). Not tested: the new motion with reduced motion on, the keyboard pause of the case menu, a Playwright side-by-side.
 - Later on 2026-12-06, measured in the browser pane at 1512x920, 1280x720 and 1920x950 (and `npm run check` passes, with reduced motion on, so the new motion was not part of it): eased pinning (the airport and What we do panel move on a smooth curve with no jump, are at offset 0 once pinned, and the panel still fits), the four case panels are the same height (no layout jump when the case changes), hovering the case menu does not stop the line, a click opens a case, and the chart change (stems morph, radial blooms) was driven by hand through `window.__gsap` and screenshotted mid-way. Not tested: how any of it feels in a real browser with a real wheel, reduced motion with the new motion, the keyboard pause, a Playwright side-by-side.
+- 2026-12-10, Developer Award audit, phone, local preview of the build. Lighthouse was run with `--throttling.cpuSlowdownMultiplier=16`, which gave the same picture as the user's PageSpeed run. Before: performance 79, LCP 3.8 s, blocking time 382 ms. After: LCP 1.2 s in every run. Over 11 runs, blocking time is 23 to 124 ms (performance 98 to 99) in the 6 runs where Chrome's own start-up task stays out of the count, and 350 to 900 ms in the 5 runs where it lands in it; that task runs before the page is committed and holds no page work. Default Lighthouse: performance 99, blocking time 0. Accessibility 97 on the home page and 96 on Contact and Privacy (only contrast is left, which the user chose not to change), best practices 100, SEO 100. A trace of 7 phone loads shows no task of 10 ms or more after the first paint. Also checked: the case menu by click and keyboard on desktop, tablet and phone; the skip link on all four pages; the tap areas on a touch screen; reduced motion; the whole home page against a recording made before the work (only the hero's drift and the case line differ); `npm run check`. Not checked: PageSpeed on a deployed build, Safari and Firefox (the WOFF2 file, the placeholder links, the worker), a real phone.
 - Not done yet for any section: the side-by-side against the Figma screenshot and the state frames, the 1440x790 and 2560x1300 pass, the grid-edge measurement against `20 + N * col + (N-1) * 20`, and WCAG AA contrast on orange.
 
 ### Section by section
@@ -335,7 +360,7 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 | What we do | built, left panel sticky and fits, body text 520px wide (5 lines as in Figma) | side-by-side; the 4 card graphics are the user's SVG exports |
 | How it works | built, scroll scene from the demo | side-by-side with state frames 02–05; the scene file is `@ts-nocheck` |
 | Four products + industries | built, accordion works, industries cut 10% and the last card clears the case image, industries use the image block | side-by-side with tab frames 02–04; no layered-graphic motion yet |
-| Case studies | 4 cases (01 from Figma, 02–04 placeholders), content from `src/data/cases.ts`, sticky menu with the 20 s line and auto-switch, charts animate on change | real content and chart data for 02–04; side-by-side |
+| Case studies | 4 cases (01 from Figma, 02–04 placeholders), content from `src/data/cases.ts`, sticky menu, a case opens on a click or from the keyboard (no automatic change since 2026-12-10), charts animate on change | real content and chart data for 02–04; side-by-side |
 | Use cases, team | built, carousel works, card hover colors from Figma 551:119526 | side-by-side; exported hover icons; final team photos |
 | FAQ | closed list of 8 questions | answers, open-state design, accordion |
 | Footer | built on the grid | the real footer photo (see Open items) |
@@ -343,7 +368,7 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 ### Known differences and risks
 - The hero intro ends with a snap of at most half a pixel: GSAP rounds the moving picture to whole pixels and the static layout is fractional. Not visible.
 - `public/graphics/hero/hero-graphic.svg` is only the `<noscript>` fallback now. It is an older export and differs from the spec (9x9 matrix, 26 nodes, top plane about 50px higher). The canvas takes plane size, plane gap and grid step from Figma node `600:2676` and the origins from the spec.
-- Fonts are TTF; the 42dot Sans variable file is 5.6 MB. Convert to subset WOFF2 before launch. The Monark web-embedding license is unchecked.
+- Fonts are WOFF2. Monark is made from the TTF by `npm run fonts` and was compared with the TTF pixel for pixel in Chromium only. The Monark web-embedding license is unchecked.
 - The photos are unoptimised PNGs. The rule is to use exports as given, so ask the user before converting.
 - `footer-image.png` sits in the project root and is not used.
 
@@ -355,4 +380,4 @@ As of 2026-12-06. Nothing here is recorded in the code or git history.
 5. Phase 3 for the other sections, in this order: products layered graphic, How it works polish, industries, spec-table leaders drawing in, section reveals.
 6. Phase 4: request-demo form overlay (the user supplies the fields), 404, cookie banner, OG image, favicon.
 7. Mobile and tablet when the user sends the frames; re-base the root size as in the Scale bullet.
-8. Before launch: WOFF2 fonts, image optimisation with the user's approval, the Monark license, the contrast list.
+8. Before launch: the share picture and tab icon, the move to Cloudflare, PageSpeed on the deployed site, image optimisation with the user's approval, the Monark license, the contrast list.

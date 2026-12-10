@@ -1,0 +1,19 @@
+# Read by Cloudflare Pages: how long a browser may keep each kind of file without asking for it again.
+
+# Scripts and styles. Astro puts a fingerprint of the content in each file name, so a changed file has a new name.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fonts, graphics and photos. scripts/stamp.mjs adds ?v=<fingerprint> to every address the pages use, so a
+# replaced file is asked for under a new address.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/graphics/*
+  Cache-Control: public, max-age=31536000, immutable
+/images/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Every answer: the browser must not guess a file's type, and sends only the site's address to other sites.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

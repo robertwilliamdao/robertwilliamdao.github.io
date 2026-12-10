@@ -26,6 +26,7 @@ import { MAP_NODES, FRAME, drawMapExtras, nodeGrow } from './solution-map';
 import { initStepTransition } from './step-transition';
 import { initAsk, ASK_CELLS, BOX, chatPhase, chatLeft } from './how-ask';
 import { isPhone, isTablet } from './viewport';
+import { soon } from './defer';
 
 /**
   The part at each end of a build segment where nothing moves, in p units (user, 2026-12-06: "the graphic almost freezes when
@@ -233,8 +234,7 @@ function buildPieces() {
 // ---------- scene data ----------
 // Box centres in plane coordinates. Step 01 of the new Figma frame has its own node positions
 // (MAP_NODES, about 3px right and 11px lower than the old demo, two nodes moved further): every
-// scene node takes the closest free one, and keeps its role in the story. The wires and gates
-// start at their node, so their first leg moves with it.
+// scene node takes the closest free one, and keeps its role in the story.
 const oldC = SCENE.pts.map(([x, y]) => [x + 7 - DCX, y + 7 - DCY]);
 const pts = [], meta = [];
 {
@@ -251,16 +251,37 @@ const N = pts.length, tgt = SCENE.tgt, R = SCENE.restricted;
 const isT = new Set(tgt), linked = tgt.filter(t => t !== R);
 const order0 = [...pts.keys()].sort((a, b) => Math.hypot(...pts[a]) - Math.hypot(...pts[b]));
 const rank0 = new Map(order0.map((k, i) => [k, i]));
+// ---------- the sources move onto the lattice ----------
+// Every line of steps 02 and 03 runs on the 14px lattice of the background, but the nodes of step 01 (Figma) sit
+// half a lattice step off it, so each line met its node beside the centre (user, 2026-12-10). The sources that carry
+// lines (tgt) have a second place, on the lattice, and move there as step 02 begins; step 01 stays as in Figma.
+// A wire ends in a lane of the layer: a row for a source that feeds it from the side, a column for one above or
+// below. A source half a step from its lane goes onto the lane, so the wire runs straight in; any other source
+// goes to the nearest lattice point away from the lane, and its wire turns once, at a right angle, into the lane.
+/** the part of step 02's build over which the sources move (the first line has hardly started by its end) */
+const SNAP = .12;
+const lanes = {};      // per source: does it feed the layer from a side, and the lane's row or column
+for (const k in SCENE.wire) {
+  const [a, b] = SCENE.wire[k].slice(-2), side = a[1] === b[1];
+  lanes[k] = { side, at: side ? b[1] - DCY : b[0] - DCX };
+}
+const lattice = pts.map((q) => q.slice());
+tgt.forEach((t) => {
+  const { side, at } = lanes[t], across = side ? 1 : 0, free = 1 - across;   // the axis that crosses the lane, and the other
+  const d = pts[t][across] - at;
+  lattice[t][across] = Math.abs(d) <= U / 2 ? at : at + Math.sign(d) * Math.ceil(Math.abs(d) / U) * U;
+  lattice[t][free] = Math.sign(pts[t][free]) * Math.ceil(Math.abs(pts[t][free]) / U) * U;   // half a step away from the layer
+});
 const wire = {}, gate = {}, chains = {};
-const moveStart = (path, i) => {
-  const dx = pts[i][0] - oldC[i][0], dy = pts[i][1] - oldC[i][1];
-  const out = path.map(q => q.slice()), [x0, y0] = path[0];
-  out[0] = [x0 + dx, y0 + dy];
-  if (path[1]) { if (path[1][0] === x0) out[1][0] += dx; else if (path[1][1] === y0) out[1][1] += dy; }
-  return out;
+// from the source to the end of the path: straight if the source is on its lane, else one turn into it
+const toLane = (path, t) => {
+  const end = [path[path.length - 1][0] - DCX, path[path.length - 1][1] - DCY];
+  const { side, at } = lanes[t], [u, v] = lattice[t];
+  if (side ? v === at : u === at) return [[u, v], end];
+  return [[u, v], side ? [u, at] : [at, v], end];
 };
-for (const k in SCENE.wire) wire[k] = moveStart(SCENE.wire[k].map(([x, y]) => [x - DCX, y - DCY]), +k);
-for (const k in SCENE.gate) gate[k] = moveStart(SCENE.gate[k].map(([x, y]) => [x - DCX, y - DCY]), +k);
+for (const k in SCENE.wire) wire[k] = toLane(SCENE.wire[k], +k);
+for (const k in SCENE.gate) gate[k] = toLane(SCENE.gate[k], +k);
 for (const k in SCENE.chains) chains[k] = SCENE.chains[k].map(([i, j]) => [i * P, j * P]);
 const chainKeys = Object.keys(chains).map(Number);
 
@@ -300,13 +321,11 @@ const EXTRA_ORANGE = (() => {
   return [...lo, ...take(upper, ORANGE_UPPER)];
 })();
 const extraIdx = new Map(EXTRA_ORANGE.map((k, i) => [k, i]));
-// step 02 graph edges run on the 14px lattice instead of straight across: leave A vertically onto the nearest lattice row,
-// run along it to the lattice column nearest B, then along that column to B's row and into B.
-// The two short end stubs (under 7px) sit inside the node boxes, which are drawn on top.
-const snap = x => Math.round(x / U) * U;
+// step 02 graph edges run on the 14px lattice instead of straight across: along A's row to B's column, then along
+// that column into B. Both ends are on the lattice (above), so the line meets both nodes in the middle.
 const edgeRoute = edges.map(([a, b]) => {
-  const A = pts[a], B = pts[b], yA = snap(A[1]), xB = snap(B[0]);
-  return [A, [A[0], yA], [xB, yA], [xB, B[1]], B];
+  const A = lattice[a], B = lattice[b];
+  return [A, [B[0], A[1]], B];
 });
 
 // ---------- frame ----------
@@ -458,10 +477,12 @@ function draw() {
   });
 
   // ===== SOURCES (ground plane) =====
+  const onto = eio(clamp(r1 / SNAP));                 // how far the sources with lines have moved onto the lattice
   pts.forEach(([u0, v0], i) => {
     const pop = ent ? nodeGrow(E, meta[i]) : 1;      // grows from a 2px dot to the box, as in the hero
     if (pop <= 0) return;
-    const u = u0, v = v0;                             // sources stay where they are on the ground; the camera does the moving
+    // sources stay on the ground; the camera does the moving. Only the half step onto the lattice, early in step 02
+    const u = lerp(u0, lattice[i][0], onto), v = lerp(v0, lattice[i][1], onto);
     const T = isT.has(i), red = i === R;
     const xo = extraIdx.has(i) ? eio(stag(r1, extraIdx.get(i), EXTRA_ORANGE.length, .35)) : 0;   // extra orange: one after another through step 02
     const col = red ? mix(CREAM, ORANGE, e1) : xo > 0 ? mix(CREAM, ORANGE, xo) : CREAM;
@@ -592,9 +613,9 @@ function draw() {
       const cc = chainCells.find(c => c.t === t && c.m === m);
       const mv = eio(stag(r3c, cc.slot, slots.length, .55));
       const [su, sv] = slots[cc.slot];
-      // L-shaped: first along u, then along v
+      // L-shaped, first along the lane into the layer, then across: a cell never leaves its wire sideways
       const a1 = clamp(mv * 2), a2 = clamp(mv * 2 - 1);
-      u = lerp(u, su, a1); v = lerp(v, sv, a2);
+      u = lerp(u, su, lanes[t].side ? a1 : a2); v = lerp(v, sv, lanes[t].side ? a2 : a1);
       const sc = back(clamp(loc * 3));
       const core = m === 0 ? eio(clamp(mv * 1.5)) : 1;
       cell(u, v, h0, sc, core * sc, m === 0 ? lerp(.5, 1, mv) : 1);
@@ -606,7 +627,7 @@ function draw() {
     const start = (k / linked.length) * .25 + (sc.i / sc.n) * .45;
     const loc = clamp((r3c - start) / .3);
     if (loc <= 0) return;
-    const e = eio(loc), [su, sv] = slots[sc.slot], [pu, pv] = pts[sc.t];
+    const e = eio(loc), [su, sv] = slots[sc.slot], [pu, pv] = lattice[sc.t];
     const u = lerp(pu, su, clamp(e * 2)), v = lerp(pv, sv, clamp(e * 2 - 1));
     const s = back(clamp(loc * 4));
     cell(u, v, h0, s, s);
@@ -618,7 +639,9 @@ function draw() {
 
   // step 01 only: coordinates, node labels, links to the frame, counters. They leave as step 02 begins.
   const xf = 1 - clamp((p - 1 - HOLD) / .4);
-  if (tau === 0 && xf > 0) drawMapExtras(g, { E, fade: xf, CX, CY, W, H, cream: CREAM, orange: ORANGE });
+  // (the names and links of a source that moves onto the lattice go with it while they fade)
+  const shift = (n) => { const i = meta.indexOf(n); return [(lattice[i][0] - pts[i][0]) * onto, (lattice[i][1] - pts[i][1]) * onto]; };
+  if (tau === 0 && xf > 0) drawMapExtras(g, { E, fade: xf, CX, CY, W, H, cream: CREAM, orange: ORANGE, shift });
 
   // vignette (not in step 01)
   if (VIGNETTE && later > 0) {
@@ -875,9 +898,16 @@ if (entrance) stepFx = initStepTransition(root, {
   entranceDone: () => entrance.isDone(),
   animate: !matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
-new ResizeObserver(() => { readKnobs(); fit(); lastKey = ''; onScroll(); entrance && entrance.refresh(); stepFx && stepFx.redraw(); }).observe(cv);
-fit();
-onScroll();
+// The scene is fitted to its box and drawn, the first time and after every change of the box. `fittedTo` is the box
+// of the last fit: the observer reports once by itself right after it starts, and that report used to fit and draw
+// the whole scene a second time for the same box.
+let fittedTo = '';
+const boxNow = () => `${cv.clientWidth}x${cv.clientHeight}@${window.devicePixelRatio}`;
+const refit = () => { fittedTo = boxNow(); readKnobs(); fit(); lastKey = ''; onScroll(); entrance && entrance.refresh(); stepFx && stepFx.redraw(); };
+new ResizeObserver(() => { if (fittedTo && fittedTo !== boxNow()) refit(); }).observe(cv);
+// The first fit and draw are a start-up step of their own (defer.ts): together with everything above they held the
+// page's thread for 13 ms in one go while the hero intro played. With no intro running this runs on the spot.
+soon(refit);
 
 // dev helper: window.__howSetP(2.5) jumps the scene to a given progress
 if (import.meta.env && import.meta.env.DEV) {

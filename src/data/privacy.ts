@@ -1,11 +1,11 @@
-// The copy of the privacy page (Figma node 743:29404, 2026-12-09). The text is the Figma text; the two
-// changes are the last line of section 06, where Figma has the placeholder "[email]": here it is the
-// address of the footer, as a link ({email} below is replaced by the link in Privacy.astro), and the four
-// brand names of section 04, which are the new Success stories of the footer (user, 2026-12-09; Figma still
-// has Velora, Meridian Air, Sahra Air and Kestrel Air).
+// The copy of the privacy page (Figma node 743:29404, 2026-12-09). The text is the Figma text, with one
+// difference: the four brand names of section 04 are the new Success stories of the footer (user,
+// 2026-12-09; Figma 743:29404 still has Velora, Meridian Air, Sahra Air and Kestrel Air).
+// EMAIL is the address in the last line of section 06 (user, 2026-12-10, Figma 783:66723), shown as a
+// link: {email} below is replaced by that link in Privacy.astro. The footer keeps its own address.
 // `toc` is the name in the list at the left (desktop and tablet), `tab` the short name on the phone's
 // tabs, `label` the small line over the text.
-export const EMAIL = 'hello@strata.example';
+export const EMAIL = 'moewwstudio@gmail.com';
 
 export type PrivacyBlock = { p: string } | { list: string[] };
 
@@ -83,7 +83,8 @@ export const privacy: PrivacySection[] = [
     ],
   },
   {
-    id: 'contact',
+    // not 'contact': the footer on the same page has that id
+    id: 'privacy-contact',
     index: '06',
     toc: 'contact',
     tab: 'Contact',

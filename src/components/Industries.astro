@@ -22,7 +22,7 @@ const industries = [
     tag: 'IND-01',
     index: '01 / 04',
     heading: 'Airports & aviation',
-    body: 'Airlines, ground handlers and the airport each keep their own record of the same flight. strata joins them into one layer, so a delay at gate B reaches ops, crew planning and finance at the same moment.',
+    body: 'Airlines, ground handlers and the airport each keep their own record of the same flight. A late inbound flight means three phone calls. With strata, ops, crew planning and finance open the same record and see the delay at the same moment.',
     rows: [['Flight schedule', 'All partners'], ['Gate & stand ops', 'Ops control'], ['Ground equipment', 'Station mgmt'], ['Crew rosters', 'Restricted', true]],
     bar: 'kraft',
     top: 0,
@@ -31,7 +31,7 @@ const industries = [
     tag: 'IND-02',
     index: '02 / 04',
     heading: 'Logistics & cargo',
-    body: 'One shipment touches the airline, the forwarder, the warehouse and customs, and each tracks it in its own system. strata lines those records up, so your team can find a pallet without calling three companies.',
+    body: 'One shipment touches the airline, the forwarder, the warehouse and customs, and each tracks it in its own system. When a customer asks where a pallet is, strata answers from all of them at once and shows where each fact came from.',
     rows: [['Air waybills', 'Forwarders'], ['Warehouse scans', 'Warehouse team'], ['Customs status', 'Brokers'], ['Rates & contracts', 'Finance only']],
     bar: 'steel',
     top: 30,
@@ -40,7 +40,7 @@ const industries = [
     tag: 'IND-03',
     index: '03 / 04',
     heading: 'Transport & smart cities',
-    body: 'Rail, bus and road operators run on separate timetables and sensors. strata connects them for planners and control rooms, and keeps rider data behind the right permissions.',
+    body: 'Rail, bus and road operators run on separate timetables and sensors. Delay reports reach planners the next morning. strata puts vehicle locations and ticket taps in one place: the control room sees a late line during the shift, and rider data stays behind the right permissions.',
     rows: [['Timetables', 'Public'], ['Vehicle telemetry', 'Control room'], ['Ridership', 'Planners'], ['Incident reports', 'Restricted']],
     bar: 'orange',
     top: 60,
@@ -49,7 +49,7 @@ const industries = [
     tag: 'IND-04',
     index: '04 / 04',
     heading: 'Energy & utilities',
-    body: 'Meters, grid sensors and maintenance logs describe the same assets from different systems. strata gives each team one view with clear owners, so engineers catch a failing transformer before customers lose power.',
+    body: 'Meters, grid sensors and maintenance logs describe the same assets from different systems. An asset report used to take a week. With strata, an engineer asks which transformers run above 90% load and gets the list, with maintenance history, in seconds.',
     rows: [['Meter readings', 'Billing team'], ['Grid sensors', 'Operators', true], ['Asset records', 'Engineering'], ['Outage reports', 'All teams']],
     bar: 'ink',
     top: 90,
@@ -94,7 +94,7 @@ const industries = [
             </div>
 
             <div class="card__detail">
-              <p class="card__body body-20 m-body-18-medium t-body-16">{c.body}</p>
+              <p class="card__body body-20 m-body-18-medium t-body-16-medium">{c.body}</p>
 
               <div class="table mono-14 t-mono-12 corners">
                 <p class="table__head"><span>Source</span><span>Access</span></p>
@@ -113,11 +113,6 @@ const industries = [
                   </li>
                 </ul>
               </div>
-
-              <a class="cta button-14 card__cta" href="#" data-btn="secondary">
-                <span data-btn-label>learn more</span>
-                <i class="cta__icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
-              </a>
             </div>
           </div>
         </div>
@@ -139,25 +134,30 @@ const industries = [
   // (src/scripts/inspect.ts). The access table of the card is not part of it: no reveal motion.
   import { mountInspect } from '../scripts/inspect';
   import type { InspectData } from '../data/inspect';
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
   document.querySelectorAll<HTMLElement>('.ind').forEach((root) => {
-    initIndustriesPin(root);
+    later(() => initIndustriesPin(root));
+    // one job per picture: each one measures its text and draws its own canvas
     root.querySelectorAll<HTMLElement>('.card').forEach((card) => {
       const host = card.querySelector<HTMLElement>('.card__inspect[data-inspect]');
       if (!host) return;
-      mountInspect(host, JSON.parse(host.dataset.inspect!) as InspectData);
+      later(() => mountInspect(host, JSON.parse(host.dataset.inspect!) as InspectData));
     });
     const stack = root.querySelector<HTMLElement>('.ind__stack');
     if (!stack) return;
-    const cards = [...root.querySelectorAll<HTMLElement>('.card')];
-    cards.slice(0, -1).forEach((card, i) => {
-      initSmoothPin({
-        panel: card,
-        naturalTop: () => stack.getBoundingClientRect().top + i * card.offsetHeight,
-        top: () => parseFloat(getComputedStyle(card).top) || 0,
-        end: stack,
-        exit: false,
-        limit: stack,
-      });
+    later(() => {
+      const cards = [...root.querySelectorAll<HTMLElement>('.card')];
+      cards.slice(0, -1).forEach((card, i) => {
+        initSmoothPin({
+          panel: card,
+          naturalTop: () => stack.getBoundingClientRect().top + i * card.offsetHeight,
+          top: () => parseFloat(getComputedStyle(card).top) || 0,
+          end: stack,
+          exit: false,
+          limit: stack,
+        });
+    });
     });
   });
 </script>
@@ -184,7 +184,7 @@ const industries = [
   }
   .ind__intro-right {
     position: relative;
-    border-left: 1px solid var(--ink-20);
+    border-left: var(--px) solid var(--ink-20);
   }
   /*
     The first card glides into its pin and lags below its natural place for a moment (smooth-pin.ts):
@@ -197,9 +197,9 @@ const industries = [
     content: '';
     position: absolute;
     top: 100%;
-    left: -1px;
+    left: calc(-1 * var(--px));
     height: 40svh;
-    border-left: 1px solid var(--ink-20);
+    border-left: var(--px) solid var(--ink-20);
   }
 
   /* ---------- stacked cards ---------- */
@@ -236,7 +236,7 @@ const industries = [
     height: 73.8rem;
     padding: 0 var(--page-pad);
     background: var(--cream);
-    border-top: 1px solid var(--ink-20);
+    border-top: var(--px) solid var(--ink-20);
   }
   /* the margin below the card before it (90 minus that card's top, which is 30 less than this one's) */
   .card + .card {
@@ -315,7 +315,7 @@ const industries = [
     position: relative;
     min-width: 0;
     padding: 6rem;
-    border-left: 1px solid var(--ink-20);
+    border-left: var(--px) solid var(--ink-20);
   }
   .card__bar {
     position: absolute;
@@ -369,14 +369,14 @@ const industries = [
 
   .table {
     --corner-color: var(--orange);
-    --corner-size: 10px;
+    --corner-size: calc(10 * var(--px));
     --leader-color: var(--ink-a60);
     /* in Figma the leader box is the full row (14px) with the line 10px from its top */
     --leader-h: 1em;
     --leader-y: round(calc(10em / 14), 1px);
     width: 36rem;
     padding: 1.6rem;
-    border: 1px solid var(--ink-20);
+    border: var(--px) solid var(--ink-20);
     white-space: nowrap;
   }
   .table__head {
@@ -439,6 +439,11 @@ const industries = [
     .card + .card {
       margin-top: 0;
     }
+    /* 64 between the last card and the case cover, not 24 (user, 2026-12-10) */
+    .card:last-child {
+      height: 54.8rem;
+      padding-bottom: 6.4rem;
+    }
     .card__media {
       padding: 0;
     }
@@ -467,12 +472,12 @@ const industries = [
       width: auto;
     }
     .table {
-      --corner-size: 12px;
+      --corner-size: calc(12 * var(--px));
       width: auto;
     }
     .card__cta {
       --cta-w: 20.6rem;
-      padding: 1.6rem;
+      --btn-pad: 1.6rem;
     }
     /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
     .card__title,
@@ -549,12 +554,12 @@ const industries = [
       width: auto;
     }
     .table {
-      --corner-size: 12px;
+      --corner-size: calc(12 * var(--px));
       width: auto;
     }
     .card__cta {
       --cta-w: 20.6rem;
-      padding: 1.6rem;
+      --btn-pad: 1.6rem;
     }
   }
 </style>

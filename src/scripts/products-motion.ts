@@ -6,14 +6,15 @@
   When another tab opens:
     - the open panel and the new one trade height in one eased move (the two always add up to one
       panel, so the section never changes height and nothing below it jumps). The orange bar of the
-      tab wipes across from the left, and the mark at its right end turns from a dot into a pixel arrow
+      tab wipes across from the left, and the mark at its right end goes from an arrow down to an arrow up
       (FoldMark.astro, from aria-expanded, which this script sets on the tab buttons).
     - the layered picture on the left builds up to (or comes down to) the layer of that tab, one
       layer at a time (products-layers.ts).
-    - inside the new panel only the chart in the bottom left plays: the big number counts up, then
+    - inside the new panel the chart in the bottom left plays: the big number counts up, then
       the six bars run out from the left one after the other while their numbers count with them.
-      Nothing else inside the panel moves (title, paragraph and "learn more"
-      are simply there as the panel opens).
+    - on desktop the orange square of "Layer 0N / 04" grows in with an ease in and out, no overshoot
+      (user, 2026-12-06 and 2026-12-10). Nothing else inside the panel moves (title and paragraph are
+      simply there as the panel opens).
   A second click while this plays ends the chart at once and starts from where the accordion and
   the picture are (no half states).
 
@@ -43,6 +44,9 @@ const T = {
   bars: 0.6,
   barGap: 0.07,
   barTime: 0.8,
+  /** desktop only: the square of "Layer 0N / 04" */
+  dot: 0.5,
+  dotTime: 0.5,
   /** phone only: the picture is at the foot of the panel, so it waits to be uncovered before it moves */
   picture: 0.55,
 };
@@ -229,6 +233,13 @@ export function initProducts(root: HTMLElement) {
       });
       count(row.querySelector<HTMLElement>('.acc__row-v')!, at, T.barTime);
     });
+
+    // "Layer 0N / 04" (desktop): the CSS scales the orange square by --dot
+    const layer = item.querySelector<HTMLElement>('.acc__layer');
+    if (layer && !inside) {
+      tl.fromTo(layer, { '--dot': 0 }, { '--dot': 1, duration: T.dotTime, ease: 'power3.inOut' }, T.dot);
+      undo.push(() => layer.style.removeProperty('--dot'));
+    }
 
     return reveal;
   }

@@ -29,11 +29,11 @@
   NOW stem head blinks every 500 ms, and "Reading" cycles its dots every 400 ms.
 */
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { cursorReveal, dotReveal, type Fx } from './text-fx';
 import { sol } from './solution-state';
-import { CHART_FRAME_W, clamp, eo, fmtNum, hexRgb, token } from './solution-util';
-import { isPhone, isTablet } from './viewport';
+import { CHART_FRAME_W, clamp, eo, fitPixels, fmtNum, hexRgb, pixelMark, token } from './solution-util';
+import { isPhone, isTablet, pageUnit } from './viewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -153,6 +153,7 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
   const labelTx = q('.how__intro .section-label__text');
   const intro = q('[data-bind="intro"]');
   const dividers = qa('.how__divider');
+  const note = q('.how__example');
   const readouts = qa('[data-readout]');
   const rows = qa('[data-step-row]');
   const hud = q('.how__hud');
@@ -179,6 +180,9 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
   // ---------- what the entrance builds on the page, and takes down again ----------
   let split: SplitText | null = null;
   let paraFx: Fx[] = [];
+  /** "Example: ..." over the readouts: written by the same pixel cursor as the paragraph (two lines on a tablet) */
+  let noteSplit: SplitText | null = null;
+  let noteFx: Fx[] = [];
   let statusFx: Fx[] = [];
   let titleFx: Fx | null = null;
   let full = { label: '', dt: [] as string[], dd: [] as string[], hudTitle: '', hudStart: '', hudEnd: '' };
@@ -198,7 +202,9 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     };
     split = SplitText.create(intro, { type: 'lines', linesClass: 'fx-line' });
     paraFx = split.lines.map((l) => cursorReveal(l as HTMLElement, { color: CREAM, u }));
-    statusFx = status.map((s) => cursorReveal(s, { color: CREAM, u }));
+    noteSplit = SplitText.create(note, { type: 'lines', linesClass: 'fx-line' });
+    noteFx = noteSplit.lines.map((l) => cursorReveal(l as HTMLElement, { color: CREAM, u }));
+    statusFx =status.map((s) => cursorReveal(s, { color: CREAM, u }));
     titleFx = dotReveal(titleLine, { dot: ORANGE, mask: INK });
   };
 
@@ -211,6 +217,10 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     split?.revert();
     split = null;
     paraFx = [];
+    noteFx.forEach((f) => f.done());
+    noteSplit?.revert();
+    noteSplit = null;
+    noteFx = [];
     statusFx = [];
     titleFx = null;
     status.forEach((s) => {
@@ -248,7 +258,7 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
 
   /** the mini chart (step 01): grid, 49 stems, the orange NOW stem */
   const drawChart = (E: number, keepGrid = false) => {
-    const { w, h } = fitCanvas(chartCv, chart);
+    const { w, h, dpr } = fitPixels(chartCv, chart);
     chart.clearRect(0, 0, w, h);
     if (E < 0) return;
     const s = ds();
@@ -256,45 +266,49 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     // sizes (1px lines, 2px dots) do not
     const boxW = w / s;
     const kx = boxW / CHART_FRAME_W;
-    const dev = s * Math.min(2, window.devicePixelRatio || 1); // screen pixels per design px
-    const snap = (v: number) => Math.round(v * dev) / dev; // keep 1px stems on whole screen pixels
+    const dev = s * dpr; // screen pixels per design px
     chart.save();
     chart.scale(s, s);
     const k = (t0: number, d: number) => clamp((E - t0) / d);
     chart.fillStyle = rgba(creamRgb, 1);
     chart.strokeStyle = rgba(creamRgb, 1);
-    chart.lineWidth = 1;
-    // grid lines draw from the left, edge to edge
+    // grid lines draw from the left, edge to edge, on the same pixels as the lines of the other steps' charts
+    const px = pixelMark(dev).line;
+    chart.lineWidth = px / dev;
     const gk = keepGrid ? 1 : eo(k(1.0, 0.5));
     if (gk > 0) {
       chart.globalAlpha = 0.05;
       chart.beginPath();
       for (const y of GRID_Y) {
-        chart.moveTo(0, y);
-        chart.lineTo(boxW * gk, y);
+        const mid = (Math.round(y * dev - px / 2) + px / 2) / dev;
+        chart.moveTo(0, mid);
+        chart.lineTo(boxW * gk, mid);
       }
       chart.stroke();
     }
-    // stems grow up from the baseline, left to right
+    // stems grow up from the baseline, left to right. A stem and the square on it are laid out in whole canvas
+    // pixels (pixelMark), so the square is square and dead centre at every screen scale
+    const dot = pixelMark(dev, 2);
     STEMS.forEach((top, i) => {
       const sk = eo(k(1.2 + i * 0.018, 0.4));
       if (sk <= 0) return;
-      const x = snap((3 + i * 6) * kx);
-      const y = BASE - (BASE - (top - CHART_TOP)) * sk;
+      const L = Math.round((3 + i * 6) * kx * dev);
+      const T = Math.round((BASE - (BASE - (top - CHART_TOP)) * sk) * dev);
       chart.globalAlpha = 0.1;
-      chart.fillRect(x, y, 1, BASE - y);
+      chart.fillRect(L / dev, T / dev, dot.line / dev, BASE - T / dev);
       chart.globalAlpha = 0.55;
-      chart.fillRect(x - 1, y - 1, 2, 2);
+      chart.fillRect((L - dot.edge) / dev, (T - dot.edge) / dev, dot.side / dev, dot.side / dev);
     });
     // NOW stem
     const nk = eo(k(2.1, 0.4));
     if (nk > 0) {
-      const y = BASE - NOW_H * nk;
+      const head = pixelMark(dev, 3);
+      const L = Math.round(NOW_X * kx * dev);
+      const T = Math.round((BASE - NOW_H * nk) * dev);
       chart.fillStyle = rgba(orangeRgb, 1);
       chart.globalAlpha = 0.8;
-      const nx = snap(NOW_X * kx);
-      chart.fillRect(nx, y, 1, BASE - y);
-      if (still || Math.floor(performance.now() / 500) % 2 === 0) chart.fillRect(nx - 2, y - 1, 3, 3);
+      chart.fillRect(L / dev, T / dev, head.line / dev, BASE - T / dev);
+      if (still || Math.floor(performance.now() / 500) % 2 === 0) chart.fillRect((L - head.edge) / dev, (T - head.edge) / dev, head.side / dev, head.side / dev);
     }
     chart.restore();
   };
@@ -317,13 +331,14 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     if (E < 0 || E === Infinity) return;
     const s = ds();
     const step = 70 * s;
-    const x = sidebar.offsetWidth - 0.5;
-    const y = footer.getBoundingClientRect().top - stage.getBoundingClientRect().top + 0.5;
+    const line = pageUnit(); // the CSS lines these stand in for are --px thick
+    const x = sidebar.offsetWidth - line / 2;
+    const y = footer.getBoundingClientRect().top - stage.getBoundingClientRect().top + line / 2;
     // on the tablet the footer runs under the sidebar too, and the sidebar edge stops at it
     const left = isTablet() ? 0 : sidebar.offsetWidth;
-    const bottom = isTablet() ? y - 0.5 : h;
+    const bottom = isTablet() ? y - line / 2 : h;
     rules.strokeStyle = rgba(creamRgb, 0.2);
-    rules.lineWidth = 1;
+    rules.lineWidth = line;
     rules.beginPath();
     // the line runs from the top of the map down to the bottom of the stage, at the pace of R. It is always a little ahead of the
     // wave of the left ruler (the map is shorter than the stage), so the ticks bloom behind its end and never in front of it
@@ -361,6 +376,8 @@ export function initSolutionEntrance(root: HTMLElement, o: Options): Entrance | 
     typeOn(labelTx, full.label, k(0.1, 0.3));
     paraFx.forEach((f, i) => f.render((E - (0.25 + i * 0.08)) * 1000));
     dividers.forEach((d, i) => d.style.setProperty('--k', String(eo(k(0.5 + i * 0.3, 0.4)))));
+    // after the line above it has started, just before the readout labels type on
+    noteFx.forEach((f, i) => f.render((E - (0.55 + i * 0.08)) * 1000));
     readouts.forEach((r, i) => {
       typeOn(r.querySelector('dt')!, full.dt[i], k(0.6 + (i % 4) * 0.06, 0.3));
       const nk = eo(k(0.65 + i * 0.08, 1.1));

@@ -3,14 +3,22 @@
   reference/nav/reference/nav-hover.js, which is the source of truth for the numbers.
 
   On pointer enter or keyboard focus every letter flips through random glyphs and they land left
-  to right. Leaving does nothing here; entering again starts over. Off with reduced motion, on
-  touch, and while the hero intro is writing the same labels in.
+  to right. Leaving does nothing here; entering again starts over. Off with reduced motion and while
+  the hero intro is writing the same labels in. A finger (a tablet shows these links) has no hover,
+  so there a press plays the scramble and draws the brackets, with the class is-press (user,
+  2026-12-10; press.ts).
 
   One difference from the reference: the word is split into letter boxes only while it scrambles,
   and each box is measured at that moment. So the page scale, the fonts and a resize never leave a
   stale width behind, and at rest the link is plain text.
 */
+import { isFinger, onPress } from './press';
+
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#/+-_:.';
+/** a press: the brackets are drawn in this long, and a link to another page waits for it */
+const DRAW = 320;
+/** after a tap the brackets stay this long once drawn */
+const STAY = 400;
 /** a scrambling letter changes glyph every 40ms */
 const FLIP = 40;
 /** letter i lands on its real glyph at this many ms */
@@ -76,10 +84,26 @@ export function initNavHover() {
     };
 
     link.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'touch') play();
+      if (!isFinger(e)) play();
     });
     link.addEventListener('focus', () => {
       if (link.matches(':focus-visible')) play();
+    });
+
+    let release = 0;
+    onPress(link, {
+      ms: DRAW,
+      start: () => {
+        window.clearTimeout(release);
+        link.classList.add('is-press');
+        play();
+      },
+      end: (left) => {
+        window.clearTimeout(release);
+        const off = () => link.classList.remove('is-press');
+        if (left === null) off();
+        else release = window.setTimeout(off, left + STAY);
+      },
     });
   });
 }

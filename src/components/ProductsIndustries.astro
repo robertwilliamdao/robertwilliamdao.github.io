@@ -21,11 +21,13 @@ import Industries from './Industries.astro';
   }
   .pi__edge {
     position: absolute;
-    top: 42.4rem;
+    /* where the accordion starts: 18.2 above the products header, the header (22.92 with the line under the
+       headline) and 6 below it. A change to that header changes this number */
+    top: 47.12rem;
     bottom: 0;
     z-index: 10;
     width: 0;
-    border-right: 1px solid var(--ink-20);
+    border-right: var(--px) solid var(--ink-20);
     pointer-events: none;
   }
   .pi__edge--left {

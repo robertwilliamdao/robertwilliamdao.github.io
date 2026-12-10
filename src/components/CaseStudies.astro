@@ -2,16 +2,16 @@
 // section-case-studies, first two blocks: cover image (desktop 665:6126, 1512 x 900) and case body
 // (four frames 761:68217, 761:68625, 761:69033, 761:69441).
 // Everything that changes per case (menu, summary, photo, headline, KPIs, charts, table) comes from
-// src/data/cases.ts. A case without content stays in the menu, greyed out, and the auto-play skips
-// it. The cover is a real image (/images/case-cover.webp, the Figma export of 665:6126; it is used
+// src/data/cases.ts. A case without content stays in the menu, greyed out, and cannot be opened.
+// The cover is a real image (/images/case-cover.webp, the Figma export of 665:6126; it is used
 // on the tablet and the phone too, where it is cropped to the frame).
 //
-// Menu behaviour (src/scripts/case-autoplay.ts): the menu stays pinned while the case is read, the
-// line under the open case fills for 20 seconds, then the next case with content opens.
+// Menu behaviour (src/scripts/case-menu.ts): the menu stays pinned while the case is read, and a case
+// opens when the reader picks it (click, or Tab and Enter). Nothing changes by itself.
 import FoldMark from './FoldMark.astro';
 import AnswerStems from './charts/AnswerStems.astro';
 import SourceRadial from './charts/SourceRadial.astro';
-import { cases, CASE_DURATION } from '../data/cases';
+import { cases } from '../data/cases';
 
 const total = String(cases.length).padStart(3, '0');
 const items = cases.map((c, i) => ({
@@ -23,7 +23,7 @@ const ready = items.filter((c) => c.content);
 const first = ready[0];
 ---
 
-<section class="cases" id="case-studies" aria-label="Case studies" data-cases data-duration={CASE_DURATION}>
+<section class="cases" id="case-studies" aria-label="Case studies" data-cases>
   {/* data-cover: on desktop the photo fills in from pixels as it scrolls into view (src/scripts/cover-pixels.ts); remove the attribute to switch it off. On the phone it is simply there (user, 2026-12-08) */}
   <div class="cases__cover" data-cover>
     <div class="cases__cover-pixels">
@@ -101,7 +101,10 @@ const first = ready[0];
                 <div class="cdrop__body">
                   <div class="cdrop__inner">
                     <div class="cdrop__scroll" data-chart-scroll>
-                      <AnswerStems chart={c.content.charts.answers} />
+                      {/* Only the open case's charts are in the page. The others wait in a template (the browser
+                          keeps it out of the page: about 400 elements per case) and case-menu.ts puts them in
+                          when their case is first opened. */}
+                      {c.id === first.id ? <AnswerStems chart={c.content.charts.answers} /> : <template data-case-chart><AnswerStems chart={c.content.charts.answers} /></template>}
                     </div>
                     <span class="cdrop__bar" aria-hidden="true"><i data-chart-thumb></i></span>
                   </div>
@@ -112,7 +115,7 @@ const first = ready[0];
                 <button class="cdrop__head body-18-medium" type="button" aria-expanded="false">Sources by domain<FoldMark /></button>
                 <div class="cdrop__body">
                   <div class="cdrop__inner">
-                    <SourceRadial chart={c.content.charts.sources} />
+                    {c.id === first.id ? <SourceRadial chart={c.content.charts.sources} /> : <template data-case-chart><SourceRadial chart={c.content.charts.sources} /></template>}
                   </div>
                 </div>
               </div>
@@ -136,7 +139,7 @@ const first = ready[0];
 </section>
 
 <script>
-  import { initCaseAutoplay } from '../scripts/case-autoplay';
+  import { initCaseMenu } from '../scripts/case-menu';
   // the cover photo fills in from pixels as it scrolls in, inside its own frame (src/scripts/cover-pixels.ts); desktop only
   import { initCoverPixels } from '../scripts/cover-pixels';
   import { initCaseDrops } from '../scripts/case-drops';
@@ -145,14 +148,16 @@ const first = ready[0];
   // the dot icon on the card rail, drawn sharp at every screen scaling
   import { initPixelIcons } from '../scripts/pixel-icons';
   import { isPhone, isTablet } from '../scripts/viewport';
-  document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => {
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
+  document.querySelectorAll<HTMLElement>('[data-cases]').forEach((el) => later(() => {
     initPixelIcons(el);
     initCaseDrops(el);
-    initCaseAutoplay(el);
+    initCaseMenu(el);
     if (isPhone() || isTablet()) initCaseTabs(el);
-  });
+  }));
   // not on the tablet either: the annotation on the cover in the tablet frame says no transition
-  if (!isPhone() && !isTablet()) document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => initCoverPixels(el));
+  if (!isPhone() && !isTablet()) document.querySelectorAll<HTMLElement>('[data-cover]').forEach((el) => later(() => initCoverPixels(el)));
 </script>
 
 <style>
@@ -161,7 +166,7 @@ const first = ready[0];
     background: var(--ink);
     color: var(--cream);
     /* no thin line at the join with the ink section below (see .uc in UseCases.astro) */
-    box-shadow: 0 1px 0 var(--ink);
+    box-shadow: 0 var(--px) 0 var(--ink);
   }
   /* a case that is not open: the hidden attribute must win over the display of its box */
   .cases [hidden] {
@@ -203,7 +208,7 @@ const first = ready[0];
   .cases__body {
     /* 12-column grid: the sidebar ends on the end of column 3, plus its 1px rule */
     display: grid;
-    grid-template-columns: calc(var(--grid-margin) + 3 * var(--grid-col) + 2 * var(--grid-gutter) + 1px) minmax(0, 1fr);
+    grid-template-columns: calc(var(--grid-margin) + 3 * var(--grid-col) + 2 * var(--grid-gutter) + var(--px)) minmax(0, 1fr);
     padding-bottom: 12rem;
   }
 
@@ -213,8 +218,8 @@ const first = ready[0];
     flex-direction: column;
     min-height: 113.1rem; /* 1093 in Figma, plus the 3.8rem the eyebrow over the headline adds */
     padding: 8.4rem var(--grid-gutter) 2rem var(--grid-margin);
-    border-right: 1px solid var(--cream-20);
-    border-bottom: 1px solid var(--cream-20);
+    border-right: var(--px) solid var(--cream-20);
+    border-bottom: var(--px) solid var(--cream-20);
   }
 
   /*
@@ -246,7 +251,7 @@ const first = ready[0];
     width: 100%;
     padding: 1rem 0;
     border: 0;
-    border-bottom: 1px solid var(--cream-20);
+    border-bottom: var(--px) solid var(--cream-20);
     color: var(--cream-a40);
     text-align: left;
     cursor: pointer;
@@ -255,7 +260,7 @@ const first = ready[0];
     cursor: default;
   }
   .cases__link:focus-visible {
-    outline-offset: -2px;
+    outline-offset: calc(-2 * var(--px));
   }
   .cases__item.is-active .cases__link {
     color: var(--cream);
@@ -268,26 +273,20 @@ const first = ready[0];
   }
 
   /*
-    The line under the open case. Figma shows it as a short line, 172px (17.2rem), and that is
-    what stays when nothing plays (reduced motion, no script). While the auto-play runs
-    (.is-playing on the section) it is the full width of the row and the script fills it from
-    the left over 20 seconds.
+    The line under the open case, as Figma shows it: a short line, 172px (17.2rem). It does not
+    move. (Until 2026-12-10 the cases changed by themselves and this line filled the row in 20 seconds.)
   */
   .cases__bar {
     position: absolute;
     left: 0;
-    bottom: -1px;
+    bottom: calc(-1 * var(--px));
     width: 0;
     height: 0;
-    border-bottom: 1px solid var(--cream);
-    transform-origin: left center;
+    border-bottom: var(--px) solid var(--cream);
     pointer-events: none;
   }
   .cases__item.is-active .cases__bar {
     width: 17.2rem;
-  }
-  .cases.is-playing .cases__item.is-active .cases__bar {
-    width: 100%;
   }
 
   .cases__context {
@@ -352,14 +351,14 @@ const first = ready[0];
   }
   .ccard__icon {
     position: relative;
-    width: 17px;
-    height: 10px;
+    width: calc(17 * var(--px));
+    height: calc(10 * var(--px));
     color: var(--cream);
   }
   .ccard__icon i {
     position: absolute;
-    width: 3px;
-    height: 3px;
+    width: calc(3 * var(--px));
+    height: calc(3 * var(--px));
     background: var(--cream);
   }
   .ccard__rail-label {
@@ -375,8 +374,8 @@ const first = ready[0];
     gap: 6rem; /* 30 + hairline + 30 in Figma */
     min-width: 0;
     padding: 3rem;
-    border-top: 1px solid var(--cream-20);
-    border-bottom: 1px solid var(--cream-20);
+    border-top: var(--px) solid var(--cream-20);
+    border-bottom: var(--px) solid var(--cream-20);
   }
   .ccard__body > * + * {
     position: relative;
@@ -389,7 +388,7 @@ const first = ready[0];
     left: 0;
     right: 0;
     height: 0;
-    border-bottom: 1px solid var(--cream-a8);
+    border-bottom: var(--px) solid var(--cream-a8);
   }
   .ccard__charts::before {
     top: -3rem;
@@ -436,7 +435,7 @@ const first = ready[0];
   }
   .ccard__vline {
     width: 0;
-    border-right: 1px solid var(--cream-a8);
+    border-right: var(--px) solid var(--cream-a8);
   }
   .chart {
     display: flex;
@@ -514,8 +513,7 @@ const first = ready[0];
     Headline and summary beside the photo, the card under them across the page, and the cases as four
     tabs on the bottom of the screen while this section is read: they slide up when it has come half way
     and down as the next section comes in (user, 2026-12-08). The sidebar and the case panel dissolve (display:
-    contents) into one grid. The cream line over the tabs is the open case's .cases__bar, so the
-    auto-play fills it as on desktop.
+    contents) into one grid. The cream line over the tabs is the open case's .cases__bar.
   */
   @media (min-width: 768px) and (max-width: 1100px) {
     .cases__cover {
@@ -579,7 +577,7 @@ const first = ready[0];
       flex: none;
       gap: 4.8rem;
       padding: 2.4rem;
-      border: 1px solid var(--cream-20);
+      border: var(--px) solid var(--cream-20);
       border-top: 0;
     }
     .ccard__charts::before {
@@ -607,6 +605,7 @@ const first = ready[0];
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scrollbar-width: none;
+      padding-left: calc(2 * var(--px)); /* the square on the first column sticks out to the left of the chart */
     }
     .cdrop__scroll::-webkit-scrollbar {
       display: none;
@@ -617,7 +616,7 @@ const first = ready[0];
     .qtable__row {
       grid-template-columns: 300fr 120fr 150fr 70fr 104fr;
       padding: 0.4rem 0;
-      border-bottom: 1px solid var(--cream-a8);
+      border-bottom: var(--px) solid var(--cream-a8);
     }
     .qtable__row--head {
       padding-top: 0;
@@ -637,17 +636,17 @@ const first = ready[0];
       right: 0;
       left: 0;
       height: 0;
-      border-bottom: 1px solid var(--cream-20);
+      border-bottom: var(--px) solid var(--cream-20);
     }
     .cases__list {
       position: static;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      border: 1px solid var(--cream-a20);
+      border: var(--px) solid var(--cream-a20);
       transition: none;
     }
     .cases__item + .cases__item {
-      border-left: 1px solid var(--cream-a20);
+      border-left: var(--px) solid var(--cream-a20);
     }
     .cases__link {
       position: static;
@@ -676,9 +675,6 @@ const first = ready[0];
     .cases__item.is-active .cases__bar {
       width: 35rem;
     }
-    .cases.is-playing .cases__item.is-active .cases__bar {
-      width: 100%;
-    }
     /* the text widths of the tablet frame: a wide, short tablet keeps its line breaks */
     .cases__headline,
     .cases__summary {
@@ -695,8 +691,7 @@ const first = ready[0];
     the two charts folded under their headers). The cases are tabs on the bottom of the screen while
     this section is read: they slide up when it has come half way and down as the next section comes
     in (user, 2026-12-08). The sidebar and the case panel dissolve (display: contents), so their parts can take
-    this order. The line over the tabs is the open case's .cases__bar, placed against the tab bar, so
-    the auto-play fills it as on desktop.
+    this order. The line over the tabs is the open case's .cases__bar, placed against the tab bar.
   */
   @media (max-width: 767px) {
     .cases__cover {
@@ -738,13 +733,13 @@ const first = ready[0];
       min-height: 0;
       margin: 4rem var(--grid-margin) 0;
       padding-bottom: 1.6rem;
-      border: 1px solid var(--cream-a20);
+      border: var(--px) solid var(--cream-a20);
     }
     .ccard__rail {
       flex-direction: row;
       width: auto;
       padding: 0.8rem 1.6rem;
-      border-bottom: 1px solid var(--cream-a20);
+      border-bottom: var(--px) solid var(--cream-a20);
     }
     .ccard__icon {
       display: none;
@@ -773,14 +768,14 @@ const first = ready[0];
       order: 1;
       margin: 2.4rem 1.6rem 0;
       padding-top: 2.4rem;
-      border-top: 1px solid var(--cream-a8);
+      border-top: var(--px) solid var(--cream-a8);
     }
     .qtable__row {
       grid-template-columns: 22rem minmax(0, 1fr) auto;
       align-items: start;
       min-height: 0;
       padding: 0.8rem 0;
-      border-bottom: 1px solid var(--cream-a8);
+      border-bottom: var(--px) solid var(--cream-a8);
       white-space: normal;
     }
     .qtable__row > span {
@@ -847,7 +842,7 @@ const first = ready[0];
       justify-content: center;
     }
     .cdrop {
-      border-top: 1px solid var(--cream-a8);
+      border-top: var(--px) solid var(--cream-a8);
     }
     .cdrop__head {
       display: flex;
@@ -860,11 +855,7 @@ const first = ready[0];
       color: inherit;
       text-align: left;
     }
-    /* the FAQ's mark (FoldMark.astro): a dot closed, a pixel arrow open, read from the button's aria-expanded. 12px, as the plus was */
-    .cdrop__head :global(.mark) {
-      width: 12px;
-      height: 12px;
-    }
+    /* the mark at the end of a header is FoldMark.astro: an arrow down closed, up open, read from the button's aria-expanded */
     .cdrop__body {
       display: grid;
       grid-template-rows: 0fr;
@@ -883,6 +874,7 @@ const first = ready[0];
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scrollbar-width: none;
+      padding-left: calc(2 * var(--px)); /* the square on the first column sticks out to the left of the chart */
     }
     .cdrop__scroll::-webkit-scrollbar {
       display: none;
@@ -895,7 +887,7 @@ const first = ready[0];
       display: block;
       height: 0;
       margin: 1.2rem 0 0.8rem;
-      border-bottom: 1px solid var(--cream-a20);
+      border-bottom: var(--px) solid var(--cream-a20);
     }
     .cdrop__bar i {
       position: absolute;
@@ -903,7 +895,7 @@ const first = ready[0];
       left: calc(var(--at, 0) * 100%);
       width: calc(var(--size, .48) * 100%);
       height: 0;
-      border-bottom: 2px solid var(--cream);
+      border-bottom: calc(2 * var(--px)) solid var(--cream);
     }
 
     /* the cases: tabs at the bottom of the screen */
@@ -917,7 +909,7 @@ const first = ready[0];
       right: 0;
       left: 0;
       height: 0;
-      border-bottom: 1px solid var(--cream-20);
+      border-bottom: var(--px) solid var(--cream-20);
     }
     .cases__list {
       position: static;
@@ -938,12 +930,12 @@ const first = ready[0];
     .cases__item {
       flex: none;
       width: 14rem;
-      border-top: 1px solid var(--cream-a20);
-      border-bottom: 1px solid var(--cream-a20);
-      border-left: 1px solid var(--cream-a20);
+      border-top: var(--px) solid var(--cream-a20);
+      border-bottom: var(--px) solid var(--cream-a20);
+      border-left: var(--px) solid var(--cream-a20);
     }
     .cases__item:last-child {
-      border-right: 1px solid var(--cream-a20);
+      border-right: var(--px) solid var(--cream-a20);
     }
     .cases__link {
       position: static;
@@ -976,9 +968,6 @@ const first = ready[0];
     }
     .cases__item.is-active .cases__bar {
       width: 15.5rem;
-    }
-    .cases.is-playing .cases__item.is-active .cases__bar {
-      width: 100%;
     }
   }
   @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {

@@ -19,7 +19,7 @@ import PageHeader from './PageHeader.astro';
 <div class="nf">
   <PageHeader dark />
 
-  <main class="nf__main">
+  <main class="nf__main" id="content">
     <div class="nf__stage" data-graphic>
       <canvas class="nf__canvas" aria-hidden="true"></canvas>
       <noscript><img class="nf__still" src="/images/404-still.png" alt="" width="1512" height="982" /></noscript>
@@ -35,7 +35,7 @@ import PageHeader from './PageHeader.astro';
         <p class="nf__text body-20 t-body-18 m-body-18">The page you were looking for does not exist. You may have entered the wrong address or we may have moved the page.</p>
         <a class="nf__cta cta button-14" href="/" data-btn="secondary">
           <span data-btn-label>back to home</span>
-          <i class="cta__icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+          <svg class="cta__icon" data-btn-icon aria-hidden="true"><rect /><rect /><rect /><rect /></svg>
         </a>
       </div>
     </div>
@@ -96,17 +96,17 @@ import PageHeader from './PageHeader.astro';
     align-items: flex-end;
     justify-content: space-between;
     padding: var(--grid-margin);
-    border-top: 1px solid transparent;
+    border-top: var(--px) solid transparent;
   }
   /* the line above the strip is its own element, so the entrance can draw it in (--rule, as the header's line) */
   .nf__content::before {
     content: '';
     position: absolute;
-    top: -1px;
+    top: calc(-1 * var(--px));
     right: 0;
     left: 0;
     height: 0;
-    border-top: 1px solid var(--cream-a20);
+    border-top: var(--px) solid var(--cream-a20);
     transform: scaleX(var(--rule, 1));
     transform-origin: left;
     pointer-events: none;
@@ -143,8 +143,8 @@ import PageHeader from './PageHeader.astro';
     border-color: var(--cream);
     color: var(--cream);
   }
-  .nf__cta :global(.cta__icon b) {
-    background: var(--cream);
+  .nf__cta .cta__icon {
+    fill: var(--cream);
   }
 
   /*

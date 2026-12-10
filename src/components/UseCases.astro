@@ -11,7 +11,7 @@ const cards = [
   ['Finance', "Pull hours, costs and margins from SAP without waiting for an analyst's export.", '/graphics/icons/icon-finance.svg', 'kraft', 308],
   ['IT & security', 'Set access rules once. strata applies them to every person and every agent.', '/graphics/icons/icon-security.svg', 'steel', 349],
   ['Data teams', 'Publish a data product once and let every team reuse it, instead of rebuilding the same pipeline.', '/graphics/icons/icon-data.svg', 'sage', 360],
-  ['AI teams', 'Give your agents one governed source with clear definitions, so they stop guessing.', '/graphics/icons/icon-ai.svg', 'green', 360],
+  ['AI teams', 'Give your agents one governed source with clear definitions. Then they stop guessing.', '/graphics/icons/icon-ai.svg', 'green', 360],
 ];
 
 // The arrow of the prev / next buttons (Figma 686:34665): nine 3.6px squares on a 5 x 5 grid in an 18px box,
@@ -70,11 +70,13 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
   import { initUseCasesHover } from '../scripts/use-cases-hover';
   import { initUseCasesCarousel } from '../scripts/use-cases-carousel';
   import { initUseCasesCursor } from '../scripts/use-cases-cursor';
-  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => later(() => {
     initUseCasesCarousel(root);
     initUseCasesHover(root);
     initUseCasesCursor(root);
-  });
+  }));
 </script>
 
 <style>
@@ -86,7 +88,7 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     color: var(--cream);
     /* People below is ink too: at a fractional screen scale the cream page showed through the join as a
        thin line (user, 2026-12-08). One pixel of ink under the section closes it. */
-    box-shadow: 0 1px 0 var(--ink);
+    box-shadow: 0 var(--px) 0 var(--ink);
   }
 
   .uc__header {
@@ -112,7 +114,7 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     width: 4.8rem;
     height: 4.8rem;
     background: var(--cream);
-    border: 1px solid var(--cream);
+    border: var(--px) solid var(--cream);
     color: var(--ink);
   }
   /* an arrow with nowhere to go: outline only, outline and arrow in cream/a20 */
@@ -148,8 +150,8 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    border-top: 1px solid var(--cream-a20);
-    border-bottom: 1px solid var(--cream-a20);
+    border-top: var(--px) solid var(--cream-a20);
+    border-bottom: var(--px) solid var(--cream-a20);
   }
   .uc__track::-webkit-scrollbar {
     display: none;
@@ -197,7 +199,7 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
     position: relative;
     height: 59.8rem;
     /* Figma puts the 1px line on the right side of every card, as a solid color, in both states */
-    border-right: 1px solid var(--cream-20);
+    border-right: var(--px) solid var(--cream-20);
     scroll-snap-align: start;
   }
   /* the card is focusable so the keyboard can reach the fill; the ring is drawn by the faces (below) */
@@ -243,8 +245,8 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
   .uc__card:focus-visible .uc__face::after {
     content: '';
     position: absolute;
-    inset: 4px;
-    border: 2px solid var(--focus);
+    inset: calc(4 * var(--px));
+    border: calc(2 * var(--px)) solid var(--focus);
   }
   .uc__index {
     position: absolute;
@@ -324,13 +326,13 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
       flex: 1;
       height: 0;
       margin-right: 1.2rem;
-      border-bottom: 1px solid var(--cream-a20);
+      border-bottom: var(--px) solid var(--cream-a20);
     }
     .uc__progress i {
       display: block;
       width: calc(var(--at, .25) * 100%);
       height: 0;
-      border-bottom: 1px solid var(--cream);
+      border-bottom: var(--px) solid var(--cream);
     }
   }
 
@@ -365,7 +367,7 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
       height: 44rem;
     }
     .uc__card:first-child {
-      border-left: 1px solid var(--cream-20);
+      border-left: var(--px) solid var(--cream-20);
     }
     .uc__icon {
       top: 7.4rem;
@@ -386,13 +388,13 @@ const arrow = ARROW.map(([x, y]) => `M${x * 36 / 10} ${y * 36 / 10}h3.6v3.6h-3.6
       flex: 1;
       height: 0;
       margin-right: 1.2rem;
-      border-bottom: 1px solid var(--cream-a20);
+      border-bottom: var(--px) solid var(--cream-a20);
     }
     .uc__progress i {
       display: block;
       width: calc(var(--at, .2) * 100%);
       height: 0;
-      border-bottom: 1px solid var(--cream);
+      border-bottom: var(--px) solid var(--cream);
     }
   }
   @media (max-width: 1100px) and (prefers-reduced-motion: no-preference) {

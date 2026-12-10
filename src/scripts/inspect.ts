@@ -36,6 +36,7 @@
 // Reduced motion: the end state at once, with no motion. In `astro dev`, window.__SLOW = 4 slows every
 // block down and window.__inspect lists the mounted blocks ({ host, draw(t), play() }).
 
+import { pageUnit } from './viewport';
 import type { InspectData } from '../data/inspect';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -271,11 +272,11 @@ export function mountInspect(host: HTMLElement, cfg: InspectConfig): Inspect | n
         g!.fill('evenodd');
       }
 
-      // 2. the frame, one css pixel: out of the top-left and the bottom-right corner to the other two,
+      // 2. the frame, one css pixel (more on a screen larger than the design): out of the top-left and the bottom-right corner to the other two,
       //    in one move, power3.out, with no pause at the start
       const k = eo(seg(T.frame, t));
       if (k > 0) {
-        const lw = Math.max(1, Math.round(dpr));
+        const lw = Math.max(1, Math.round(dpr * pageUnit()));
         const x1 = ol.x1 + lw / 2;
         const y1 = ol.y1 + lw / 2;
         const x2 = ol.x2 - lw / 2;

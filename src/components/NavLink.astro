@@ -26,6 +26,8 @@ const { href, label, class: className, ...rest } = Astro.props;
     position: relative;
     display: inline-block;
     white-space: pre;
+    /* the brackets answer a tap: no grey flash of the browser's own */
+    -webkit-tap-highlight-color: transparent;
   }
   /*
     The brackets hang outside the word, in the space beside it, so the words sit where Figma has them
@@ -50,7 +52,7 @@ const { href, label, class: className, ...rest } = Astro.props;
     content: '';
     position: absolute;
     inset: -.33em -.95em;
-    border: 2px solid var(--bracket-color, var(--ink));
+    border: calc(2 * var(--px)) solid var(--bracket-color, var(--ink));
     pointer-events: none;
   }
   /* the boxes the scramble script puts in the word, each as wide as its real letter */
@@ -97,14 +99,14 @@ const { href, label, class: className, ...rest } = Astro.props;
     top: 0;
     width: 0;
     height: 100%;
-    border-left: 2px solid var(--bracket-color, var(--ink));
+    border-left: calc(2 * var(--px)) solid var(--bracket-color, var(--ink));
   }
   .navlink__br .t1,
   .navlink__br .t2 {
     /* 1px longer than the spec's share: the 2px upright eats that pixel, and on a small screen the foot would vanish */
-    width: calc(.333em + 1px);
+    width: calc(.333em + var(--px));
     height: 0;
-    border-top: 2px solid var(--bracket-color, var(--ink));
+    border-top: calc(2 * var(--px)) solid var(--bracket-color, var(--ink));
   }
   .navlink__br .t1 {
     top: 0;
@@ -153,13 +155,16 @@ const { href, label, class: className, ...rest } = Astro.props;
       transition: transform .14s cubic-bezier(.33, 1, .68, 1) .14s;
     }
   }
-  /* keyboard focus does the same */
-  .navlink:focus-visible .navlink__br .v {
+  /* keyboard focus does the same, and so does a finger's press (.is-press, nav-hover.ts) */
+  .navlink:focus-visible .navlink__br .v,
+  .navlink.is-press .navlink__br .v {
     transform: none;
     transition: transform .18s cubic-bezier(.65, 0, .35, 1) 0s;
   }
   .navlink:focus-visible .navlink__br .t1,
-  .navlink:focus-visible .navlink__br .t2 {
+  .navlink:focus-visible .navlink__br .t2,
+  .navlink.is-press .navlink__br .t1,
+  .navlink.is-press .navlink__br .t2 {
     transform: none;
     transition: transform .14s cubic-bezier(.33, 1, .68, 1) .14s;
   }

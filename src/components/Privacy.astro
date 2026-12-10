@@ -21,7 +21,7 @@ import { privacy, EMAIL } from '../data/privacy';
 const parts = (text: string) => text.split('{email}');
 ---
 
-<main class="pv" data-privacy>
+<main class="pv" id="content" data-privacy>
   <div class="pv__intro">
     <h1 class="pv__title display-80 t-display-64 m-display-48">Privacy <br />&amp; notices</h1>
   </div>
@@ -119,8 +119,8 @@ const parts = (text: string) => text.split('{email}');
     grid-template-columns: var(--pv-cols);
     align-items: end;
     min-height: 32.4rem;
-    padding-bottom: calc(4rem - 1px);
-    border-bottom: 1px solid var(--ink-20);
+    padding-bottom: calc(4rem - var(--px));
+    border-bottom: var(--px) solid var(--ink-20);
   }
   .pv__title {
     grid-column: 3;
@@ -159,7 +159,7 @@ const parts = (text: string) => text.split('{email}');
   .pv__side {
     grid-column: 1;
     padding: 1.4rem var(--grid-margin) var(--pv-end);
-    border-right: 1px solid var(--ink-20);
+    border-right: var(--px) solid var(--ink-20);
   }
   .pv__toc {
     position: sticky;
@@ -170,7 +170,7 @@ const parts = (text: string) => text.split('{email}');
     align-items: center;
     justify-content: space-between;
     padding: 1rem 0;
-    border-bottom: 1px solid var(--ink-20);
+    border-bottom: var(--px) solid var(--ink-20);
     color: var(--ink-40);
   }
   .pv__toc-item[aria-current='true'] {
@@ -214,8 +214,8 @@ const parts = (text: string) => text.split('{email}');
   }
   /* the line sits in the gap above its place (Figma draws it 1px up), so the gaps stay 60 and 60 */
   .pv__rule {
-    height: 1px;
-    margin: -1px 0 0;
+    height: var(--px);
+    margin: calc(-1 * var(--px)) 0 0;
     border: 0;
     background: var(--ink-20);
   }
@@ -230,7 +230,7 @@ const parts = (text: string) => text.split('{email}');
   }
   .pv__link {
     text-decoration: underline;
-    text-decoration-thickness: 1px;
+    text-decoration-thickness: var(--px);
     text-underline-offset: 0.15em;
   }
 
@@ -280,7 +280,7 @@ const parts = (text: string) => text.split('{email}');
     .pv__intro {
       display: block;
       min-height: 0;
-      padding: 5.6rem var(--grid-margin) calc(3.2rem - 1px);
+      padding: 5.6rem var(--grid-margin) calc(3.2rem - var(--px));
     }
     .pv__body {
       grid-template-columns: minmax(0, 1fr);
@@ -332,12 +332,12 @@ const parts = (text: string) => text.split('{email}');
     }
     /* the line over the tabs: ink/20 track, ink fill, as long as the share of the text you have read */
     .pv__progress {
-      height: 1px;
+      height: var(--px);
       background: var(--ink-20);
     }
     .pv__progress i {
       display: block;
-      height: 1px;
+      height: var(--px);
       background: var(--ink);
       transform: scaleX(var(--pv-p, 0));
       transform-origin: left;
@@ -354,7 +354,7 @@ const parts = (text: string) => text.split('{email}');
     .pv__tabs-list {
       display: flex;
       width: max-content;
-      border: 1px solid var(--ink-20);
+      border: var(--px) solid var(--ink-20);
     }
     .pv__tab {
       display: flex;
@@ -366,7 +366,7 @@ const parts = (text: string) => text.split('{email}');
       color: var(--ink);
     }
     .pv__tabs-list li + li .pv__tab {
-      border-left: 1px solid var(--ink-20);
+      border-left: var(--px) solid var(--ink-20);
     }
     .pv__tab-index {
       color: var(--ink-a60);

@@ -29,10 +29,11 @@
   A reload (F5), an address typed in or a new tab plays it all again.
 */
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { cursorReveal, dotReveal, type Fx } from './text-fx';
 import { labelFlip } from './nav-fx';
 import { createHeroGraphic, type HeroGraphic } from './hero-graphic';
+import { isPhone } from './viewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -40,6 +41,8 @@ gsap.registerPlugin(SplitText);
 const END_T = 7;
 /** scroll is released here, after the last text and the CTA are in place */
 const UNLOCK_AT = 6;
+/** the phone plays the whole intro this much faster (user, 2026-12-10: about 20% faster). 1 = as on desktop */
+const PHONE_SPEED = 1.2;
 /** the picture's build is over here and the page starts to fill (the first hairline) */
 const BUILD_END = 3.8;
 /** coming back: the headline (4.3 s in the full intro) is pulled to 0.15 s, and the lede, specs and button with it */
@@ -49,6 +52,8 @@ const SEEN = 'strata-home-seen';
 
 const root = document.documentElement;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** the browser has painted a frame since this was called (two frames on; the cap is for a tab that is not on show) */
+const painted = () => Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))), wait(120)]);
 
 type Lenis = { stop(): void; start(): void };
 const lenis = () => (window as unknown as { lenis?: Lenis }).lenis;
@@ -78,10 +83,10 @@ const markSeen = () => {
   }
 };
 
-/** fonts and every picture in the hero, with a cap so a slow network cannot hold the page */
-async function assetsReady(hero: HTMLElement) {
+/** fonts, every picture in the hero and the worker that draws the graphic, with a cap so a slow network cannot hold the page */
+async function assetsReady(hero: HTMLElement, gfx: HeroGraphic) {
   const imgs = [...hero.querySelectorAll<HTMLImageElement>('img')].map((i) => i.decode().catch(() => {}));
-  await Promise.race([Promise.all([document.fonts.ready, ...imgs]), wait(4000)]);
+  await Promise.race([Promise.all([document.fonts.ready, gfx.ready, ...imgs]), wait(4000)]);
 }
 
 export async function initHeroIntro(hero: HTMLElement) {
@@ -110,8 +115,11 @@ function makeGraphic(hero: HTMLElement) {
     reticle: color('--hero-reticle', '#1e1e1e'),
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
-  // one ticker for the picture: it draws after the timeline has moved the clock in the same frame
-  gsap.ticker.add((_time, deltaMs) => gfx.tick(Math.min(0.1, deltaMs / 1000)));
+  // one ticker for the picture: it draws after the timeline has moved the clock in the same frame. It is on only
+  // while the hero is on screen: once the hero has scrolled away, GSAP's frame loop is free to stop when nothing
+  // else moves, instead of running 60 times a second for a picture nobody sees
+  const tick = (_time: number, deltaMs: number) => gfx.tick(Math.min(0.1, deltaMs / 1000));
+  gfx.watch((onScreen) => (onScreen ? gsap.ticker.add(tick) : gsap.ticker.remove(tick)));
   if (import.meta.env.DEV) {
     const w = window as unknown as { __gsap?: typeof gsap; __hero?: HeroGraphic };
     w.__gsap = gsap;
@@ -161,11 +169,14 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   /** a time of the full intro, as it is in this run */
   const at = (t: number) => t - (quick ? QUICK_SHIFT : 0);
 
-  await assetsReady(hero);
+  await assetsReady(hero, gfx);
   // arriving from the contact page: the pixel blocks of page-transition.ts are still opening, and the
   // intro must not run under them. Base.astro makes the promise, page-transition.ts releases it; the
   // cap keeps the page from waiting for ever if that script never runs.
   await Promise.race([(window as unknown as { __ptWait?: Promise<void> }).__ptWait, wait(6000)]);
+  // The headline and the lede wait as ink at 0.4% (Hero.astro, the end of its styles), so that the first frame
+  // holds them. With the fonts in the cache this point comes before that frame: let it be painted, then clip them.
+  await painted();
   lenis()?.stop();
 
   /* ---------- text effects, built while the lines are measurable ---------- */
@@ -176,6 +187,8 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   const lede = q('.hero__lede');
   const split = SplitText.create(lede, { type: 'lines', linesClass: 'fx-line' });
   const bodyFx: Fx[] = split.lines.map((line) => cursorReveal(line as HTMLElement, { color: dot, u }));
+  // a breath for the browser between measuring the text and building the timeline (two short tasks, not one long one)
+  await wait(0);
 
   /* ---------- the parts ---------- */
   // each item is the link itself (request a demo) or a list item that holds it
@@ -187,9 +200,13 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   const cta = q('.hero__cta');
 
   gsap.set([title, lede, specHead, ...rows], { visibility: 'visible' }); // their own start state hides them (clip, draw)
+  // the headline and the lede get their ink back: the text effects above have clipped them away
+  title.style.color = lede.style.color = 'inherit';
 
   /* ---------- the master timeline ---------- */
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: () => (gfx.free = true) });
+  // every time below stays as in the spec table; the phone runs the clock faster (the unlock moves from 6 s to 5 s)
+  if (isPhone()) tl.timeScale(PHONE_SPEED);
   if (import.meta.env.DEV) (window as unknown as { __heroIntro?: gsap.core.Timeline }).__heroIntro = tl;
 
   /** drives an Fx (a function of time in ms) from the timeline */
@@ -246,8 +263,12 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
     split.revert();
     // the CTA's start clip is also in the .is-intro CSS, so its inline clip goes in the same step as the class
     gsap.set([logo, menu, ...navItems, title, lede, specHead, ...rows], { clearProps: 'visibility' });
+    title.style.removeProperty('color');
+    lede.style.removeProperty('color');
     gsap.set([logo, cta, specHead, ...rows], { clearProps: 'clipPath' });
     root.classList.remove('is-intro');
-    lenis()?.start();
+    // Smooth scroll starts one painted frame later. It reads the page's size when it starts, and right here the
+    // browser has not laid the unlocked page out yet: the read made it do that on the spot, inside this step.
+    painted().then(() => lenis()?.start());
   }
 }

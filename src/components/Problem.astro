@@ -5,7 +5,7 @@ const times = [
   ['Find the owner', '7 days'],
   ['Wait for exports', '3 days'],
   ['Merge versions', '2 days'],
-  ['With strata', '5 sec'],
+  ['With strata', '6 sec'],
 ];
 
 // dots: which squares the 17x10 rail icon shows (src/scripts/pixel-icons.ts); spot is where each one sits
@@ -33,7 +33,7 @@ const cards = [
     rail: 'P-02 / BUILD',
     doc: 'DOC. 002 / 004',
     dots: '00 11',
-    body: 'A new data product used to take months of back and forth between teams. strata has already mapped your sources and owners, so your team starts from working data.',
+    body: 'A data product, such as turnaround time by stand, took months of back and forth between teams. strata has already mapped your sources and owners. Your team starts from data that works.',
     rows: [
       ['Data products', 'Ready-to-use'],
       ['Reuse', 'Across teams'],
@@ -50,7 +50,7 @@ const cards = [
     rail: 'P-03 / CONNECT',
     doc: 'DOC. 003 / 004',
     dots: '00 01 10',
-    body: 'Your data lives in CRMs, warehouses, spreadsheets and internal tools. strata connects to each one where it sits, so you skip building a pipeline for every source.',
+    body: 'Your data lives in CRMs, warehouses, spreadsheets and internal tools. strata connects to each one where it sits. You don\'t build a pipeline for every source.',
     rows: [
       ['CRM', 'Connected'],
       ['Warehouse', 'Connected'],
@@ -90,7 +90,7 @@ const cards = [
       <div class="problem__copy">
         <div class="section-label mono-14"><span class="section-label__text">What we do</span></div>
         <p class="problem__body body-32 m-body-24 t-body-20">
-          strata turns the systems your teams already run into one layer that people and AI can ask. A question that waited twelve days for an export now gets a current answer in seconds.
+          strata maps the systems your teams already run into one layer: what each record means, who owns it and who may see it. People and AI ask that layer. A twelve-day wait for an export becomes a six-second answer.
         </p>
       </div>
 
@@ -164,8 +164,10 @@ const cards = [
   import { initSmoothPin } from '../scripts/smooth-pin';
   // the dot icons on the card rails, drawn sharp at every screen scaling
   import { initPixelIcons } from '../scripts/pixel-icons';
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
 
-  document.querySelectorAll<HTMLElement>('.problem').forEach((section) => {
+  document.querySelectorAll<HTMLElement>('.problem').forEach((section) => later(() => {
     initPixelIcons(section);
     const panel = section.querySelector<HTMLElement>('.problem__left');
     const cards = section.querySelector<HTMLElement>('.problem__cards');
@@ -183,7 +185,7 @@ const cards = [
       sizes.observe(intro);
       sizes.observe(headline);
     }
-  });
+  }));
 </script>
 
 <style>
@@ -248,7 +250,7 @@ const cards = [
     gap: 0.4rem;
     width: 42rem;
     padding: 1.6rem;
-    border: 1px solid var(--ink-20);
+    border: var(--px) solid var(--ink-20);
     --corner-color: var(--orange);
   }
   .problem__time {
@@ -288,7 +290,7 @@ const cards = [
     gap: 4rem;
     height: 48rem;
     padding: 2rem 2rem 2rem 1.6rem;
-    border: 1px solid var(--ink-20);
+    border: var(--px) solid var(--ink-20);
   }
 
   .card__rail {
@@ -301,7 +303,7 @@ const cards = [
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    width: 17px;
+    width: calc(17 * var(--px));
   }
   .card__rail-top {
     display: flex;
@@ -311,14 +313,14 @@ const cards = [
   }
   .card__icon {
     position: relative;
-    width: 17px;
-    height: 10px;
+    width: calc(17 * var(--px));
+    height: calc(10 * var(--px));
     color: var(--ink);
   }
   .card__icon i {
     position: absolute;
-    width: 3px;
-    height: 3px;
+    width: calc(3 * var(--px));
+    height: calc(3 * var(--px));
     background: var(--ink);
   }
   .card__rail-label {
@@ -328,8 +330,8 @@ const cards = [
   }
   .card__rail-divider {
     width: 0;
-    margin-right: -1px;
-    border-right: 1px solid var(--ink);
+    margin-right: calc(-1 * var(--px));
+    border-right: var(--px) solid var(--ink);
   }
 
   .card__body {
@@ -375,8 +377,8 @@ const cards = [
     color: var(--green);
   }
   .card__value.is-status i {
-    width: 4px;
-    height: 4px;
+    width: calc(4 * var(--px));
+    height: calc(4 * var(--px));
     background: var(--green);
   }
 
@@ -458,8 +460,8 @@ const cards = [
       gap: 2rem; /* annotation: "giảm gap thành 20px" */
     }
     .problem__times {
-      padding: calc(1.6rem - 1px);
-      --corner-size: 10px;
+      padding: calc(1.6rem - var(--px));
+      --corner-size: calc(10 * var(--px));
     }
     .problem__cards {
       grid-column: 2;
@@ -472,11 +474,11 @@ const cards = [
       flex-direction: column;
       gap: 2rem;
       height: auto;
-      padding: calc(1.4rem - 1px) calc(2rem - 1px) calc(2rem - 1px);
+      padding: calc(1.4rem - var(--px)) calc(2rem - var(--px)) calc(2rem - var(--px));
     }
     .card__rail {
       padding-bottom: 0.8rem;
-      border-bottom: 1px solid var(--ink);
+      border-bottom: var(--px) solid var(--ink);
     }
     .card__rail-labels {
       flex: 1;
@@ -573,7 +575,7 @@ const cards = [
     }
     .problem__times {
       /* 100 high in Figma, whose stroke takes no room. Ink corners here, orange on desktop */
-      padding: calc(1.6rem - 1px);
+      padding: calc(1.6rem - var(--px));
       --corner-color: var(--ink);
     }
     .problem__cards {
@@ -591,7 +593,7 @@ const cards = [
     }
     .card__rail {
       padding-bottom: 0.8rem;
-      border-bottom: 1px solid var(--ink);
+      border-bottom: var(--px) solid var(--ink);
     }
     .card__rail-labels {
       flex: 1;

@@ -6,7 +6,7 @@
                              one rendered line after another, when it scrolls into view
     data-count               a big number counts up from 0 when it scrolls into view
 
-  Headline (dots are orange, ink on an orange background such as the footer): until it is in view the headline is hidden. When it comes in, it is split into its
+  Headline (dots are orange, ink on an orange background such as the footer): until it is in view the headline is not on show (opacity 0, so a screen reader still finds it). When it comes in, it is split into its
   rendered lines (SplitText), every line gets the dots, and when the last dot has cleared the
   markup is put back exactly as it was (split.revert()), so a window resize afterwards re-wraps it
   as usual. The split is made at that moment, not at load, so it always matches the real layout.
@@ -19,7 +19,7 @@
   thresholds. The dot look (IN, HOLD, OUT) is in text-fx.ts.
 */
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { dotReveal, type Fx } from './text-fx';
 import { eo, fmtNum, hexRgb, token } from './solution-util';
 
@@ -65,7 +65,7 @@ function playHeadline(el: HTMLElement) {
     return dotReveal(line, opts);
   });
   fxs.forEach((f) => f.render(0));
-  el.style.visibility = '';
+  el.style.opacity = '';
 
   const total = (fxs.length - 1) * STAGGER + fxs[0].duration;
   const t = { ms: 0 };
@@ -82,7 +82,9 @@ function playHeadline(el: HTMLElement) {
 }
 
 function initHeadline(el: HTMLElement) {
-  el.style.visibility = 'hidden';
+  // not on show yet, but still a heading for a screen reader (visibility: hidden would take it out of the
+  // list of headings until it has scrolled into view)
+  el.style.opacity = '0';
   const io = new IntersectionObserver(
     (entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;

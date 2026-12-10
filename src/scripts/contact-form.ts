@@ -18,7 +18,7 @@
   once and the page jumps to the top.
 */
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { cursorReveal, dotReveal, type Fx } from './text-fx';
 
 gsap.registerPlugin(SplitText);

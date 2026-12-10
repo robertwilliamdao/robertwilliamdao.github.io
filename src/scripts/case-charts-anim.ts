@@ -1,4 +1,4 @@
-// Case studies: how the two charts change when another case opens (called from case-autoplay.ts).
+// Case studies: how the two charts change when another case opens (called from case-menu.ts).
 // Every case has its own copy of both charts in the page; this script only animates the one that
 // has just been shown. It never changes what the charts say, only how they arrive.
 //
@@ -10,7 +10,7 @@
 //                           again, only what differs between the two cases moves.
 //
 // The look is these numbers: DURATION, SPREAD (both charts) and the times in radialBloom(). Stem
-// heights and node positions come from the DOM (data-h on each stem, the SVG attributes), which come
+// heights and node positions come from the DOM (data-h on each stem, the SVG attributes, the places of the squares), which come
 // from src/data/case-charts.ts, so a case with other data needs no change here. When the two cases
 // have a different number of stems, the stems grow up from the baseline instead of morphing; when
 // they have a different number of sources, the sources bloom out of the hub (radialBloom()). The
@@ -91,9 +91,30 @@ function stems(tl: gsap.core.Timeline, panel: HTMLElement, before: number[]) {
   tl.to(wave, { t: 1, duration: DURATION, ease: 'none', onUpdate: () => apply(wave.t), onComplete: () => apply(1) }, 0);
 }
 
-/** where everything of the sources chart is, as numbers (SVG attributes, and the label places: --lx, --ly, --ldy) */
+/* a source and the hub are squares laid over the drawing (SourceRadial.astro): their middle and width are custom properties, as numbers of rem */
+interface Square {
+  cx: number;
+  cy: number;
+  d: number;
+}
+const place = (el: HTMLElement): Square => ({ cx: read(el, '--cx'), cy: read(el, '--cy'), d: read(el, '--d') });
+const move = (el: HTMLElement, a: Square, b: Square, e: number) => {
+  write(el, '--cx', mix(a.cx, b.cx, e));
+  write(el, '--cy', mix(a.cy, b.cy, e));
+  write(el, '--d', mix(a.d, b.d, e));
+};
+/** a square travels from one place and width to another, on the timeline */
+const fly = (tl: gsap.core.Timeline, el: HTMLElement, a: Square, b: Square, duration: number, at: number) => {
+  const ease = gsap.parseEase('power3.out');
+  const k = { t: 0 };
+  const apply = () => move(el, a, b, ease(k.t));
+  apply();
+  tl.to(k, { t: 1, duration, ease: 'none', onUpdate: apply, onComplete: apply }, at);
+};
+
+/** where everything of the sources chart is, as numbers (the squares, SVG attributes, and the label places: --lx, --ly, --ldy) */
 interface RadialState {
-  nodes: { cx: number; cy: number; r: number }[];
+  nodes: Square[];
   links: { x2: number; y2: number }[];
   leaders: { x1: number; x2: number; y: number }[];
   labels: { x: number; y: number; dy: number }[];
@@ -103,7 +124,7 @@ const nodeLabels = (panel: HTMLElement) => all<HTMLElement>(panel, '.radial__lab
 
 function readRadial(panel: HTMLElement): RadialState {
   return {
-    nodes: all<SVGCircleElement>(panel, '.radial__nodes circle').map((el) => ({ cx: num(el, 'cx'), cy: num(el, 'cy'), r: num(el, 'r') })),
+    nodes: all<HTMLElement>(panel, '.radial__node').map(place),
     links: all<SVGLineElement>(panel, '.radial__links line').map((el) => ({ x2: num(el, 'x2'), y2: num(el, 'y2') })),
     leaders: all<SVGLineElement>(panel, '.radial__leaders line').map((el) => ({ x1: num(el, 'x1'), x2: num(el, 'x2'), y: num(el, 'y1') })),
     labels: nodeLabels(panel).map((el) => ({ x: read(el, '--lx'), y: read(el, '--ly'), dy: read(el, '--ldy') })),
@@ -122,7 +143,7 @@ function radialMorph(tl: gsap.core.Timeline, panel: HTMLElement, from: RadialSta
   const n = to.nodes.length;
   if (!n || from.nodes.length !== n || from.links.length !== to.links.length || from.leaders.length !== to.leaders.length || from.labels.length !== to.labels.length) return false;
 
-  const nodes = all<SVGCircleElement>(panel, '.radial__nodes circle');
+  const nodes = all<HTMLElement>(panel, '.radial__node');
   const links = all<SVGLineElement>(panel, '.radial__links line');
   const leaders = all<SVGLineElement>(panel, '.radial__leaders line');
   const labels = nodeLabels(panel);
@@ -133,9 +154,7 @@ function radialMorph(tl: gsap.core.Timeline, panel: HTMLElement, from: RadialSta
   const apply = (t: number) => {
     for (let i = 0; i < n; i++) {
       const e = ease(clamp(t * (1 + SPREAD) - (i / last) * SPREAD));
-      const a = from.nodes[i];
-      const b = to.nodes[i];
-      set(nodes[i], { cx: mix(a.cx, b.cx, e), cy: mix(a.cy, b.cy, e), r: mix(a.r, b.r, e) });
+      move(nodes[i], from.nodes[i], to.nodes[i], e);
       if (links[i]) set(links[i], { x2: mix(from.links[i].x2, to.links[i].x2, e), y2: mix(from.links[i].y2, to.links[i].y2, e) });
       if (leaders[i]) {
         const y = mix(from.leaders[i].y, to.leaders[i].y, e);
@@ -157,21 +176,23 @@ function radialMorph(tl: gsap.core.Timeline, panel: HTMLElement, from: RadialSta
 
 /** a chart that cannot change from the one before (other parts): it is drawn in from the hub */
 function radialBloom(tl: gsap.core.Timeline, panel: HTMLElement, cleanups: (() => void)[]) {
-  const hub = panel.querySelector<SVGCircleElement>('.radial__hub');
-  if (!hub) return;
-  const hx = num(hub, 'cx');
-  const hy = num(hub, 'cy');
-  const hr = num(hub, 'r');
+  const hub = panel.querySelector<HTMLElement>('.radial__hub');
+  const links = all<SVGLineElement>(panel, '.radial__links line');
+  if (!hub || !links.length) return;
+  const home = place(hub);
+  // the middle and half width of the hub in the drawing's own units, for the SVG parts (every link starts there)
+  const hx = num(links[0], 'x1');
+  const hy = num(links[0], 'y1');
+  const hr = home.d * 5;
 
   const rings = all<SVGCircleElement>(panel, '.radial__rings circle');
-  const links = all<SVGLineElement>(panel, '.radial__links line');
   const leaders = all<SVGLineElement>(panel, '.radial__leaders line');
-  const nodes = all<SVGCircleElement>(panel, '.radial__nodes circle');
+  const nodes = all<HTMLElement>(panel, '.radial__node');
   const ringLabels = all<HTMLElement>(panel, '.radial__label--ring');
   const labels = all<HTMLElement>(panel, '.radial__label:not(.radial__label--ring)');
 
   // the hub pulses once, the rings widen out of it
-  tl.fromTo(hub, { attr: { r: hr * 2 } }, { attr: { r: hr }, duration: 0.7, ease: 'power3.out' }, 0);
+  fly(tl, hub, { ...home, d: home.d * 2 }, home, 0.7, 0);
   rings.forEach((ring, i) => {
     tl.fromTo(ring, { attr: { r: hr } }, { attr: { r: num(ring, 'r') }, duration: 0.8, ease: 'power3.out' }, 0.05 + i * 0.09);
   });
@@ -182,11 +203,10 @@ function radialBloom(tl: gsap.core.Timeline, panel: HTMLElement, cleanups: (() =
   // every source flies out of the hub; its link stretches after it, then the leader line and the label draw in
   nodes.forEach((node, i) => {
     const at = 0.2 + i * 0.07;
-    const cx = num(node, 'cx');
-    const cy = num(node, 'cy');
-    tl.fromTo(node, { attr: { cx: hx, cy: hy, r: 0 } }, { attr: { cx, cy, r: num(node, 'r') }, duration: 0.85, ease: 'power3.out' }, at);
-
     const link = links[i];
+    const cx = link ? num(link, 'x2') : hx; // the source's x in the drawing, read before the link is pulled in
+    fly(tl, node, { cx: home.cx, cy: home.cy, d: 0 }, place(node), 0.85, at);
+
     if (link) tl.fromTo(link, { attr: { x2: hx, y2: hy } }, { attr: { x2: num(link, 'x2'), y2: num(link, 'y2') }, duration: 0.85, ease: 'power3.out' }, at);
 
     const leader = leaders[i];

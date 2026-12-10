@@ -8,6 +8,8 @@ interface Props {
   pageClass?: string;
   /** true on a page that is entered with the pixel transition (the home and the contact page, src/scripts/page-transition.ts) */
   pixelEntry?: boolean;
+  /** true on a page a search engine should not list (the 404 page) */
+  noindex?: boolean;
 }
 const {
   title = 'strata',
@@ -15,7 +17,12 @@ const {
   intro = true,
   pageClass,
   pixelEntry = false,
+  noindex = false,
 } = Astro.props;
+import { site } from '../data/site';
+// the one address of this page, for search engines and shared links (`site` in astro.config.mjs + the path)
+const address = new URL(Astro.url.pathname, Astro.site).href;
+const shareImage = site.shareImage ? new URL(site.shareImage, Astro.site).href : '';
 import '../styles/global.css';
 import { PAGE_TRANSITION } from '../data/transition';
 ---
@@ -88,6 +95,10 @@ import { PAGE_TRANSITION } from '../data/transition';
         function sync() {
           // fractional width of <html>, which excludes the scrollbar (clientWidth would round it)
           root.style.setProperty('--vw', root.getBoundingClientRect().width / 100 + 'px');
+          // the step for shapes that must land on whole screen pixels (the squares of the buttons, global.css): one
+          // CSS px where that already is whole (scale 1, 2, 3), one screen pixel on a scale such as 125%
+          var dpr = window.devicePixelRatio || 1;
+          root.style.setProperty('--dpx', (dpr % 1 ? 1 / dpr : 1) + 'px');
         }
         sync();
         if ('ResizeObserver' in window) new ResizeObserver(sync).observe(root);
@@ -131,10 +142,33 @@ import { PAGE_TRANSITION } from '../data/transition';
     }
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="preload" href="/fonts/MonarkRegular.ttf" as="font" type="font/ttf" crossorigin />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={address} />}
+    {site.icon && <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />}
+    {site.icon && <link rel="icon" href={site.icon} type="image/svg+xml" />}
+    {site.icon && <link rel="apple-touch-icon" href="/apple-touch-icon.png" />}
+    {site.icon && <link rel="manifest" href="/site.webmanifest" />}
+    <meta name="theme-color" content={site.themeColor} />
+    {/* what a shared link shows (Open Graph, also read by X, LinkedIn, Slack, Zalo) */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={address} />}
+    {shareImage && <meta property="og:image" content={shareImage} />}
+    {shareImage && <meta property="og:image:width" content="1200" />}
+    {shareImage && <meta property="og:image:height" content="630" />}
+    {shareImage && <meta property="og:image:alt" content={site.shareImageAlt} />}
+    <meta name="twitter:card" content={shareImage ? 'summary_large_image' : 'summary'} />
+    {/* the site, told to search engines as data (home page only) */}
+    {Astro.url.pathname === '/' && (
+      <script type="application/ld+json" is:inline set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: address, description, inLanguage: 'en' })} />
+    )}
+    <link rel="preload" href="/fonts/MonarkRegular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/42dotSans-Latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
+    {/* the first stop of the Tab key: past the header, to the page's own content (the element with id="content") */}
+    <a class="skip mono-14" href="#content">Skip to content</a>
     <slot />
     {import.meta.env.DEV && (
       <div class="grid-overlay" aria-hidden="true">
@@ -144,6 +178,16 @@ import { PAGE_TRANSITION } from '../data/transition';
     <script>
       import '../scripts/smooth-scroll';
       import '../scripts/anchor-scroll';
+
+      // The skip link moves the keyboard focus to the content. Done here and not left to the "#content" address:
+      // on the home page anchor-scroll.ts takes such a click and glides the page, which leaves the focus behind.
+      document.querySelector('.skip')?.addEventListener('click', (e) => {
+        const content = document.getElementById('content');
+        if (!content) return;
+        e.preventDefault();
+        content.tabIndex = -1;
+        content.focus();
+      });
       import '../scripts/button-fx';
       import '../scripts/page-transition';
     </script>

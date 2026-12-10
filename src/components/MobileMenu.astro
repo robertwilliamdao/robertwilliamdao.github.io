@@ -36,7 +36,8 @@ import FoldMark from './FoldMark.astro';
                 <div class="mmenu__fold-inner">
                   <ul class="mmenu__sub body-24">
                     {group.items.map((label) => (
-                      <li><a href="#">{label}</a></li>
+                      /* a page that does not exist yet: a link with no address, told to a screen reader as not available */
+                      <li><a role="link" aria-disabled="true" tabindex="0">{label}</a></li>
                     ))}
                   </ul>
                 </div>
@@ -132,8 +133,9 @@ import FoldMark from './FoldMark.astro';
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
-      margin-top: 4rem;
-      padding: 0 var(--grid-margin) calc(4rem + env(safe-area-inset-bottom, 0px));
+      /* 40 from the header to the first title; 32 of it is inside the box, for the first row's click area */
+      margin-top: 0.8rem;
+      padding: 3.2rem var(--grid-margin) calc(4rem + env(safe-area-inset-bottom, 0px));
     }
     .mmenu__list {
       display: flex;
@@ -143,17 +145,17 @@ import FoldMark from './FoldMark.astro';
     .mmenu__item {
       position: relative;
       padding-bottom: 3.2rem;
-      border-bottom: 1px solid var(--ink-20);
+      border-bottom: var(--px) solid var(--ink-20);
     }
     /* open: the line under it is ink, a second line laid over the ink/20 one (as in the FAQ) */
     .mmenu__item::after {
       content: '';
       position: absolute;
       right: 0;
-      bottom: -1px;
+      bottom: calc(-1 * var(--px));
       left: 0;
       height: 0;
-      border-bottom: 1px solid var(--ink);
+      border-bottom: var(--px) solid var(--ink);
       transform: scaleX(0);
       transform-origin: right;
     }
@@ -173,6 +175,17 @@ import FoldMark from './FoldMark.astro';
       background: none;
       color: inherit;
       text-align: left;
+      position: relative;
+    }
+    /* the whole row takes the tap, from one line to the other, as in the FAQ (user, 2026-12-10) */
+    .mmenu__row::before {
+      content: '';
+      position: absolute;
+      inset: -3.2rem calc(-1 * var(--grid-margin));
+    }
+    /* open: it stops where the list under it starts */
+    .mmenu__row[aria-expanded='true']::before {
+      bottom: -2.4rem;
     }
 
     .mmenu__fold {

@@ -10,6 +10,7 @@
   Both are pure functions of the time `t` (seconds), so an animation built on them can be scrubbed,
   paused or ended at once.
 */
+import { formatNumber } from './solution-util';
 
 /** a flipping character shows random letters for FLIP seconds, a new one every TICK seconds */
 export const FLIP = 0.2;
@@ -74,6 +75,6 @@ export function morphNumber(a: string, b: string, k: number): string | null {
   const group = ma[2].includes(',') || mb[2].includes(',');
   const v = va + (vb - va) * k;
   const minus = mb[1] === '-' ? '-' : '−';
-  const shown = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: group });
+  const shown = formatNumber(Math.abs(v), decimals, group);
   return (v < 0 && Math.abs(v) >= 0.5 * 10 ** -decimals ? minus : '') + shown + (k < 0.5 ? ma[3] : mb[3]);
 }

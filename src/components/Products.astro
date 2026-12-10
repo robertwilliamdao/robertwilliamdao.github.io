@@ -2,7 +2,8 @@
 // Products header + accordion (first half of section-products-industries, Figma 530:79287).
 // Node 530:79288 header, 530:79293 body. The accordion shows one item open at a time and swaps
 // the layered graphic (states: 530:79311, 540:77931, 540:87452, 540:87834).
-// The inside of an open item follows the newer frame 665:5700: no layer counter, barcode or status.
+// The inside of an open item follows Figma 800:76593 (2026-12-10): no button, and "Layer 0N / 04" in the bottom
+// right on desktop. Phone (783:51830) and tablet (783:59958) have no button and no counter.
 const items = [
   {
     name: 'strata Foundation',
@@ -48,6 +49,7 @@ import FoldMark from './FoldMark.astro';
   <header class="products__header">
     <div class="section-label mono-14"><span class="section-label__text">Products</span></div>
     <h2 class="products__headline display-80 m-display-48 t-display-56" data-reveal="headline">Four products.<br />One layer.</h2>
+    <p class="products__note body-20 m-body-18-medium">Every plan starts with Foundation. Add the other three when your teams need them.</p>
   </header>
 
   <div class="products__body" data-products>
@@ -102,10 +104,14 @@ import FoldMark from './FoldMark.astro';
                   ))}
                 </ul>
               </div>
-              <a class="cta button-14" href="#" data-btn="secondary">
-                <span data-btn-label>learn more</span>
-                <i class="cta__icon" data-btn-icon aria-hidden="true"><b></b><b></b><b></b><b></b></i>
-              </a>
+              <div class="acc__layer">
+                <p class="acc__layer-label mono-14">Layer {String(i + 1).padStart(2, '0')} / 04</p>
+                {/* an SVG, so the four boxes stay equal squares on a screen scaled to 120% or 150% */}
+                <svg class="acc__layer-boxes" viewBox="0 0 120 24" aria-hidden="true">
+                  {items.map((_, d) => <rect class:list={['acc__layer-box', { 'is-on': d === i }]} x={d * 32 + 0.5} y="0.5" width="23" height="23" />)}
+                  <rect class="acc__layer-on" x={i * 32 + 5.333} y="5.333" width="13.333" height="13.333" />
+                </svg>
+              </div>
             </div>
           </div>
           </div>
@@ -118,7 +124,9 @@ import FoldMark from './FoldMark.astro';
 <script>
   // One item open at a time; the layered picture follows the open item. The motion is in src/scripts/products-motion.ts.
   import { initProducts } from '../scripts/products-motion';
-  document.querySelectorAll<HTMLElement>('[data-products]').forEach((root) => initProducts(root));
+  // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later } from '../scripts/defer';
+  document.querySelectorAll<HTMLElement>('[data-products]').forEach((root) => later(() => initProducts(root)));
 </script>
 
 <style>
@@ -137,14 +145,28 @@ import FoldMark from './FoldMark.astro';
     padding: 0 var(--page-pad);
     margin-bottom: 6rem;
   }
+  /*
+    desktop (Figma 783:4724, 2026-12-10): the header is the page margin plus 677, so the line under the
+    headline is one line. nowrap: the text fills that width to within a few px, and a browser that draws
+    it a hair wider must not break it
+  */
+  @media (min-width: 1101px) {
+    .products__header {
+      width: calc(var(--page-pad) + 67.7rem);
+      padding-right: 0;
+    }
+    .products__note {
+      white-space: nowrap;
+    }
+  }
   /* ---------- body: graphic + accordion ---------- */
   .products__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    height: 70.2rem;
+    height: 69.2rem;
     padding: 0 var(--page-pad);
-    border-top: 1px solid var(--ink-20);
-    border-bottom: 1px solid var(--ink-20);
+    border-top: var(--px) solid var(--ink-20);
+    border-bottom: var(--px) solid var(--ink-20);
   }
 
   .fig {
@@ -179,11 +201,11 @@ import FoldMark from './FoldMark.astro';
   /* "+" registration marks, 14px, 2px bars */
   .fig__cross {
     position: absolute;
-    width: 14px;
-    height: 14px;
+    width: calc(14 * var(--px));
+    height: calc(14 * var(--px));
     background:
-      linear-gradient(var(--ink), var(--ink)) 0 6px / 14px 2px no-repeat,
-      linear-gradient(var(--ink), var(--ink)) 6px 0 / 2px 14px no-repeat;
+      linear-gradient(var(--ink), var(--ink)) 0 calc(6 * var(--px)) / calc(14 * var(--px)) calc(2 * var(--px)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) calc(6 * var(--px)) 0 / calc(2 * var(--px)) calc(14 * var(--px)) no-repeat;
   }
   .fig__cross--tl { top: 1.6rem; left: 1.6rem; }
   .fig__cross--tr { top: 1.6rem; right: 1.6rem; }
@@ -194,16 +216,16 @@ import FoldMark from './FoldMark.astro';
     display: flex;
     flex-direction: column;
     min-width: 0;
-    border-left: 1px solid var(--ink-20);
+    border-left: var(--px) solid var(--ink-20);
   }
   .acc__item + .acc__item {
-    border-top: 1px solid var(--ink-20);
+    border-top: var(--px) solid var(--ink-20);
   }
 
   .acc__trigger {
     position: relative;
     isolation: isolate;
-    outline-offset: -4px;
+    outline-offset: calc(-4 * var(--px));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -228,7 +250,7 @@ import FoldMark from './FoldMark.astro';
     transform-origin: 0 50%;
   }
 
-  /* the FAQ's mark (FoldMark.astro): a dot when the tab is closed, a pixel arrow when it is open. It reads aria-expanded from the tab button. 14px, 12px on the tablet and the phone, as the plus was */
+  /* the FAQ's mark (FoldMark.astro): an arrow down when the tab is closed, up when it is open (user, 2026-12-10). It reads aria-expanded from the tab button. Its size is set in FoldMark.astro */
   .acc__icon {
     display: block;
     flex: none;
@@ -236,8 +258,6 @@ import FoldMark from './FoldMark.astro';
   }
   .acc__icon :global(.mark) {
     display: block;
-    width: 14px;
-    height: 14px;
   }
 
   /*
@@ -246,21 +266,22 @@ import FoldMark from './FoldMark.astro';
     (their --v always add up to 1), so the section never changes height.
   */
   .acc__panel {
-    height: calc(var(--v, 0) * 47.3rem);
+    height: calc(var(--v, 0) * 46.3rem);
     overflow: hidden;
   }
   .acc__panel[hidden] {
     display: none;
   }
   /* before the first reveal the chart of the open panel is hidden (products-motion.ts takes the class off when it plays) */
-  .is-prep .acc__item.is-open .acc__chart {
+  .is-prep .acc__item.is-open .acc__chart,
+  .is-prep .acc__item.is-open .acc__layer-on {
     visibility: hidden;
   }
   .acc__content {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    height: 47.3rem;
+    height: 46.3rem;
     padding: 3rem;
   }
   .acc__top,
@@ -281,7 +302,7 @@ import FoldMark from './FoldMark.astro';
     width: 29rem;
   }
   .acc__box {
-    --corner-size: 10px;
+    --corner-size: calc(10 * var(--px));
     padding: 1.2rem 1.6rem;
   }
   .acc__chart {
@@ -326,10 +347,42 @@ import FoldMark from './FoldMark.astro';
     background: var(--orange);
   }
 
+  /* "Layer 0N / 04", bottom right of the open tab (Figma 800:76624). The orange square grows in as the tab opens: products-motion.ts moves --dot */
+  .acc__layer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1.2rem;
+  }
+  .acc__layer-label {
+    color: var(--ink-a60);
+  }
+  .acc__layer-boxes {
+    display: block;
+    width: 12rem;
+    height: 2.4rem;
+    overflow: visible;
+  }
+  .acc__layer-box {
+    fill: none;
+    stroke: var(--ink-20);
+    stroke-width: var(--px);
+    vector-effect: non-scaling-stroke;
+  }
+  .acc__layer-box.is-on {
+    stroke: var(--ink);
+  }
+  .acc__layer-on {
+    fill: var(--orange);
+    transform: scale(var(--dot, 1));
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
   /*
-    ---------- tablet (Figma 686:43393) ----------
-    The accordion takes the full width. The open tab is two columns: text, chart and "learn more" on
-    the left (360), the layered picture on the right. The picture is the phone's window of two levels,
+    ---------- tablet (Figma 783:59958) ----------
+    The accordion takes the full width. The open tab is two columns: text and chart on the left (360, the
+    chart 56 under the text), the layered picture on the right. The picture is the phone's window of two levels,
     moved into the open tab by products-motion.ts. Every tab is the same height.
   */
   @media (min-width: 768px) and (max-width: 1100px) {
@@ -347,7 +400,7 @@ import FoldMark from './FoldMark.astro';
       border: 0;
     }
     .acc {
-      border: 1px solid var(--ink-20);
+      border: var(--px) solid var(--ink-20);
     }
     .acc__trigger,
     .acc__item.is-open .acc__trigger {
@@ -356,17 +409,15 @@ import FoldMark from './FoldMark.astro';
     .acc__meta {
       gap: 1.2rem;
     }
-    .acc__icon :global(.mark) {
-      width: 12px;
-      height: 12px;
-    }
-    /* 422 in the frame, plus the 30 the looser bar table takes */
+    /* 366 in the frame, plus the 30 the looser bar table takes (text 74 here, 76 in Figma) */
     .acc__panel {
-      height: calc(var(--v, 0) * 45.2rem);
+      height: calc(var(--v, 0) * 39.4rem);
     }
     .acc__content {
       position: relative;
-      height: 45.2rem;
+      justify-content: flex-start;
+      gap: 5.6rem;
+      height: 39.4rem;
       padding: 3.2rem 2.4rem;
     }
     .acc__top,
@@ -378,8 +429,8 @@ import FoldMark from './FoldMark.astro';
     .acc__top {
       gap: 2.4rem;
     }
-    .acc__bottom {
-      gap: 3.2rem;
+    .acc__layer {
+      display: none;
     }
     .acc__intro,
     .acc__details {
@@ -401,10 +452,6 @@ import FoldMark from './FoldMark.astro';
     .acc__row {
       grid-template-columns: 10rem 15rem 5rem;
     }
-    .acc__bottom .cta {
-      width: 100%;
-      padding: 1.6rem;
-    }
     .fig {
       position: absolute;
       top: 3.2rem;
@@ -413,7 +460,7 @@ import FoldMark from './FoldMark.astro';
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 38.8rem;
+      height: 33rem;
     }
     .fig__svg {
       width: 27.4rem;
@@ -439,7 +486,7 @@ import FoldMark from './FoldMark.astro';
 
   /*
     ---------- phone (Figma 677:27599 header, 677:27604 accordion) ----------
-    One column. The layered picture sits inside the open tab, under "learn more" (products-motion.ts
+    One column. The layered picture sits inside the open tab, under the chart (products-motion.ts
     moves it there). It is a window two levels tall, 280 wide in a 300 high box (Figma 677:27665,
     spec reference/products section 7; the box is now 240, see below): the same exports as on desktop, cropped and slid by
     products-layers.ts. Every tab is the same height.
@@ -459,7 +506,7 @@ import FoldMark from './FoldMark.astro';
       border: 0;
     }
     .acc {
-      border: 1px solid var(--ink-20);
+      border: var(--px) solid var(--ink-20);
       /* the script moves the page while a tab opens; the browser's own scroll anchoring must not add to it */
       overflow-anchor: none;
     }
@@ -471,19 +518,15 @@ import FoldMark from './FoldMark.astro';
     .acc__meta {
       gap: 1.2rem;
     }
-    .acc__icon :global(.mark) {
-      width: 12px;
-      height: 12px;
-    }
 
-    /* 453 of text and chart, then the picture's 240 (300 in the frame, cut by a fifth: user, 2026-12-08) */
+    /* 673 in the frame (783:51830), less 60: the picture is 240, not 300 (cut by a fifth: user, 2026-12-08) */
     .acc__panel {
-      height: calc(var(--v, 0) * 69.3rem);
+      height: calc(var(--v, 0) * 61.3rem);
     }
     .acc__content {
       justify-content: flex-start;
       gap: 3.2rem;
-      height: 69.3rem;
+      height: 61.3rem;
       padding: 2.4rem 2rem;
     }
     .acc__top,
@@ -494,8 +537,8 @@ import FoldMark from './FoldMark.astro';
     .acc__top {
       gap: 2.4rem;
     }
-    .acc__bottom {
-      gap: 3.2rem;
+    .acc__layer {
+      display: none;
     }
     .acc__intro,
     .acc__details,
@@ -510,10 +553,6 @@ import FoldMark from './FoldMark.astro';
     }
     .acc__row {
       grid-template-columns: minmax(0, 1fr) 15rem minmax(0, 1fr);
-    }
-    .acc__bottom .cta {
-      width: 100%;
-      padding: 1.6rem;
     }
 
     .fig {

@@ -36,7 +36,8 @@ export function initContactGraphic(media: HTMLElement) {
   gfx.clock.move = 1;
   gfx.free = true;
   gfx.draw();
-  // one ticker for the picture, as in hero-intro.ts
-  gsap.ticker.add((_time, deltaMs) => gfx.tick(Math.min(0.1, deltaMs / 1000)));
+  // one ticker for the picture, on only while the picture is on screen, as in hero-intro.ts
+  const tick = (_time: number, deltaMs: number) => gfx.tick(Math.min(0.1, deltaMs / 1000));
+  gfx.watch((onScreen) => (onScreen ? gsap.ticker.add(tick) : gsap.ticker.remove(tick)));
   if (import.meta.env.DEV) (window as unknown as { __contactGfx?: typeof gfx }).__contactGfx = gfx;
 }

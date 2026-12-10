@@ -14,7 +14,7 @@ import Faq from '../components/Faq.astro';
 import Footer from '../components/Footer.astro';
 ---
 
-<Base title="strata" pixelEntry>
+<Base title="strata | Give your AI data it can trust" pixelEntry>
   <!-- comes down on scroll up, past the hero -->
   <SiteNav />
   <MobileMenu />
@@ -57,12 +57,14 @@ import Footer from '../components/Footer.astro';
   import { initScrollBreakup } from '../scripts/scroll-breakup';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { isPhone, isTablet } from '../scripts/viewport';
+  // none of this is needed for the first screen: each part waits its turn while the hero intro plays (src/scripts/defer.ts)
+  import { later, afterLater } from '../scripts/defer';
 
   // the phone's address bar slides in and out as the page scrolls: that is not a resize to measure again
   if (isPhone()) ScrollTrigger.config({ ignoreMobileResize: true });
 
   // headlines that show through the dot sweep and numbers that count up, when they scroll into view
-  initTextReveal();
+  later(() => initTextReveal());
 
   /*
     Desktop: the hero breaks up into pixels as it scrolls away, and the airport photo under it shows
@@ -81,19 +83,31 @@ import Footer from '../components/Footer.astro';
     // Phone and tablet: no reveal at all (user, 2026-12-09, a trial). The photo is the section after the hero and
     // scrolls up like any other: nothing is pinned, nothing zooms, no depth. The CSS below puts them in a plain flow.
     if (isPhone() || isTablet()) return;
-    initRevealDepth(el);
-    const hero = el.querySelector<HTMLElement>('.hero');
-    if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero' })) el.classList.add('is-pixels');
-    // the airport is pinned from the start (under the hero), so only its exit is eased
-    const airport = el.querySelector<HTMLElement>('.airport');
-    const under = el.querySelector<HTMLElement>('.reveal__under');
-    if (airport && under) initSmoothPin({ panel: airport, end: under });
+    later(() => {
+      initRevealDepth(el);
+      const hero = el.querySelector<HTMLElement>('.hero');
+      if (hero && initScrollBreakup(hero, { start: 'top top', end: HERO_END, beat: '--ink', name: 'hero' })) el.classList.add('is-pixels');
+      // the airport is pinned from the start (under the hero), so only its exit is eased
+      const airport = el.querySelector<HTMLElement>('.airport');
+      const under = el.querySelector<HTMLElement>('.reveal__under');
+      if (airport && under) initSmoothPin({ panel: airport, end: under });
+    });
   });
 
-  // What we do breaks up into pixels over The solution (src/scripts/solution-reveal.ts)
-  document.querySelectorAll<HTMLElement>('.sol').forEach((el) => initSolutionReveal(el));
-  // The solution breaks up into pixels over Products (src/scripts/solution-exit.ts)
-  document.querySelectorAll<HTMLElement>('.sol .how').forEach((el) => initSolutionExit(el));
+  // Desktop only (user, 2026-12-10): on phone and tablet What we do, The solution and Products follow each other as
+  // plain sections, with no break-up (CSS below).
+  if (isPhone() || isTablet()) {
+    // the break-up script also measured the scroll effects again once the fonts were in
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  } else {
+    // What we do breaks up into pixels over The solution (src/scripts/solution-reveal.ts)
+    document.querySelectorAll<HTMLElement>('.sol').forEach((el) => later(() => initSolutionReveal(el)));
+    // The solution breaks up into pixels over Products (src/scripts/solution-exit.ts)
+    document.querySelectorAll<HTMLElement>('.sol .how').forEach((el) => later(() => initSolutionExit(el)));
+  }
+
+  // the sections that started late changed heights after the scroll effects had measured the page: measure once more
+  afterLater(() => ScrollTrigger.refresh());
 </script>
 
 <style>
@@ -179,7 +193,7 @@ import Footer from '../components/Footer.astro';
       its track starts with a lead of reveal + hold (--how-lead, HowItWorks.astro): step 01 plays
       in on a clock while the page waits, then the story scrolls on.
     The two lengths are first guesses from the spec (1100 and 900 design px): change them here.
-    The phone has its own, shorter break-up (see the phone block below).
+    Desktop only: phone and tablet have no break-up (see the block for them below).
 
     The solution -> Products is the same break-up the other way round. The track of The solution
     ends with --sol-exit of extra scrolling while its stage stays pinned and breaks up into pixels
@@ -265,35 +279,58 @@ import Footer from '../components/Footer.astro';
   }
 
   /*
-    Phone: What we do -> The solution and The solution -> Products run as on desktop (asked 2026-12-08), with these
-    differences. (Hero -> photo is a plain scroll on the phone and the tablet since 2026-12-09: see below.)
-    The solution's intro paragraph is a block of its own above the stage. It is not held still: it
-    starts just below the screen and slides up with the scroll while What we do breaks up (padding on
-    .how-intro, HowItWorks.astro). The break-up lasts 72% of a screen of scrolling plus the 48 of the
-    intro's top padding, so it is over when "the solution" has climbed 72% of the screen from the bottom
-    edge. It was 60% for part of 2026-12-08; the user then asked for it 20% slower, still running when
-    "the solution" is 40% from the top.
-    Pinned panels measure against 100lvh, the screen with the address bar slid away.
+    Phone and tablet: no pixel break-up into or out of The solution (user, 2026-12-10). What we do, The solution and
+    Products follow each other as plain sections: nothing is held or pulled up under another one. The scripts are
+    not started there (above). Before that the tablet ran the desktop break-ups and the phone had shorter ones of
+    its own (2026-12-08; those rules are in git history).
   */
-  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  @media (max-width: 1100px) {
     .sol {
-      --sol-reveal: calc(72vh + 4.8rem);
-      --sol-reveal: calc(72svh + 4.8rem);
+      --sol-reveal: 0px;
+      --sol-hold: 0px;
+      --sol-exit: 0px;
+    }
+    .sol__hold {
+      display: none;
     }
     .sol__cover :global(.problem) {
-      top: calc(100vh - var(--cover-h, 100vh));
-      top: calc(100lvh - var(--cover-h, 100lvh));
+      position: relative;
+      top: auto;
     }
     .sol :global(.how) {
       margin-top: 0;
-    }
-    .sol :global(.how-intro) {
-      margin-top: calc(-100vh - var(--sol-reveal));
-      margin-top: calc(-100lvh - var(--sol-reveal));
+      pointer-events: auto;
     }
     .sol :global(.pi) {
-      margin-top: -100vh;
-      margin-top: -100lvh;
+      margin-top: 0;
+    }
+  }
+
+  /*
+    Room around The solution on phone and tablet (user, 2026-12-10). The pinned screen keeps the paddings of Figma
+    (20), so the story looks and scrolls the same; the extra is ink outside it, seen on the way in and on the way out:
+      tablet: 60 above and below, which makes 80 over "The solution" and 80 under the step name;
+      phone: below only, which makes 48 under the step list. The pinned screen of a phone browser already has a strip
+      under its content (100lvh - 100svh, the room of the address bar), so that is taken off first.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .sol :global(.how) {
+      margin-block: 6rem;
+      box-shadow:
+        0 -6rem 0 var(--ink),
+        0 6rem 0 var(--ink);
+    }
+  }
+  @media (max-width: 767px) {
+    .sol :global(.how) {
+      --how-tail: 2.8rem;
+      margin-bottom: var(--how-tail);
+      box-shadow: 0 var(--how-tail) 0 var(--ink);
+    }
+  }
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .sol :global(.how) {
+      --how-tail: max(0px, 2.8rem - (100lvh - 100svh));
     }
   }
 

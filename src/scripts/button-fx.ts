@@ -11,7 +11,7 @@
 
   A button is switched on with data-btn="primary" or data-btn="secondary". Inside it:
     [data-btn-label]  the label (a direct child of the button), kept as real text the whole time
-    [data-btn-icon]   the icon: a box with the four dots as children
+    [data-btn-icon]   the icon: an SVG with the four dots as <rect> children
   The colours are CSS (global.css): --btn-fill is the colour of the pixels, --btn-on the colour a
   label and an icon take where a pixel covers them. Secondary is ink fill (S1); S2, kraft fill, is
   switched on with data-btn-fill="kraft" on <html> or on one button.
@@ -28,14 +28,19 @@
   switched off) instead of on hover, and rests filled while it is on. It has no icon, and its outline
   is drawn in the fill colour.
 
-  Touch screens (no hover) keep the idle button. Keyboard focus (:focus-visible) plays the hover in
-  and blur plays it out. With prefers-reduced-motion the end state shows at once on hover, with no
-  pixels and no arrow motion.
+  A phone or a tablet has no hover, so the same fill plays on a press (user, 2026-12-10; press.ts): it
+  fills under the finger, rests HOLD ms once the finger is gone, and empties. A swipe that begins on a
+  button calls it off. Keyboard focus (:focus-visible) plays the hover in and blur plays it out. With
+  prefers-reduced-motion the end state shows at once on hover or press, with no pixels and no arrow
+  motion.
 */
+import { isFinger, onPress } from './press';
 
 /** hover in and hover out, in milliseconds (the spec's open item: durations) */
 const IN = 420;
 const OUT = 320;
+/** after a tap the button stays full this long before it empties again */
+const HOLD = 200;
 /** a toggle (data-btn="toggle") takes this share of those times: 40% shorter */
 const TOGGLE_SPEED = 0.6;
 
@@ -107,7 +112,8 @@ interface Geo {
 function measure(el: HTMLElement, icon: HTMLElement | null): Geo {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // up to 3: a phone plays the fill on a press, and a canvas coarser than the screen would blur the squares
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
   const w = r.width;
   const h = r.height;
   const px = h / ROWS;
@@ -147,8 +153,9 @@ function measure(el: HTMLElement, icon: HTMLElement | null): Geo {
       slot[k] = [q.left - r.left, q.top - r.top];
     });
     g.dots = slot;
-    g.s = rects[0].width;
-    g.iconIdle = getComputedStyle(kids[0]).backgroundColor;
+    // whole screen pixels, so the four squares and the nine of the arrow all come out the same
+    g.s = Math.round(rects[0].width * dpr) / dpr;
+    g.iconIdle = getComputedStyle(kids[0]).fill;
   }
   return g;
 }
@@ -212,10 +219,12 @@ function render(b: Btn) {
   const bw = G.bw;
   cv.style.left = `${-bw}px`;
   cv.style.top = `${-bw}px`;
-  cv.style.width = `${w}px`;
-  cv.style.height = `${h}px`;
-  const bw2 = Math.round(w * dpr);
-  const bh2 = Math.round(h * dpr);
+  // rounded up, so the canvas never ends a part of a pixel short of the button's edge
+  const bw2 = Math.ceil(w * dpr - 0.05);
+  const bh2 = Math.ceil(h * dpr - 0.05);
+  // one canvas pixel on one screen pixel: stretched even by a fraction, the squares soften and differ
+  cv.style.width = `${bw2 / dpr}px`;
+  cv.style.height = `${bh2 / dpr}px`;
   if (cv.width !== bw2 || cv.height !== bh2) {
     cv.width = bw2;
     cv.height = bh2;
@@ -254,7 +263,7 @@ function render(b: Btn) {
       bg.fillStyle = G.on;
       on.forEach(([x, y, cw, ch]) => bg.fillRect(x, y, cw, ch));
     }
-    g.drawImage(b.buf, 0, 0, w, h);
+    g.drawImage(b.buf, 0, 0, bw2 / dpr, bh2 / dpr);
   }
 
   // the outline stays on top the whole time
@@ -321,7 +330,7 @@ function initButton(el: HTMLElement) {
   if (toggle) {
     // A toggle (the pills of the contact form, user 2026-12-09) plays on a click, not on hover: the pixels fill it
     // when the box is switched on and leave when it is switched off, and it rests filled while it is on.
-    // data-fx-ready tells the CSS that this script paints the on state (touch screens get a plain CSS fill).
+    // data-fx-ready tells the CSS that this script paints the on state (the plain CSS fill is for when it does not run).
     el.setAttribute('data-fx-ready', '');
     toggle.addEventListener('change', () => go(toggle.checked ? 1 : 0));
     if (toggle.checked) {
@@ -332,11 +341,36 @@ function initButton(el: HTMLElement) {
     el.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse' || e.pointerType === 'pen') go(1);
     });
-    el.addEventListener('pointerleave', () => go(0));
+    // a finger "leaves" as soon as it lifts: its fill is ended by the press below
+    el.addEventListener('pointerleave', (e) => {
+      if (!isFinger(e)) go(0);
+    });
     el.addEventListener('focus', () => {
       if (el.matches(':focus-visible')) go(1);
     });
-    el.addEventListener('blur', () => go(0));
+    // the press holds the fill, also when the tap moves the focus on (the form's submit button)
+    let tapped = false;
+    let release = 0;
+    el.addEventListener('blur', () => {
+      if (!tapped) go(0);
+    });
+    const empty = () => {
+      tapped = false;
+      go(0);
+    };
+    onPress(el, {
+      ms: IN,
+      start: () => {
+        window.clearTimeout(release);
+        tapped = true;
+        go(1);
+      },
+      end: (left) => {
+        window.clearTimeout(release);
+        if (left === null) empty();
+        else release = window.setTimeout(empty, left + HOLD);
+      },
+    });
   }
 
   // a resize while the button is lit: measure again and draw the same p
@@ -358,6 +392,4 @@ function initButton(el: HTMLElement) {
   }
 }
 
-if (window.matchMedia('(hover: hover)').matches) {
-  document.querySelectorAll<HTMLElement>('[data-btn]').forEach(initButton);
-}
+document.querySelectorAll<HTMLElement>('[data-btn]').forEach(initButton);

@@ -105,11 +105,13 @@ interface Extras {
   H: number;
   cream: number[];
   orange: number[];
+  /** how far a node has moved from its step 01 place (the scene moves some onto the lattice as step 02 begins) */
+  shift: (n: MapNode) => number[];
 }
 
 /** coordinates, node labels, links and counters. Flat (step 01 only), drawn over the scene. */
 export function drawMapExtras(g: CanvasRenderingContext2D, c: Extras) {
-  const { E, fade, CX, CY, W, H } = c;
+  const { E, fade, CX, CY, W, H, shift } = c;
   if (fade <= 0 || E < 0) return;
   const K = (t0: number, d: number) => clamp((E - t0) / d);
   const rgb = (a: number[]) => `rgb(${a[0]},${a[1]},${a[2]})`;
@@ -142,8 +144,9 @@ export function drawMapExtras(g: CanvasRenderingContext2D, c: Extras) {
     if (nodeGrow(E, n) <= 0) continue;
     shown++;
     if (!n.label) continue;
-    const x = CX + n.u;
-    const y = CY + n.v;
+    const [du, dv] = shift(n);
+    const x = CX + n.u + du;
+    const y = CY + n.v + dv;
     const kl = K(nodeStart(n) + 0.45, 0.35);
     if (kl <= 0) continue;
     // tablet: the picture column is narrower than the map, so a name that an edge would cut in half is left out
@@ -167,8 +170,9 @@ export function drawMapExtras(g: CanvasRenderingContext2D, c: Extras) {
     const fy1 = CY + FRAME.y1;
     let linked = 0;
     MAP_NODES.filter((n) => n.label).forEach((n, i) => {
-      const x = CX + n.u;
-      const y = CY + n.v;
+      const [du, dv] = shift(n);
+      const x = CX + n.u + du;
+      const y = CY + n.v + dv;
       const k = eio(K(1.7 + i * 0.14, 1.0));   // 1.9 + i * .12 over .9 s before 2026-12-06: it started late and left little moving at 1.9 to 2.2 s; same end (3.8 s)
       if (k <= 0) return;
       let pts: number[][];

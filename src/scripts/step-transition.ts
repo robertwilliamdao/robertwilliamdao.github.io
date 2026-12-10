@@ -27,10 +27,10 @@
   Numbers to tune: the TM table (seconds) and END. The look of the chart draw-in is `CHART_*`.
 */
 import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { SplitText } from './split-text';
 import { cursorReveal, type Fx } from './text-fx';
 import { dotGrid, paintDots, sizeCanvas } from './dot-grid';
-import { CHART_FRAME_W, CHART_GRID_Y, clamp, eio, eo, fmtNum, hexRgb, token } from './solution-util';
+import { CHART_FRAME_W, CHART_GRID_Y, clamp, eio, eo, fitPixels, fmtNum, hexRgb, pixelMark, token } from './solution-util';
 
 gsap.registerPlugin(SplitText);
 
@@ -204,18 +204,18 @@ function markK(m: Mark, u: number, out: boolean) {
   The charts fill their box. The SVGs were drawn 302 wide, but the box is as wide as the sidebar
   (it follows the 12-column grid, the chart's own size follows the rem scale), so at most window
   sizes the two differ. Positions along x are stretched to the box (kx); everything else keeps its
-  size: a dot stays round, a line stays 1px, a dash stays 2 and 3. The height needs nothing: the
+  size: a dot stays square, a line stays 1px, a dash stays 2 and 3. The height needs nothing: the
   box is as tall as the chart at every window size, because both follow the rem scale.
 */
 
-/** how the marks are laid on the box: the stretch of x, the box width (design px), and two roundings to whole screen pixels */
+/** how the marks are laid on the box: the stretch of x, the box width (design px) and the size of a canvas pixel */
 interface Fit {
   kx: number;
   boxW: number;
+  /** canvas pixels per design px */
+  dev: number;
   /** the left edge of a screen pixel (for rects) */
   snap(v: number): number;
-  /** the middle of a screen pixel (for 1px lines) */
-  snapC(v: number): number;
 }
 
 function drawMark(c: CanvasRenderingContext2D, m: Mark, k: number, g: Fit) {
@@ -225,6 +225,13 @@ function drawMark(c: CanvasRenderingContext2D, m: Mark, k: number, g: Fit) {
   const col = `rgb(${m.rgb[0]},${m.rgb[1]},${m.rgb[2]})`;
   /** an x of the SVG, stretched to the box */
   const X = (x: number) => (x + CHART_DX) * kx;
+  /*
+    1px lines and the squares on them are laid out in whole canvas pixels (pixelMark in solution-util.ts), so a
+    square is square and dead centre on its line. pxX and pxY: the first canvas pixel of the line at an x or a y
+  */
+  const px = pixelMark(g.dev).line;
+  const pxX = (x: number) => Math.round(X(x) * g.dev - px / 2);
+  const pxY = (y: number) => Math.round((y + CHART_DY) * g.dev - px / 2);
   c.globalAlpha = m.a;
   c.lineWidth = 1;
   switch (m.t) {
@@ -235,8 +242,10 @@ function drawMark(c: CanvasRenderingContext2D, m: Mark, k: number, g: Fit) {
       // a horizontal line that spans the chart spans the box, edge to edge
       const flat = m.y1 === m.y2;
       const upright = m.x1 === m.x2;
-      const xa = flat && m.x1 <= 0.5 ? 0 : upright ? g.snapC(X(m.x1)) : X(m.x1);
+      if (flat) y1 = y2 = (pxY(m.y1) + px / 2) / g.dev - CHART_DY;
+      const xa = flat && m.x1 <= 0.5 ? 0 : upright ? (pxX(m.x1) + px / 2) / g.dev : X(m.x1);
       const xb = flat && m.x2 >= CHART_FRAME_W - 1.5 ? boxW : upright ? xa : X(m.x2);
+      if (flat || upright) c.lineWidth = px / g.dev;
       c.strokeStyle = col;
       c.setLineDash(m.dash);
       c.beginPath();
@@ -246,16 +255,28 @@ function drawMark(c: CanvasRenderingContext2D, m: Mark, k: number, g: Fit) {
       c.setLineDash([]);
       break;
     }
-    case 'circle':
+    case 'circle': {
+      // the dots are squares, as step 01's chart draws them (user, 2026-12-10)
+      const { edge, side } = pixelMark(g.dev, m.r * 2);
+      const d = side / g.dev;
+      const x = (pxX(m.cx) - edge) / g.dev;
+      const y = (pxY(m.cy) - edge) / g.dev - CHART_DY;
       c.fillStyle = col;
-      c.beginPath();
-      c.arc(X(m.cx), m.cy, m.r * e, 0, Math.PI * 2);
-      c.fill();
+      c.fillRect(x + (d * (1 - e)) / 2, y + (d * (1 - e)) / 2, d * e, d * e);
       break;
+    }
     case 'rect': {
-      // small rects (dots, 1px stems) keep their width; a wide one stretches
-      const w = m.w > 4 ? m.w * kx : m.w;
       c.fillStyle = col;
+      if (m.w <= 1 && m.h <= 1) {
+        // the faint 1px squares sit on the rows' lines: as wide as a line, on its pixels
+        const d = px / g.dev;
+        const x = pxX(m.x + m.w / 2) / g.dev;
+        const y = pxY(m.y + m.h / 2) / g.dev - CHART_DY;
+        c.fillRect(x + (d * (1 - e)) / 2, y + (d * (1 - e)) / 2, d * e, d * e);
+        break;
+      }
+      // other rects keep their width; a wide one stretches
+      const w = m.w > 4 ? m.w * kx : m.w;
       c.fillRect(g.snap(X(m.x)) + (w * (1 - e)) / 2, m.y + (m.h * (1 - e)) / 2, w * e, m.h * e);
       break;
     }
@@ -406,8 +427,15 @@ export function initStepTransition(root: HTMLElement, o: Options): StepFx {
   const charts: (Mark[] | null)[] = [null, null, null, null, null];
   let current = 0;
   let playing = false;
+  // each address is written out in full, so the build can stamp it (scripts/stamp.mjs)
+  const CHART_FILES: Record<number, string> = {
+    2: '/graphics/how/step2-chart.svg',
+    3: '/graphics/how/step3-chart.svg',
+    4: '/graphics/how/step4-chart.svg',
+    5: '/graphics/how/step5-chart.svg',
+  };
   [2, 3, 4, 5].forEach((n) => {
-    fetch(`/graphics/how/step${n}-chart.svg`)
+    fetch(CHART_FILES[n])
       .then((r) => r.text())
       .then((t) => {
         charts[n - 1] = parseChart(t);
@@ -415,18 +443,6 @@ export function initStepTransition(root: HTMLElement, o: Options): StepFx {
       })
       .catch(() => {});
   });
-
-  const fit = () => {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = chartCv.clientWidth;
-    const h = chartCv.clientHeight;
-    if (chartCv.width !== Math.round(w * dpr) || chartCv.height !== Math.round(h * dpr)) {
-      chartCv.width = Math.round(w * dpr);
-      chartCv.height = Math.round(h * dpr);
-    }
-    chart.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h };
-  };
 
   /** the y of every grid line step `a`'s chart has (null: not read yet) */
   const gridOf = (a: number): number[] | null => {
@@ -450,19 +466,19 @@ export function initStepTransition(root: HTMLElement, o: Options): StepFx {
       o.chart1(u >= 1 && !out ? Infinity : out ? CHART1_E1 - (CHART1_E1 - CHART1_E0) * u : CHART1_E0 + (CHART1_E1 - CHART1_E0) * u, keep);
       return;
     }
-    const { w, h } = fit();
+    const { w, h, dpr } = fitPixels(chartCv, chart);
     chart.clearRect(0, 0, w, h);
     const marks = charts[a];
     if (!marks) return;
     const kept = other >= 0 ? new Set(CHART_GRID_Y.filter((y) => sharesLine(other, y))) : null;
     const s = ds();
     const boxW = w / s; // the box in design px; the marks are stretched to it
-    const dev = s * Math.min(2, window.devicePixelRatio || 1); // screen pixels per design px
+    const dev = s * dpr; // screen pixels per design px
     const g: Fit = {
       kx: boxW / CHART_FRAME_W,
       boxW,
+      dev,
       snap: (v) => Math.round(v * dev) / dev,
-      snapC: (v) => (Math.floor(v * dev) + 0.5) / dev,
     };
     chart.save();
     chart.scale(s, s);

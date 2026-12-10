@@ -1,11 +1,16 @@
 /*
   42dot Sans is a subset of 42dotSans-Variable.ttf (47 KB against 5.6 MB): Latin with Vietnamese,
   punctuation, arrows and shapes, all weights, made with fonttools. Other scripts (Korean) fall back
-  to a system font. Monark is still the TTF (its web licence is unchecked).
+  to a system font. The full file is kept in reference/fonts, outside the published site.
+  Monark loads as WOFF2 (26 KB against 70 KB): the same font tables packed smaller, made from the TTF
+  by `npm run fonts` (scripts/woff2.mjs). The TTF stays as the second choice, for a browser that cannot
+  read the WOFF2. Its web licence is unchecked.
 */
 @font-face {
   font-family: 'Monark';
-  src: url('/fonts/MonarkRegular.ttf') format('truetype');
+  src:
+    url('/fonts/MonarkRegular.woff2') format('woff2'),
+    url('/fonts/MonarkRegular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
