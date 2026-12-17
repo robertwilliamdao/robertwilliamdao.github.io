@@ -24,64 +24,73 @@ const FLIP = 40;
 /** letter i lands on its real glyph at this many ms */
 const SETTLE = (i: number) => 90 + 35 * i;
 
-export function initNavHover() {
+/**
+ * The scramble of one word. `word` holds `label` as plain text; the returned function plays it, from the start each
+ * time. The boxes it puts in carry .navlink__ch, which the component has to style (inline-block, centred, pre).
+ * Also used by the rows of the industries list (nav-menu.ts).
+ */
+export function scrambler(word: HTMLElement, label: string) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let raf = 0;
 
-  document.querySelectorAll<HTMLAnchorElement>('a.navlink').forEach((link) => {
+  /** back to plain text */
+  const rest = () => {
+    word.textContent = label;
+    word.removeAttribute('style');
+  };
+
+  return () => {
+    if (reduced.matches || document.documentElement.classList.contains('is-intro')) return;
+    cancelAnimationFrame(raf);
+    rest();
+    const width = word.getBoundingClientRect().width;
+
+    // one box per letter, as wide as the letter is on screen, so random glyphs move nothing
+    const text = word.firstChild!;
+    const range = document.createRange();
+    const boxes = [...label].map((char, i) => {
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const box = document.createElement('span');
+      box.className = 'navlink__ch';
+      box.textContent = char;
+      box.style.width = `${range.getBoundingClientRect().width}px`;
+      return box;
+    });
+    // the word keeps its own width too: the rounded boxes would add up to a fraction of a pixel more or less
+    word.style.display = 'inline-block';
+    word.style.width = `${width}px`;
+    word.replaceChildren(...boxes);
+
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const t = Math.max(0, now - t0); // a frame can be stamped just before t0
+      let busy = false;
+      boxes.forEach((box, i) => {
+        const real = label[i];
+        if (real === ' ') return;
+        if (t >= SETTLE(i)) {
+          box.textContent = real;
+          return;
+        }
+        busy = true;
+        const step = Math.floor(t / FLIP);
+        box.textContent = GLYPHS[(step * 7 + i * 13 + ((i * step) % 5)) % GLYPHS.length];
+      });
+      if (busy) raf = requestAnimationFrame(tick);
+      else rest();
+    };
+    tick(t0);
+  };
+}
+
+export function initNavHover() {
+  // links, and the header's "industries" button (NavMenu.astro)
+  document.querySelectorAll<HTMLElement>('.navlink').forEach((link) => {
     const word = link.querySelector<HTMLElement>('.navlink__word');
     const label = link.getAttribute('aria-label');
     if (!word || !label) return;
-    let raf = 0;
-
-    /** back to plain text */
-    const rest = () => {
-      word.textContent = label;
-      word.removeAttribute('style');
-    };
-
-    const play = () => {
-      if (reduced.matches || document.documentElement.classList.contains('is-intro')) return;
-      cancelAnimationFrame(raf);
-      rest();
-      const width = word.getBoundingClientRect().width;
-
-      // one box per letter, as wide as the letter is on screen, so random glyphs move nothing
-      const text = word.firstChild!;
-      const range = document.createRange();
-      const boxes = [...label].map((char, i) => {
-        range.setStart(text, i);
-        range.setEnd(text, i + 1);
-        const box = document.createElement('span');
-        box.className = 'navlink__ch';
-        box.textContent = char;
-        box.style.width = `${range.getBoundingClientRect().width}px`;
-        return box;
-      });
-      // the word keeps its own width too: the rounded boxes would add up to a fraction of a pixel more or less
-      word.style.display = 'inline-block';
-      word.style.width = `${width}px`;
-      word.replaceChildren(...boxes);
-
-      const t0 = performance.now();
-      const tick = (now: number) => {
-        const t = Math.max(0, now - t0); // a frame can be stamped just before t0
-        let busy = false;
-        boxes.forEach((box, i) => {
-          const real = label[i];
-          if (real === ' ') return;
-          if (t >= SETTLE(i)) {
-            box.textContent = real;
-            return;
-          }
-          busy = true;
-          const step = Math.floor(t / FLIP);
-          box.textContent = GLYPHS[(step * 7 + i * 13 + ((i * step) % 5)) % GLYPHS.length];
-        });
-        if (busy) raf = requestAnimationFrame(tick);
-        else rest();
-      };
-      tick(t0);
-    };
+    const play = scrambler(word, label);
 
     link.addEventListener('pointerenter', (e) => {
       if (!isFinger(e)) play();

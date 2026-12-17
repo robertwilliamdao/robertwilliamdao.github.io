@@ -1,0 +1,128 @@
+---
+// An industry page: one template for all four industries (user, 2026-12-13), filled from src/data/industries.ts.
+// Desktop design Figma 907:20, tablet 946:21605, phone 924:20: on tablet and phone the sections follow each
+// other with no break-up. What every page has is here too: the header on the hero, the bar that slides back on scroll up
+// (SiteNav), the phone menu, the footer (the home page's, in the normal flow), the page transition and the
+// cursor follower (Base).
+//
+// One transition, on desktop only and the home page's: the Problem section over the network section (The
+// solution over Products). Everything else follows in the normal flow, the hero and the statement included
+// (user, 2026-12-13, a trial: the home hero's transition was taken off this page).
+import Base from '../../layouts/Base.astro';
+import MobileMenu from '../../components/MobileMenu.astro';
+import SiteNav from '../../components/SiteNav.astro';
+import Footer from '../../components/Footer.astro';
+import IndustryHero from '../../components/industry/IndustryHero.astro';
+import IndustryIntro from '../../components/industry/IndustryIntro.astro';
+import IndustryStory from '../../components/industry/IndustryStory.astro';
+import IndustryNetwork from '../../components/industry/IndustryNetwork.astro';
+import IndustryDecisions from '../../components/industry/IndustryDecisions.astro';
+import IndustryIntegrations from '../../components/industry/IndustryIntegrations.astro';
+import IndustrySecurity from '../../components/industry/IndustrySecurity.astro';
+import IndustryRollout from '../../components/industry/IndustryRollout.astro';
+import { industries, type Industry } from '../../data/industries';
+
+export function getStaticPaths() {
+  return industries.map((industry) => ({ params: { slug: industry.slug }, props: { industry } }));
+}
+
+interface Props {
+  industry: Industry;
+}
+const { industry } = Astro.props;
+---
+
+<Base title={industry.meta.title} description={industry.meta.description} intro={false} pageClass="page-industry" pixelEntry>
+  <MobileMenu />
+  <!-- the bar that slides down when you scroll up: it stays away while the hero is on screen, as on the home page -->
+  <SiteNav after=".ihero" home />
+
+  <main>
+    <!--
+      .reveal is what reveal-depth.ts reads: the hero darkens as it scrolls away from the statement under it.
+      The network section (.leave__next) is pulled up under the Problem section's (.leave) last screen.
+    -->
+    <div class="reveal">
+      <IndustryHero hero={industry.hero} />
+      <div class="reveal__under" data-cursor-theme="cream">
+        <IndustryIntro intro={industry.intro} />
+      </div>
+    </div>
+    <div class="leave" data-cursor-theme="cream">
+      <IndustryStory story={industry.story} />
+    </div>
+    <div class="leave__next">
+      <IndustryNetwork network={industry.network} />
+    </div>
+    <IndustryDecisions decisions={industry.decisions} />
+    <div data-cursor-theme="cream">
+      <IndustryIntegrations integrations={industry.integrations} />
+    </div>
+    <IndustrySecurity security={industry.security} />
+    <IndustryRollout rollout={industry.rollout} />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { initRevealDepth } from '../../scripts/reveal-depth';
+  import { initExit } from '../../scripts/solution-exit';
+  import { initStory } from '../../scripts/industry-story';
+  import { initTextReveal } from '../../scripts/text-reveal';
+  import { later, afterLater } from '../../scripts/defer';
+  import { isPhone, isTablet } from '../../scripts/viewport';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const moving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the effects are for desktops with motion; phone, tablet and reduced motion scroll through plain sections
+  const desktop = !isPhone() && !isTablet() && moving;
+
+  // the home hero's darkening: half ink by the time the hero has gone (IndustryHero .ihero__dim)
+  if (desktop) document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => later(() => initRevealDepth(el)));
+
+  // the Problem section: its pane (desktop and tablet) is laid out at once, as it changes the height of the
+  // page; its break-up, on a desktop, waits its turn
+  const story = document.querySelector<HTMLElement>('.istory');
+  if (story && initStory(story) && desktop) {
+    later(() => initExit(story, story.querySelector<HTMLElement>('.istory__pane')!, story.querySelector<HTMLElement>('.istory__exit')!));
+  }
+
+  // after initStory: the texts of the Problem section are its own to play, every other one plays when seen
+  later(() => initTextReveal());
+
+  // the sections that started late changed heights after the scroll effects had measured the page: measure once more
+  afterLater(() => ScrollTrigger.refresh());
+</script>
+
+<style>
+  /* desktop with motion; phone, tablet and reduced motion keep plain sections that follow each other */
+  @media (min-width: 1101px) and (prefers-reduced-motion: no-preference) {
+    /*
+      The Problem section leaves as The solution does on the home page (solution-exit.ts): its pane stands
+      still and breaks up into pixels, and the network section, pulled up one screen, scrolls up into the holes.
+    */
+    /* one line's width over the statement: on a half pixel the page's cream showed between the two inks */
+    .leave {
+      position: relative;
+      z-index: 1;
+      margin-top: calc(-1 * var(--px));
+      pointer-events: none;
+    }
+    .leave :global(.istory__pane) {
+      pointer-events: auto;
+    }
+    /* the ink is the pane's: the holes have to show what lies under the section */
+    .leave :global(.istory) {
+      background: none;
+    }
+    .leave__next {
+      position: relative;
+      z-index: 0;
+      margin-top: -100vh;
+      margin-top: -100svh;
+    }
+  }
+</style>

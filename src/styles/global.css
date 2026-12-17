@@ -139,33 +139,6 @@ textarea {
 }
 
 /*
-  Skip link (Base.astro): the first stop of the Tab key on every page. It waits above the screen and is on show
-  only while it has the keyboard focus: an ink block in the top left corner, over the sticky bar and the menu,
-  under the page transition. Its ring is cream and inside the block. The content it sends the focus to shows no ring.
-*/
-.skip {
-  --focus: var(--cream);
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 300;
-  padding: 1.6rem 2rem;
-  background: var(--ink);
-  color: var(--cream);
-  /* its whole height and a little more: at exactly its height, its bottom edge left a hairline on the top row of the screen */
-  transform: translateY(calc(-100% - 1rem));
-}
-.skip:focus {
-  transform: none;
-}
-.skip:focus-visible {
-  outline-offset: calc(-6 * var(--px));
-}
-#content:focus {
-  outline: none;
-}
-
-/*
   Tap area (phone and tablet: any screen worked with a finger). The logo, "Menu", the nav words and the small
   "Privacy & notices" link are boxes as tall as their text (13 to 19px), which is hard to hit with a finger. This
   layer takes the press in a 44px area around the middle of each and shows nothing, so the look, the layout and
@@ -258,7 +231,15 @@ textarea {
     var(--corner-size, calc(12 * var(--px))) calc(2 * var(--px)), calc(2 * var(--px)) var(--corner-size, calc(12 * var(--px)));
 }
 
-/* Section label: orange 5px square + text. Add .mono-14 next to .section-label. */
+/*
+  The orange square before every eyebrow: the section labels, FAQ and People. Taken off on 2026-12-11 (user, a trial
+  that may be taken back). To bring it back, set this one line to "block".
+*/
+:root {
+  --eyebrow-mark: none;
+}
+
+/* Section label: orange 5px square (--eyebrow-mark) + text. Add .mono-14 next to .section-label. */
 .section-label {
   display: flex;
   align-items: center;
@@ -266,6 +247,7 @@ textarea {
 }
 .section-label::before {
   content: '';
+  display: var(--eyebrow-mark);
   flex: none;
   width: calc(5 * var(--px));
   height: calc(5 * var(--px));

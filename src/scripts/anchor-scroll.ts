@@ -15,6 +15,9 @@
 
   Where a section shows is not always its top edge: see `landings` below.
 
+  "/#case-<id>" is one case study of the home page (the footer's "Success stories", user, 2026-12-17): that
+  case is opened (case-menu.ts) and the page lands where its text starts, not at the cover photo over it.
+
   Home page only: the other pages keep their own links (the privacy contents list scrolls itself) and go to the
   top on F5 (page-transition.ts). With prefers-reduced-motion there is no glide (no Lenis), the page jumps.
   Loaded from Base.astro after smooth-scroll.ts (it needs window.lenis) and before page-transition.ts.
@@ -26,9 +29,22 @@ type LenisLike = {
 const lenis = () => (window as unknown as { lenis?: LenisLike }).lenis;
 const pathOf = (p: string) => p.replace(/\/$/, '') || '/';
 
+const CASE = '#case-';
+/** the id of the case study a "#case-<id>" asks for (src/data/cases.ts) */
+const caseOf = (hash: string) => (hash.startsWith(CASE) && hash !== '#case-studies' ? hash.slice(CASE.length) : null);
+
+/** open that case. It is noted on the section too, for a case menu that has not started yet */
+function openCase(id: string, byKey: boolean) {
+  const section = document.getElementById('case-studies');
+  if (!section) return;
+  section.dataset.open = id;
+  section.dispatchEvent(new CustomEvent('case-open', { detail: { id, byKey } }));
+}
+
 /** the element a "#..." in the address or a link points to; the top of the page is not one */
 function targetOf(hash: string): HTMLElement | null {
   if (hash.length < 2 || hash === '#top') return null;
+  if (caseOf(hash)) return document.querySelector<HTMLElement>('#case-studies .cases__body');
   try {
     return document.getElementById(decodeURIComponent(hash.slice(1)));
   } catch {
@@ -82,7 +98,13 @@ if (pathOf(window.location.pathname) === '/') {
     const target = targetOf(url.hash);
     if (!target) return;
     e.preventDefault();
-    const y = positionOf(target);
+    let y = positionOf(target);
+    const id = caseOf(url.hash);
+    if (id) {
+      openCase(id, e.detail === 0);
+      // on the way up the sticky nav comes out: the case starts under it
+      if (window.scrollY > y) y -= document.querySelector<HTMLElement>('.sitenav')?.offsetHeight ?? 0;
+    }
     const l = lenis();
     if (l) l.scrollTo(y);
     else window.scrollTo({ top: y, behavior: 'auto' });
@@ -92,6 +114,8 @@ if (pathOf(window.location.pathname) === '/') {
 
   const arrival = targetOf(window.location.hash);
   if (arrival) {
+    const id = caseOf(window.location.hash);
+    if (id) openCase(id, false);
     jumpTo(arrival);
     // the page and the fonts change the heights above the section a little: put it right again, once each
     window.addEventListener('load', () => jumpTo(arrival), { once: true });

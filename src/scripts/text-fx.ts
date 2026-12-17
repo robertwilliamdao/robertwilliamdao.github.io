@@ -15,6 +15,14 @@ import { dotGrid, paintDots, sizeCanvas } from './dot-grid';
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
+/** the phone plays a hero's text this much faster, the home intro included (user, 2026-12-10). 1 = as on desktop */
+export const PHONE_SPEED = 1.2;
+
+/** `speed` divides every time of an effect: a hero on the phone (PHONE_SPEED) */
+export interface Tempo {
+  speed?: number;
+}
+
 export interface Fx {
   /** length in ms */
   duration: number;
@@ -40,7 +48,11 @@ interface Dot {
  * dot: color of the squares. mask: the background color behind the line (it hides the text under
  * the dots, so no letter peeks through). The dots touch, with no gap: see dot-grid.ts.
  */
-export function dotReveal(line: HTMLElement, o: { dot: string; mask: string }): Fx {
+export function dotReveal(line: HTMLElement, o: { dot: string; mask: string } & Tempo): Fx {
+  const sp = o.speed ?? 1;
+  const tIn = IN / sp;
+  const tHold = HOLD / sp;
+  const tOut = OUT / sp;
   const txt = line.querySelector<HTMLElement>('.txt')!;
   const cv = document.createElement('canvas');
   cv.className = 'fx-dots';
@@ -65,13 +77,13 @@ export function dotReveal(line: HTMLElement, o: { dot: string; mask: string }): 
   }
 
   return {
-    duration: IN + HOLD + OUT + 200,
+    duration: tIn + tHold + tOut + 200 / sp,
     render(ms) {
       ctx.clearRect(0, 0, W, H);
-      const pin = ease(Math.min(1, ms / IN));
-      const pout = ms > IN + HOLD ? ease(Math.min(1, (ms - IN - HOLD) / OUT)) : 0;
+      const pin = ease(Math.min(1, ms / tIn));
+      const pout = ms > tIn + tHold ? ease(Math.min(1, (ms - tIn - tHold) / tOut)) : 0;
       // the text sits under the dots and shows through as they clear
-      txt.style.clipPath = ms > IN ? 'none' : 'inset(0 100% 0 0)';
+      txt.style.clipPath = ms > tIn ? 'none' : 'inset(0 100% 0 0)';
       paintDots(ctx, g, H, dots.filter((d) => pin >= d.a && pout < d.b), o.dot, o.mask);
     },
     done() {
@@ -103,7 +115,10 @@ const COL_OFF = 60; // ms between two columns switching off
  * color: the block. Cream background: orange. Orange background: ink. Ink background: cream.
  * u: not used any more (the size comes from the line height); kept so the callers need no change.
  */
-export function cursorReveal(line: HTMLElement, o: { color: string; u?: number }): Fx {
+export function cursorReveal(line: HTMLElement, o: { color: string; u?: number } & Tempo): Fx {
+  const sp = o.speed ?? 1;
+  const dur = D / sp;
+  const colOff = COL_OFF / sp;
   const t = document.createElement('span');
   t.className = 'fx-t';
   while (line.firstChild) t.appendChild(line.firstChild);
@@ -129,7 +144,7 @@ export function cursorReveal(line: HTMLElement, o: { color: string; u?: number }
   t.style.clipPath = 'inset(0 100% 0 0)';
 
   return {
-    duration: D + COLS * COL_OFF + 20,
+    duration: dur + COLS * colOff + 20 / sp,
     render(ms) {
       ctx.clearRect(0, 0, W + 2 * S + 6, H);
       if (ms <= 0) {
@@ -137,15 +152,15 @@ export function cursorReveal(line: HTMLElement, o: { color: string; u?: number }
         t.style.clipPath = 'inset(0 100% 0 0)';
         return;
       }
-      const e = ms / D;
+      const e = ms / dur;
       const x = Math.min(1, e);
       const p = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; // ease in-out, so the cursor is seen travelling
       const xq = Math.round((p * W) / S) * S;
       t.style.clipPath = e >= 1 ? 'none' : `inset(0 ${Math.max(0, W - xq)}px 0 0)`;
       // after the line end the columns switch off from the back, one per COL_OFF; the lead holds one extra beat
-      const k = (e - 1) * D;
-      const step = Math.floor(k / COL_OFF);
-      const keep = e <= 1 ? COLS : step < COLS - 1 ? COLS - 1 - step : k < COLS * COL_OFF ? 1 : 0;
+      const k = (e - 1) * dur;
+      const step = Math.floor(k / colOff);
+      const keep = e <= 1 ? COLS : step < COLS - 1 ? COLS - 1 - step : k < COLS * colOff ? 1 : 0;
       if (keep <= 0) return;
       const lead = xq + 4; // the lead column sits just past the revealed edge
       ctx.fillStyle = o.color;

@@ -238,9 +238,11 @@ export function initUseCasesHover(root: HTMLElement) {
   */
   const track = root.querySelector<HTMLElement>('[data-track]');
   const busy = () => !!track?.hasAttribute('data-busy');
+  // where the mouse is, anywhere in the window: read over the row only, a card scrolled under a resting mouse was
+  // checked against an old spot and the wrong card, or none, was filled (user, 2026-12-11; the same on People)
   let px = -1;
   let py = -1;
-  track?.addEventListener(
+  window.addEventListener(
     'pointermove',
     (e) => {
       // a finger has no hover: forget the place, so a card is never lit from a touch
@@ -283,6 +285,16 @@ export function initUseCasesHover(root: HTMLElement) {
       c.hover = true;
       update(c);
     });
+    // a move over a card counts too, in case the way in was missed
+    c.el.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'touch' || busy() || c.hover) return;
+        c.hover = true;
+        update(c);
+      },
+      { passive: true },
+    );
     c.el.addEventListener('pointerleave', () => {
       if (busy()) return;
       c.hover = false;

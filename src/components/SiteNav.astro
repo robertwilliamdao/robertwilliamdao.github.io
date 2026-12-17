@@ -13,6 +13,7 @@
 //   home   the logo goes to the home page (on the home page itself it goes to the top)
 import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
+import NavMenu from './NavMenu.astro';
 const { after, home = false } = Astro.props;
 ---
 
@@ -24,9 +25,7 @@ const { after, home = false } = Astro.props;
   <nav class="sitenav__nav sitenav__nav--primary" aria-label="Primary, sticky">
     <ul>
       {header.map((item) => (
-        <li class="sitenav__item">
-          <NavLink class="sitenav__link" href={item.href} label={item.label} />
-        </li>
+        <li class="sitenav__item">{'items' in item ? <NavMenu class="sitenav__link" id="navmenu-bar" label={item.label} items={item.items} /> : <NavLink class="sitenav__link" href={item.href} label={item.label} />}</li>
       ))}
     </ul>
   </nav>
@@ -35,7 +34,7 @@ const { after, home = false } = Astro.props;
     <NavLink class="sitenav__link" href="/contact" label="Request a demo" data-demo-trigger />
   </div>
 
-  <!-- phone only, as in the hero header: opens MobileMenu.astro -->
+  <!-- phone and tablet, as in the hero header: opens MobileMenu.astro -->
   <button type="button" class="sitenav__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
 </header>
 
@@ -120,33 +119,14 @@ const { after, home = false } = Astro.props;
     white-space: pre;
   }
 
-  /* tablet: laid out like the hero's tablet header (Figma 697:59359) */
-  @media (min-width: 768px) and (max-width: 1100px) {
-    .sitenav {
-      display: flex;
-      justify-content: space-between;
-    }
-    .sitenav__right :global(.navlink__br) {
-      display: none;
-    }
-  }
-
-  /* phone: the hero's phone header (logo and Menu, 39px) */
+  /* phone and tablet: logo and "menu", as the hero header */
   .sitenav__menu {
     display: none;
   }
-  @media (max-width: 767px) {
-    :global(html.has-site-nav) {
-      --nav-shift: 3.9rem;
-    }
+  @media (max-width: 1100px) {
     .sitenav {
       display: flex;
       justify-content: space-between;
-      height: 3.9rem;
-    }
-    .sitenav__logo img {
-      width: auto;
-      height: 1.39rem;
     }
     .sitenav__nav,
     .sitenav__right {
@@ -154,6 +134,19 @@ const { after, home = false } = Astro.props;
     }
     .sitenav__menu {
       display: block;
+    }
+  }
+  /* the phone's bar is 39 high */
+  @media (max-width: 767px) {
+    :global(html.has-site-nav) {
+      --nav-shift: 3.9rem;
+    }
+    .sitenav {
+      height: 3.9rem;
+    }
+    .sitenav__logo img {
+      width: auto;
+      height: 1.39rem;
     }
   }
 </style>

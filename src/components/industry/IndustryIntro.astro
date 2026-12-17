@@ -1,0 +1,78 @@
+---
+// The statement under the hero of an industry page. Figma 982:340: ink, the label and the statement right
+// of the 4th column's line, 240 down with 120 under the statement (614 tall). A plain section in the flow.
+// The label and the statement both type on when they scroll into view (the frame's note, "text animation").
+import type { Industry } from '../../data/industries';
+
+interface Props {
+  intro: Industry['intro'];
+}
+const { intro } = Astro.props;
+---
+
+<div class="iintro">
+  <div class="iintro__side" aria-hidden="true"></div>
+  <div class="iintro__copy">
+    <p class="section-label mono-14" data-reveal="eyebrow"><span class="section-label__text">{intro.label}</span></p>
+    <p class="iintro__statement body-40 m-body-24 t-body-24">{intro.statement}</p>
+  </div>
+</div>
+
+<script>
+  // the statement is typed out as it scrolls into view, like any paragraph
+  import { revealBody } from '../../scripts/text-reveal';
+
+  const el = document.querySelector<HTMLElement>('.iintro__statement');
+  if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.fonts.ready.then(() => revealBody(el));
+  }
+</script>
+
+<style>
+  .iintro {
+    display: grid;
+    grid-template-columns:
+      calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + var(--px))
+      minmax(0, 1fr);
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .iintro__side {
+    border-right: var(--px) solid var(--cream-20);
+  }
+  .iintro__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 24rem var(--grid-margin) 12rem var(--grid-gutter);
+  }
+  .iintro__statement {
+    max-width: 85.1rem;
+  }
+
+  /* Figma 992:24400 (tablet, 2026-12-15): the line 305 from the left (it runs on into the Problem section), the
+     words 20 right of it, 120 above the label and 40 under the statement (it was 135 and 15 before) */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .iintro {
+      grid-template-columns: calc(30.5rem + var(--px)) minmax(0, 1fr);
+    }
+    .iintro__copy {
+      padding: 12rem var(--grid-margin) 4rem;
+    }
+    .iintro__statement {
+      max-width: 43.4rem;
+    }
+  }
+  @media (max-width: 767px) {
+    .iintro {
+      display: block;
+    }
+    .iintro__side {
+      display: none;
+    }
+    /* Figma 924:340: 48 above and below, 20 between the label and the statement */
+    .iintro__copy {
+      padding: 4.8rem var(--grid-margin);
+    }
+  }
+</style>

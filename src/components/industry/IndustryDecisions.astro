@@ -1,0 +1,340 @@
+---
+// "Start with one of four decisions": a headline and an accordion, one item open at a time. Figma 982:5267,
+// the four open states 982:14808 to 982:15125. A closed item says "Click to open" at the cursor
+// (annotation on the right edge line, 915:9604). The motion of opening is in src/scripts/industry-decisions.ts.
+// Tablet (Figma 955:973) and phone (Figma 946:20589): one boxed list under the headline; the open tab glides up under the nav, as the home
+// page's Products do.
+// It scrolls on into the next section: the break-up of the annotation is off (user, 2026-12-13).
+import FoldMark from '../FoldMark.astro';
+import type { Industry } from '../../data/industries';
+
+interface Props {
+  decisions: Industry['decisions'];
+}
+const { decisions } = Astro.props;
+const two = (n: number) => String(n).padStart(2, '0');
+
+// the words once, with the desktop breaks and the tablet's: each <br> is on for its own width only
+const ends = (text: string) => new Set(text.split('\n').slice(0, -1).map((_, i, lines) => text.split('\n').slice(0, i + 1).join(' ').split(' ').length));
+const wide = ends(decisions.headline);
+const tab = ends(decisions.tabletHeadline ?? decisions.headline);
+const headline = decisions.headline
+  .split(/\s+/)
+  .map((word, i) => `${word} ${wide.has(i + 1) ? '<br class="br-wide" />' : ''}${tab.has(i + 1) ? '<br class="br-tab" />' : ''}`)
+  .join('')
+  .trim();
+---
+
+<section class="dec" aria-labelledby="dec-title">
+  <div class="dec__head">
+    <p class="section-label mono-14"><span class="section-label__text">{decisions.label}</span></p>
+    <h2 class="dec__headline display-80 m-display-48 t-display-56" id="dec-title" data-reveal="headline" set:html={headline} />
+  </div>
+
+  <div class="dec__acc" data-decisions>
+    {decisions.items.map((it, i) => (
+      <div class="dec__item" style={`--v: ${i === 0 ? 1 : 0}`} data-item>
+        <h3>
+          <button
+            type="button"
+            class="dec__trigger"
+            id={`dec-tab-${i + 1}`}
+            aria-expanded={i === 0 ? 'true' : 'false'}
+            aria-controls={`dec-panel-${i + 1}`}
+            data-cursor-label={i === 0 ? undefined : 'Click to open'}
+            data-cursor-theme={i === 0 ? 'color' : undefined}
+          >
+            <span class:list={['dec__name', 'button-16', 't-mono-12', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.title}</span>
+            <span class="dec__meta mono-14 m-mono-12 t-mono-12">
+              <span>{two(i + 1)}</span>
+              <FoldMark />
+            </span>
+          </button>
+        </h3>
+        <div class="dec__panel" id={`dec-panel-${i + 1}`} role="region" aria-labelledby={`dec-tab-${i + 1}`} hidden={i !== 0}>
+          <div class="dec__content">
+            <div class="dec__copy">
+              <p class="dec__title display-40 m-display-36 t-display-32">{it.heading}</p>
+              <p class="dec__body body-16-medium" set:html={it.body.replaceAll('\n', ' <br />')} />
+            </div>
+            <img class="dec__image" src={it.image.src} alt="" width={it.image.w} height={it.image.h} loading="lazy" />
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { initDecisions } from '../../scripts/industry-decisions';
+  import { later } from '../../scripts/defer';
+  document.querySelectorAll<HTMLElement>('[data-decisions]').forEach((root) => later(() => initDecisions(root)));
+</script>
+
+<style>
+  .dec {
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 0 var(--grid-margin);
+    border-top: var(--px) solid var(--ink-20);
+    background: var(--cream);
+    color: var(--ink);
+  }
+  /* the lines on the page margin, the full height of the section */
+  .dec::before,
+  .dec::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+  }
+  .dec::before {
+    left: var(--grid-margin);
+    border-left: var(--px) solid var(--ink-20);
+  }
+  .dec::after {
+    right: var(--grid-margin);
+    border-right: var(--px) solid var(--ink-20);
+  }
+  .dec__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    padding: 3rem 0 0 3rem;
+  }
+  .dec__headline :global(.br-tab) {
+    display: none;
+  }
+  /* the middle line is this box's left side: the box is as tall as the section, so the line runs to its foot */
+  .dec__acc {
+    padding-bottom: 12rem;
+    border-left: var(--px) solid var(--ink-20);
+  }
+  .dec__item {
+    border-bottom: var(--px) solid var(--ink-20);
+  }
+
+  .dec__trigger {
+    display: flex;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    /* 56 with the line under it, as Figma's rows */
+    min-height: calc(5.6rem - var(--px));
+    padding: 1.2rem 3rem;
+    outline-offset: calc(-4 * var(--px));
+    text-align: left;
+  }
+  /* the orange bar of the open item wipes across as it opens (--v), and the 12px strip slides in under the mouse: as the Products tabs */
+  .dec__trigger::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--orange);
+    transform: scaleX(var(--v, 0));
+    transform-origin: 0 50%;
+  }
+  .dec__trigger::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: 1.2rem;
+    background: var(--orange);
+    transform: translate3d(-100%, 0, 0);
+    will-change: transform;
+  }
+  .dec__trigger:active::after {
+    transform: translate3d(0, 0, 0);
+  }
+  @media (hover: hover) {
+    .dec__trigger:hover::after {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dec__trigger::after {
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+  .dec__meta {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2.4rem;
+    color: var(--ink-a60);
+  }
+  .dec__trigger[aria-expanded='true'] .dec__meta {
+    color: var(--ink);
+  }
+
+  .dec__panel {
+    overflow: hidden;
+  }
+  .dec__panel[hidden] {
+    display: none;
+  }
+  /* every item's content is as tall as the picture, so the section keeps its height whichever is open */
+  .dec__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30rem;
+    grid-template-rows: 36.4rem;
+    column-gap: 8rem;
+    padding: 3rem;
+  }
+  .dec__copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+  /* Figma: the words of an open item are 295 wide, so their lines break the same at every screen size */
+  .dec__title,
+  .dec__body {
+    max-width: 29.5rem;
+  }
+  .dec__image {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+  }
+
+  /* tablet and phone: one column */
+  @media (max-width: 1100px) {
+    .dec {
+      grid-template-columns: minmax(0, 1fr);
+      padding-bottom: 6.4rem;
+    }
+    .dec__head {
+      padding: 6.4rem 2rem 3.2rem;
+    }
+    .dec__acc {
+      margin: 0 var(--px);
+      padding-bottom: 0;
+      border-top: var(--px) solid var(--ink-20);
+      border-left: 0;
+    }
+    .dec__trigger {
+      padding: 1.2rem 2rem;
+    }
+  }
+  /* tablet: 80 above and 40 below, 56 over the list, which is boxed left, right and below. A row is 16 around its
+     name; the open one is 24 around the words and the picture, two halves 56 apart, 312 tall */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .dec {
+      padding: 8rem var(--grid-margin) 4rem;
+      border-top: 0;
+    }
+    .dec::before,
+    .dec::after {
+      display: none;
+    }
+    .dec__head {
+      gap: 2rem;
+      padding: 0 0 5.6rem;
+    }
+    .dec__acc {
+      margin: 0;
+      border: var(--px) solid var(--ink-20);
+      border-top: 0;
+    }
+    .dec__item:last-child {
+      border-bottom: 0;
+    }
+    .dec__trigger {
+      min-height: 0;
+      padding: 1.6rem;
+    }
+    .dec__meta {
+      gap: 1.2rem;
+    }
+    .dec__content {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: 31.2rem;
+      column-gap: 5.6rem;
+      padding: 2.4rem;
+    }
+    .dec__title,
+    .dec__body {
+      max-width: none;
+    }
+    /* the frame's own breaks: the headline on two lines, the words as one paragraph */
+    .dec__headline :global(.br-wide),
+    .dec__body :global(br) {
+      display: none;
+    }
+    .dec__headline :global(.br-tab) {
+      display: inline;
+    }
+  }
+  /*
+    Phone: 48 above and below, the header 20 apart and 44 over the list. The list is boxed left, right and below;
+    a closed row is 43 with its line, the open one's orange bar 40. Inside: 24 / 20, 32 over the square picture.
+  */
+  @media (max-width: 767px) {
+    .dec {
+      padding: 4.8rem var(--grid-margin);
+      border-top: 0;
+    }
+    .dec::before,
+    .dec::after {
+      display: none;
+    }
+    .dec__head {
+      gap: 2rem;
+      padding: 0 0 4.4rem;
+    }
+    /* the lines break where the screen says, not where the desktop headline does */
+    .dec__headline :global(br) {
+      display: none;
+    }
+    .dec__acc {
+      margin: 0;
+      border: var(--px) solid var(--ink-20);
+      border-top: 0;
+      /* the script moves the page while a tab opens; the browser's own scroll anchoring must not add to it */
+      overflow-anchor: none;
+    }
+    .dec__item {
+      border-bottom: 0;
+    }
+    .dec__item + .dec__item {
+      border-top: var(--px) solid var(--ink-20);
+    }
+    .dec__trigger {
+      min-height: 0;
+      padding: 1.4rem 1.6rem;
+    }
+    .dec__meta {
+      gap: 1.2rem;
+    }
+    .dec__trigger[aria-expanded='true'] .dec__meta > span {
+      color: var(--ink-a60);
+    }
+    .dec__content {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      gap: 3.2rem;
+      padding: 2.4rem 2rem;
+    }
+    .dec__copy {
+      justify-content: flex-start;
+      gap: 2.4rem;
+    }
+    .dec__title,
+    .dec__body {
+      max-width: none;
+    }
+    .dec__image {
+      height: auto;
+      aspect-ratio: 1;
+    }
+  }
+</style>

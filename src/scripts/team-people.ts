@@ -1,15 +1,15 @@
 /*
   People: one description at a time, and pixels over the other faces.
 
-  Desktop (Figma 665:6574). Nothing is open until the pointer is on a photo (the name beside it does
+  Desktop (Figma 839:220). Nothing is open until the pointer is on a photo (the name beside it does
   not count), or a person has keyboard focus, or a photo is tapped (touch screen). Then
-    - their description types on in the column left of the rule, behind the pixel cursor (text-fx.ts),
+    - their description and facts type on in the column left of the rule, behind the pixel cursor (text-fx.ts),
     - every other face is partly covered by pixels: some squares of a COLS x COLS grid, most of them
       over the face. The squares are ink at 95% (user, 2026-12-08; they were orange before), and the
       photo under them drops to DIM (50%) as they land (user, 2026-12-09, to try).
   Leaving plays both backwards. Moving from one photo to the next swaps them with no wait.
 
-  Phone (Figma 703:66487). A description opens under the row of its person. Nobody is open on load
+  Phone (Figma 839:2353). A description opens under the row of its person. Nobody is open on load
   (user, 2026-12-09; the frame draws the first one open): the first description opens on the first tap.
   Tapping another person folds it away and unfolds theirs, while the tapped portrait stays
   where it is on the screen. While somebody is open, the other faces are partly covered by the same
@@ -19,7 +19,7 @@
   open description, with no folding; and the line over a description draws in from the left as it
   opens and runs out to the right as it closes.
 
-  Tablet (Figma 703:66303). The same as the phone, with three people to a row.
+  Tablet (Figma 839:2416). The same as the phone, with the desktop's rows (two, three, three).
 
   Numbers to tune: COLS and COVER (the pixels), DIM, IN_MS, OUT_MS, TEXT_SPEED, LINE_GAP, LEAVE_MS, FOLD, LINE.
   Reduced motion: everything switches at once.
@@ -53,9 +53,9 @@ const LINE = 0.5;
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** the description behind the pixel cursor: render(ms) draws a moment of it, end() leaves plain text */
-function typeOn(p: HTMLElement) {
-  const split = SplitText.create(p, { type: 'lines', aria: 'none' });
+/** the description and the facts behind the pixel cursor, line after line: render(ms) draws a moment of it, end() leaves plain text */
+function typeOn(box: HTMLElement) {
+  const split = SplitText.create(box.querySelectorAll<HTMLElement>('[data-bio-type]'), { type: 'lines', aria: 'none' });
   const color = token('--cream');
   const fx = split.lines.map((line) => cursorReveal(line as HTMLElement, { color }));
   const length = fx.length ? fx[0].duration + (fx.length - 1) * LINE_GAP : 0;
@@ -307,9 +307,14 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
     }, LEAVE_MS);
   };
 
+  /*
+    Where the mouse is, anywhere in the window: the check on scroll (below) needs it. It used to be read over this
+    section only, so a photo scrolled under a resting mouse was checked against an old spot, taken for "not on a
+    photo" and cleared, and nothing happened until the mouse left the photo and came back (user, 2026-12-11).
+  */
   let px = -1;
   let py = -1;
-  root.addEventListener(
+  window.addEventListener(
     'pointermove',
     (e) => {
       if (e.pointerType === 'touch') return;
@@ -325,6 +330,14 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
     photo.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'touch') enter(i);
     });
+    // a move over a photo counts too, in case the way in was missed (the section starts late, or a scroll cleared it)
+    photo.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'touch') enter(i);
+      },
+      { passive: true },
+    );
     photo.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'touch') leave();
     });
@@ -413,7 +426,7 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
     // the margins of the open state (Team.astro) shrink with the height, so nothing jumps when it is gone
     el.style.height = `${(el.firstElementChild as HTMLElement).offsetHeight * v}px`;
     el.style.marginTop = `${-0.4 * v}rem`;
-    el.style.marginBottom = `${(isTablet() ? 2.4 : 2) * v}rem`;
+    el.style.marginBottom = `${(isTablet() ? 3.6 : 3.2) * v}rem`;
   };
 
   /* the line over each description is the piece of the width from lineS to lineE, 0 to 1 (Team.astro) */
@@ -432,8 +445,9 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
     const was = picked;
     const next = i === picked ? -1 : i;
     // another person of the same row takes over the open description, so only the words change
-    const perRow = isTablet() ? 3 : 2;
-    const swap = was >= 0 && next >= 0 && Math.floor(was / perRow) === Math.floor(next / perRow);
+    // (tablet: the rows of the page; phone: pairs)
+    const rowOf = (k: number) => (isTablet() ? cards[k].closest('.team__row') : Math.floor(k / 2));
+    const swap = was >= 0 && next >= 0 && rowOf(was) === rowOf(next);
     pixels.show(next < 0 ? null : next);
     const card = cards[i];
     const top = card.getBoundingClientRect().top;

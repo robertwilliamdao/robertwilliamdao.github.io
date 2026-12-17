@@ -11,6 +11,18 @@
   small text. The one deliberate exception is documented where it is used (hero spec table).
 */
 
+/*
+  The small raised count beside a word ("industries 04", Figma 1076:56278 and 1077:62938: superscript). Monark has no
+  superscript figures (Figma shrinks its own), so they are drawn: 60% of the word's size, tops on the word's capitals.
+*/
+.sups {
+  display: inline-block;
+  font-size: 0.6em;
+  line-height: 1;
+  vertical-align: top;
+  white-space: pre;
+}
+
 /* ---------- display: Monark, LH 90%, LS -2%, uppercase ---------- */
 .display-140,
 .display-100,
@@ -19,6 +31,8 @@
 .display-64,
 .display-56,
 .display-48,
+.display-44,
+.display-40,
 .display-36,
 .display-30 {
   font-family: var(--font-display);
@@ -33,6 +47,8 @@
 .display-64 { font-size: calc(64 * var(--ts, .1rem)); }
 .display-56 { font-size: calc(56 * var(--ts, .1rem)); }
 .display-48 { font-size: calc(48 * var(--ts, .1rem)); }
+.display-44 { font-size: calc(44 * var(--ts, .1rem)); }
+.display-40 { font-size: calc(40 * var(--ts, .1rem)); }
 .display-36 { font-size: calc(36 * var(--ts, .1rem)); }
 .display-30 { font-size: calc(30 * var(--ts, .1rem)); }
 
@@ -114,6 +130,7 @@
 }
 
 /* ---------- body: 42dot Sans, LS -5% ---------- */
+.body-40,
 .body-32,
 .body-28,
 .body-24,
@@ -126,6 +143,7 @@
   letter-spacing: -0.05em;
 }
 /* Medium, LH 110% */
+.body-40,
 .body-32,
 .body-28,
 .body-24 {
@@ -148,6 +166,7 @@
   font-weight: 400;
   line-height: 110%;
 }
+.body-40 { font-size: calc(40 * var(--ts, .1rem)); }
 .body-32 { font-size: calc(32 * var(--ts, .1rem)); }
 .body-28 { font-size: calc(28 * var(--ts, .1rem)); }
 .body-24 { font-size: calc(24 * var(--ts, .1rem)); }
@@ -166,11 +185,14 @@
 */
 @media (max-width: 767px) {
   .m-display-90,
+  .m-display-64,
   .m-display-56,
   .m-display-48,
   .m-display-44,
+  .m-display-40,
   .m-display-36,
   .m-display-32,
+  .m-display-30,
   .m-display-18 {
     font-family: var(--font-display);
     line-height: 90%;
@@ -178,11 +200,14 @@
     text-transform: uppercase;
   }
   .m-display-90 { font-size: calc(90 * var(--ts, .1rem)); }
+  .m-display-64 { font-size: calc(64 * var(--ts, .1rem)); }
   .m-display-56 { font-size: calc(56 * var(--ts, .1rem)); }
   .m-display-48 { font-size: calc(48 * var(--ts, .1rem)); }
   .m-display-44 { font-size: calc(44 * var(--ts, .1rem)); }
+  .m-display-40 { font-size: calc(40 * var(--ts, .1rem)); }
   .m-display-36 { font-size: calc(36 * var(--ts, .1rem)); }
   .m-display-32 { font-size: calc(32 * var(--ts, .1rem)); }
+  .m-display-30 { font-size: calc(30 * var(--ts, .1rem)); }
   .m-display-18 { font-size: calc(18 * var(--ts, .1rem)); }
 
   .m-button-20 {
@@ -277,6 +302,7 @@
   .t-display-44,
   .t-display-40,
   .t-display-36,
+  .t-display-32,
   .t-display-18 {
     font-family: var(--font-display);
     line-height: 90%;
@@ -288,9 +314,11 @@
   .t-display-44 { font-size: calc(44 * var(--ts, .1rem)); }
   .t-display-40 { font-size: calc(40 * var(--ts, .1rem)); }
   .t-display-36 { font-size: calc(36 * var(--ts, .1rem)); }
+  .t-display-32 { font-size: calc(32 * var(--ts, .1rem)); }
   .t-display-18 { font-size: calc(18 * var(--ts, .1rem)); }
 
   .t-button-24,
+  .t-button-20,
   .t-button-14 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
@@ -298,6 +326,10 @@
   }
   .t-button-24 {
     font-size: calc(24 * var(--ts, .1rem));
+    line-height: 90%;
+  }
+  .t-button-20 {
+    font-size: calc(20 * var(--ts, .1rem));
     line-height: 90%;
   }
   .t-button-14 {

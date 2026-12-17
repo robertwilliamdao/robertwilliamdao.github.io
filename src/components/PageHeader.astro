@@ -10,6 +10,7 @@
 // cream at 20% on every size. The logo file is ink, so the dark header paints the same file as a mask.
 import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
+import NavMenu from './NavMenu.astro';
 const { dark = false } = Astro.props;
 ---
 
@@ -23,9 +24,7 @@ const { dark = false } = Astro.props;
   <nav class="ph__nav" aria-label="Primary">
     <ul>
       {header.map((item) => (
-        <li class="ph__nav-item">
-          <NavLink href={item.href} label={item.label} />
-        </li>
+        <li class="ph__nav-item">{'items' in item ? <NavMenu id="navmenu-page" label={item.label} items={item.items} /> : <NavLink href={item.href} label={item.label} />}</li>
       ))}
     </ul>
   </nav>
@@ -40,6 +39,9 @@ const { dark = false } = Astro.props;
 <style>
   /* the same 12 columns as the hero header: logo on 1 to 4, the links from column 5, request a demo ends on the margin */
   .ph {
+    /* over the page under it, for the industries list (NavMenu.astro) */
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     align-items: center;
@@ -119,25 +121,24 @@ const { dark = false } = Astro.props;
     pointer-events: none;
   }
 
-  /* tablet: logo, links and request a demo spread over the bar (Figma 737:28191) */
-  @media (min-width: 768px) and (max-width: 1100px) {
+  /* phone and tablet: logo and "menu" (user, 2026-12-16: the tablet works as the phone) */
+  @media (max-width: 1100px) {
     .ph {
       display: flex;
       justify-content: space-between;
     }
-    .ph__nav-item + .ph__nav-item::before {
-      content: '   /   ' / '';
-    }
-    .ph__nav-right :global(.navlink__br) {
+    .ph__nav,
+    .ph__nav-right {
       display: none;
+    }
+    .ph__menu {
+      display: block;
     }
   }
 
-  /* phone: logo and Menu, 39 high, the line in ink/20 like the other sizes (Figma 737:29394, user 2026-12-09) */
+  /* phone: 39 high, the line in ink/20 like the other sizes (Figma 737:29394, user 2026-12-09) */
   @media (max-width: 767px) {
     .ph {
-      display: flex;
-      justify-content: space-between;
       height: 3.9rem;
     }
     .ph__logo img {
@@ -150,13 +151,6 @@ const { dark = false } = Astro.props;
     }
     .ph.ph--dark {
       border-bottom-color: transparent;
-    }
-    .ph__nav,
-    .ph__nav-right {
-      display: none;
-    }
-    .ph__menu {
-      display: block;
     }
   }
 </style>

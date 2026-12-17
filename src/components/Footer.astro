@@ -7,15 +7,26 @@
 // Air, Meridian Air and Sahra Air).
 // The legal row at the bottom follows Figma 724:365 (2026-12-09; before: 665:20104): all three texts in
 // ink, the middle link underlined, without the square brackets, and it reads "Privacy & notices".
-// A column marked 'soon' shows a "Coming soon" label on the mouse (desktop; on a tablet or a phone the
-// same chip grows out of the pressed word for 3 s, soon-tap.ts), the same chip as "Drag" on the use
-// cases (user, 2026-12-08), and a click on its links does nothing. All three columns are marked
-// (user, 2026-12-09; before, only Products was). The middle column's tag reads "Industries" (user,
-// 2026-12-09; before, "Solutions"): its four links are industries. The same tag shows on every screen size.
-const nav = [
-  ['Products', ['Foundation', 'Marketplace', 'Governance', 'AI Agents'], 'soon'],
-  ['Industries', ['Aviation', 'Cargo', 'Transport', 'Energy'], 'soon'],
-  ['Success stories', ['Torvane Aviation', 'Quillon Grid', 'Brennick Freight', 'Tessaly Transit'], 'soon'],
+// A column whose words have no address shows a "Coming soon" label on the mouse (desktop; on a tablet or a
+// phone the same chip grows out of the pressed word for 3 s, soon-tap.ts), the same chip as "Drag" on the use
+// cases (user, 2026-12-08), and a click on its words does nothing. Only Products is left like that (user,
+// 2026-12-17). "Industries" go to the four industry pages. "Success stories" go to the case studies of the
+// home page with that case open (anchor-scroll.ts, "/#case-<id>"; the id is the one in src/data/cases.ts).
+type FootLink = [label: string, href?: string];
+const nav: [string, FootLink[]][] = [
+  ['Products', [['Foundation'], ['Marketplace'], ['Governance'], ['AI Agents']]],
+  ['Industries', [
+    ['Aviation', '/industries/aviation/'],
+    ['Cargo', '/industries/logistics/'],
+    ['Transport', '/industries/rail-transit/'],
+    ['Energy', '/industries/energy/'],
+  ]],
+  ['Success stories', [
+    ['Torvane Aviation', '/#case-torvane-aviation'],
+    ['Quillon Grid', '/#case-quillon-grid'],
+    ['Brennick Freight', '/#case-brennick-freight'],
+    ['Tessaly Transit', '/#case-tessaly-transit'],
+  ]],
 ];
 const contact = [
   [['head office', 'address', '48 Lattice Street,<br />Docklands VIC 3008, Australia.'], ['email', 'email', 'hello@strata.example']],
@@ -41,18 +52,21 @@ const contact = [
 
   <div class="foot__info">
     <nav class="foot__nav" aria-label="Footer">
-      {nav.map(([heading, links, soon]) => (
-        <div class="foot__col">
-          <h3 class="foot__col-title mono-14 m-mono-12">{heading}</h3>
-          <ul class="foot__links" data-soon={soon ? '' : undefined} data-cursor-label={soon ? 'Coming soon' : undefined} data-cursor-theme={soon ? 'color' : undefined}>
-            {/* a page that does not exist yet: a link with no address, told to a screen reader as a link that is not
-                available. It keeps its place in the tab order, so the "Coming soon" label shows for the keyboard too. */}
-            {(links as string[]).map((l) => (
-              <li>{soon ? <a class="body-24" role="link" aria-disabled="true" tabindex="0" aria-label={`${l}, coming soon`}>{l}</a> : <a class="body-24" href="#">{l}</a>}</li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      {nav.map(([heading, links]) => {
+        const soon = links.every(([, href]) => !href);
+        return (
+          <div class="foot__col">
+            <h3 class="foot__col-title mono-14 m-mono-12">{heading}</h3>
+            <ul class="foot__links" data-soon={soon ? '' : undefined} data-cursor-label={soon ? 'Coming soon' : undefined} data-cursor-theme={soon ? 'color' : undefined}>
+              {/* a page that does not exist yet: a link with no address, told to a screen reader as a link that is not
+                  available. It keeps its place in the tab order, so the "Coming soon" label shows for the keyboard too. */}
+              {links.map(([label, href]) => (
+                <li>{href ? <a class="body-24" href={href}>{label}</a> : <a class="body-24" role="link" aria-disabled="true" tabindex="0" aria-label={`${label}, coming soon`}>{label}</a>}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
 
     <div class="foot__contact">
@@ -240,6 +254,7 @@ const contact = [
   /* the label stands in for the mouse pointer over these words */
   /* only with a mouse or a keyboard on a mouse machine (the script adds .foot--cursor), or on a tablet or a phone, where it pops by the word that was pressed (.foot--tap, soon-tap.ts) */
   .foot .foot__soon {
+    --eyebrow-mark: block; /* a tag, not an eyebrow: it keeps its square (global.css) */
     display: none; /* (.section-label sets display: flex; this rule is the stronger one) */
   }
   .foot.foot--cursor .foot__soon,

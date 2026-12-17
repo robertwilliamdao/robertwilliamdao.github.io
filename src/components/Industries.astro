@@ -16,6 +16,8 @@
 // shorter than the Figma 820), so the fourth ends at 828 design pixels there; the page scale is
 // capped by the screen height (tokens.css), so every card is fully visible at its place.
 import { cardInspect } from '../data/inspect';
+// the four industry pages, in the order of the cards
+import { industries as industryPages } from '../data/nav';
 
 const industries = [
   {
@@ -24,7 +26,7 @@ const industries = [
     heading: 'Airports & aviation',
     body: 'Airlines, ground handlers and the airport each keep their own record of the same flight. A late inbound flight means three phone calls. With strata, ops, crew planning and finance open the same record and see the delay at the same moment.',
     rows: [['Flight schedule', 'All partners'], ['Gate & stand ops', 'Ops control'], ['Ground equipment', 'Station mgmt'], ['Crew rosters', 'Restricted', true]],
-    bar: 'kraft',
+    bar: 'orange',
     top: 0,
   },
   {
@@ -33,16 +35,16 @@ const industries = [
     heading: 'Logistics & cargo',
     body: 'One shipment touches the airline, the forwarder, the warehouse and customs, and each tracks it in its own system. When a customer asks where a pallet is, strata answers from all of them at once and shows where each fact came from.',
     rows: [['Air waybills', 'Forwarders'], ['Warehouse scans', 'Warehouse team'], ['Customs status', 'Brokers'], ['Rates & contracts', 'Finance only']],
-    bar: 'steel',
+    bar: 'kraft',
     top: 30,
   },
   {
     tag: 'IND-03',
     index: '03 / 04',
-    heading: 'Transport & smart cities',
-    body: 'Rail, bus and road operators run on separate timetables and sensors. Delay reports reach planners the next morning. strata puts vehicle locations and ticket taps in one place: the control room sees a late line during the shift, and rider data stays behind the right permissions.',
-    rows: [['Timetables', 'Public'], ['Vehicle telemetry', 'Control room'], ['Ridership', 'Planners'], ['Incident reports', 'Restricted']],
-    bar: 'orange',
+    heading: 'Rail & transit',
+    body: 'The train operator, the track owner and the depot each record the same train in their own systems. One late train starts a dispute over who caused it. With strata, control, depot and finance open one record of each train and settle the cause of each delay the same day.',
+    rows: [['Timetable', 'Public'], ['Train positions', 'Control room'], ['Signalling logs', 'Track owner'], ['Depot records', 'Restricted']],
+    bar: 'steel',
     top: 60,
   },
   {
@@ -51,7 +53,7 @@ const industries = [
     heading: 'Energy & utilities',
     body: 'Meters, grid sensors and maintenance logs describe the same assets from different systems. An asset report used to take a week. With strata, an engineer asks which transformers run above 90% load and gets the list, with maintenance history, in seconds.',
     rows: [['Meter readings', 'Billing team'], ['Grid sensors', 'Operators', true], ['Asset records', 'Engineering'], ['Outage reports', 'All teams']],
-    bar: 'ink',
+    bar: 'sage',
     top: 90,
   },
 ];
@@ -76,6 +78,7 @@ const industries = [
           <div class="card__inspect" data-inspect={JSON.stringify(cardInspect[i])} data-cursor-theme="cream">
             <img class="card__img" src={`/images/inspect/industry-0${i + 1}-photo.jpg`} alt="" width="1352" height="1518" loading="lazy" />
             <canvas class="card__canvas" data-inspect-canvas aria-hidden="true"></canvas>
+            {cardInspect[i].screen && <canvas class="card__canvas card__canvas--screen" data-inspect-screen aria-hidden="true" />}
             <p class="card__spot mono-12 m-mono-10 t-mono-10" data-inspect-tag role="img" aria-label={`${cardInspect[i].spot.label}, ${cardInspect[i].spot.code}`}>
               <span data-label>{cardInspect[i].spot.label}</span>
               <span data-code>{cardInspect[i].spot.code}</span>
@@ -113,6 +116,14 @@ const industries = [
                   </li>
                 </ul>
               </div>
+
+              {/* to the page of this industry (Figma 1094:6099). The industry's name follows "learn more" for a screen
+                  reader and for search, which would otherwise hear the same words on all four cards */}
+              <a class="cta button-14 card__cta" href={industryPages[i].href} data-btn="secondary">
+                <span data-btn-label>learn more</span>
+                <span class="card__cta-about">about {c.heading}</span>
+                <svg class="cta__icon" data-btn-icon aria-hidden="true"><rect /><rect /><rect /><rect /></svg>
+              </a>
             </div>
           </div>
         </div>
@@ -224,9 +235,9 @@ const industries = [
     same amount (a negative margin top), so the cards lie in the page exactly as before: the
     margins only change when each card is let go.
   */
+  /* the colour of the name bar (Figma 783:5664, 7601, 8791, 9839): orange, kraft, steel, sage, all with ink text */
   .card {
-    --bar-bg: var(--kraft);
-    --bar-fg: var(--ink);
+    --bar-bg: var(--orange);
     position: sticky;
     top: calc(var(--top) * 0.1rem);
     margin-bottom: calc((90 - var(--top)) * 0.1rem);
@@ -261,9 +272,9 @@ const industries = [
       padding-bottom: 8rem;
     }
   }
+  .card[data-bar='kraft'] { --bar-bg: var(--kraft); }
   .card[data-bar='steel'] { --bar-bg: var(--steel); }
-  .card[data-bar='orange'] { --bar-bg: var(--orange); }
-  .card[data-bar='ink'] { --bar-bg: var(--ink); --bar-fg: var(--cream); }
+  .card[data-bar='sage'] { --bar-bg: var(--sage); }
 
   .card__media {
     position: relative;
@@ -304,6 +315,10 @@ const industries = [
     height: 100%;
     pointer-events: none;
   }
+  /* the second copy of the dots that Figma lays on top with the Screen blend (data/inspect.ts) */
+  .card__canvas--screen {
+    mix-blend-mode: screen;
+  }
   .card__spot {
     display: flex;
     position: absolute;
@@ -329,7 +344,6 @@ const industries = [
     height: 3rem;
     padding: 0.9rem 1.6rem 0;
     background: var(--bar-bg);
-    color: var(--bar-fg);
     text-align: right;
   }
 
@@ -401,9 +415,20 @@ const industries = [
     color: var(--ink-a60);
   }
 
+  /* 60 under the table (Figma: the 40 gap of the column and 20 over the button). It keeps to the left of the column */
   .card__cta {
     --cta-w: 21.2rem;
+    align-self: flex-start;
     margin-top: 2rem;
+  }
+  /* read out, not seen */
+  .card__cta-about {
+    position: absolute;
+    width: var(--px);
+    height: var(--px);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /*

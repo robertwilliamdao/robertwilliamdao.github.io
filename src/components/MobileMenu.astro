@@ -1,16 +1,15 @@
 ---
-// The open menu of the phone (Figma 686:37990 closed, 686:37679 with the lists folded out). Both
-// "Menu" buttons open it: the hero's and the sticky bar's. A cream sheet over the whole screen: the
-// logo, "close", the titles, and "request a demo". Products and Success stories fold their own list out
-// (either can be open); Solutions (since 2026-12-09, Figma) and "request a demo" are links with the arrow
-// pointing right. The mark at the right of a title is the FAQ's, and the line under an open one is drawn
-// in ink the same way.
+// The open menu of the phone and the tablet (Figma 2026-12-16: phone 1077:62630, tablet 1077:63433; the tablet works
+// as the phone since that day). Every "Menu" button opens it: the hero's, the sticky bar's and the other headers'.
+// A cream sheet over the whole screen: the logo, "close", the titles of the desktop header (src/data/nav.ts) and
+// "request a demo". "Industries 04" folds its four pages out; the others and "request a demo" are links with the
+// arrow pointing right. The mark at the right of a title is the FAQ's, and the line under an open one is drawn in ink
+// the same way.
 // The sheet slides in from the right in pixels (src/scripts/menu-pixels.ts).
-// Behaviour: src/scripts/mobile-menu.ts. Not shown above 767px.
-//
-// The links in the lists have no page to go to, so they are "#" like the ones on the desktop bars.
-import { phoneMenu } from '../data/nav';
+// Behaviour: src/scripts/mobile-menu.ts. Not shown above 1100px.
+import { header } from '../data/nav';
 import FoldMark from './FoldMark.astro';
+const here = Astro.url.pathname.replace(/\/$/, '');
 ---
 
 <div class="mmenu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" inert>
@@ -24,28 +23,27 @@ import FoldMark from './FoldMark.astro';
   <!-- data-lenis-prevent: the page's smooth scroll is stopped while the menu is open; this list still scrolls -->
   <nav class="mmenu__nav" aria-label="Menu" data-lenis-prevent>
     <ul class="mmenu__list">
-      {phoneMenu.map((group, i) => (
+      {header.map((item, i) => (
         <li class="mmenu__item">
-          {group.items ? (
+          {'items' in item ? (
             <>
               <button class="mmenu__row" type="button" aria-expanded="false" aria-controls={`mmenu-sub-${i}`}>
-                <span class="display-30">{group.label}</span>
+                <span class="display-30">{item.label}<span class="sups" aria-hidden="true">{` ${String(item.items.length).padStart(2, '0')}`}</span></span>
                 <FoldMark />
               </button>
               <div class="mmenu__fold" id={`mmenu-sub-${i}`}>
                 <div class="mmenu__fold-inner">
                   <ul class="mmenu__sub body-24">
-                    {group.items.map((label) => (
-                      /* a page that does not exist yet: a link with no address, told to a screen reader as not available */
-                      <li><a role="link" aria-disabled="true" tabindex="0">{label}</a></li>
+                    {item.items.map((page) => (
+                      <li><a href={page.href} aria-current={page.href.replace(/\/$/, '') === here ? 'page' : undefined}>{page.label}</a></li>
                     ))}
                   </ul>
                 </div>
               </div>
             </>
           ) : (
-            <a class="mmenu__row" href={group.href}>
-              <span class="display-30">{group.label}</span>
+            <a class="mmenu__row" href={item.href}>
+              <span class="display-30">{item.label}</span>
               <FoldMark go />
             </a>
           )}
@@ -75,7 +73,7 @@ import FoldMark from './FoldMark.astro';
     overflow: hidden;
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 1100px) {
     .mmenu {
       position: fixed;
       top: 0;
@@ -127,7 +125,7 @@ import FoldMark from './FoldMark.astro';
       color: inherit;
     }
 
-    /* the list scrolls when it is longer than the screen (all three open on a short phone) */
+    /* the list scrolls when it is longer than the screen (industries open on a short phone) */
     .mmenu__nav {
       flex: 1;
       min-height: 0;
@@ -212,6 +210,16 @@ import FoldMark from './FoldMark.astro';
     }
   }
 
+  /* tablet: the header is that of the tablet pages, 50 high with the 18 high wordmark (Figma 1077:63433) */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .mmenu__header {
+      height: 5rem;
+    }
+    .mmenu__logo img {
+      height: 1.8rem;
+    }
+  }
+
   /* iPhone: the sheet runs behind Safari's floating toolbar too, and the list can scroll clear of it (--screen-tail, global.css) */
   @supports (-webkit-touch-callout: none) and (animation-timeline: scroll()) {
     @media (max-width: 767px) {
@@ -224,7 +232,7 @@ import FoldMark from './FoldMark.astro';
     }
   }
 
-  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  @media (max-width: 1100px) and (prefers-reduced-motion: no-preference) {
     .mmenu__fold {
       transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.45s;
     }

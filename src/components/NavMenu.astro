@@ -1,0 +1,154 @@
+---
+// The header item that opens a list: "industries 04" (Figma 1076:56278; the list 1076:59228, its hover 1076:59229).
+// Every desktop header uses it (Hero, SiteNav, PageHeader, Contact). The word is a header link like the others
+// (NavLink.astro: brackets and letter scramble on hover and focus), with the number of pages beside it. A mouse
+// opens the list by resting on the word; a click, tap, Enter or Space opens it too (src/scripts/nav-menu.ts).
+// In the list the line under the pointer (or the keyboard) gets the pixel arrow and the others turn ink/40.
+// Figma has no motion for it; the user asked for it on 2026-12-17: the list unfolds as the contact form's
+// dropdown does, and under the pointer the arrow builds column by column, the letters scramble as a header
+// link's do, and the other lines fade.
+import NavLink from './NavLink.astro';
+import FoldMark from './FoldMark.astro';
+import type { NavLink as Link } from '../data/nav';
+
+interface Props {
+  label: string;
+  items: Link[];
+  /** the list's id, one per header */
+  id: string;
+  /** the header's class for its links */
+  class?: string;
+  [attr: string]: unknown;
+}
+// ...rest carries the header's own style scope to the link, so its rules for links reach this one too
+const { label, items, id, class: className, ...rest } = Astro.props;
+const here = Astro.url.pathname.replace(/\/$/, '');
+// written without line breaks outside the span: the header's list uses white-space: pre
+---
+<span class="navmenu" data-navmenu>
+  <NavLink {...rest} class:list={['mono-14', className]} label={label} count={String(items.length).padStart(2, '0')} aria-expanded="false" aria-controls={id} />
+  <ul class="navmenu__list" id={id} data-cursor-theme="ink">
+    {items.map((item) => (
+      <li>
+        <a class="navmenu__link" href={item.href} aria-label={item.label} aria-current={item.href.replace(/\/$/, '') === here ? 'page' : undefined}>
+          <span aria-hidden="true">{item.label}</span>
+          <FoldMark go />
+        </a>
+      </li>
+    ))}
+  </ul>
+</span>
+
+<script>
+  import { initNavMenus } from '../scripts/nav-menu';
+  initNavMenus();
+</script>
+
+<style>
+  .navmenu {
+    position: relative;
+    display: inline-block;
+    white-space: normal;
+  }
+  /*
+    200 wide, 14 around, 14px lines 12 apart. Its left edge is that of the "[" (the bracket and its space hang
+    0.62em left of the word) and it starts 10 below the word, over the header's line (Figma: word 18..32, list 42).
+    The space around and between the lines belongs to the links (6 over and under each), so there is no dead
+    strip between two rows, and the list itself can fold down to nothing.
+  */
+  .navmenu__list {
+    position: absolute;
+    top: calc(100% + 1rem);
+    left: -0.62em;
+    z-index: 1;
+    width: 20rem;
+    /* a thin edge, so the box stands out from a cream page (user, 2026-12-17) */
+    border: var(--px) solid var(--ink-20);
+    background: var(--cream);
+    color: var(--ink);
+    /* a cream box, also on a dark header */
+    --focus: var(--ink);
+    /* the rows are cut off at the bottom edge while the list unfolds (nav-menu.ts); clip, so nothing scrolls inside */
+    overflow: clip;
+    visibility: hidden;
+  }
+  /* the 10 between the word and the list still counts as the list, so the pointer can cross it */
+  .navmenu.is-open::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: -0.62em;
+    width: 20rem;
+    height: calc(1rem + var(--px));
+  }
+  .navmenu.is-open .navmenu__list,
+  .navmenu.is-folding .navmenu__list {
+    visibility: visible;
+  }
+  /* open: the brackets of the word stay drawn */
+  .navmenu.is-open :global(.navlink__br .v),
+  .navmenu.is-open :global(.navlink__br .t1),
+  .navmenu.is-open :global(.navlink__br .t2) {
+    transform: none;
+  }
+  .navmenu__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    /* 14 around the list, less its line; 6 + 6 make the 12 between two rows */
+    padding: 0.6rem calc(1.4rem - var(--px));
+    white-space: nowrap;
+  }
+  li:first-child .navmenu__link {
+    padding-top: calc(1.4rem - var(--px));
+  }
+  li:last-child .navmenu__link {
+    padding-bottom: calc(1.4rem - var(--px));
+  }
+  /* inside the row: the list clips at its edges */
+  .navmenu__link:focus-visible {
+    outline-offset: calc(-3 * var(--px));
+  }
+  /* the boxes of the scramble (nav-hover.ts) */
+  .navmenu__link :global(.navlink__ch) {
+    display: inline-block;
+    text-align: center;
+    white-space: pre;
+  }
+  /* the arrow is 12 in this list (1076:59229); clipped to nothing until its row is picked out */
+  .navmenu__link :global(.mark) {
+    width: 1.2rem;
+    height: 1.2rem;
+    clip-path: inset(0 100% 0 0);
+  }
+  .navmenu__link:hover :global(.mark),
+  .navmenu__link:focus-visible :global(.mark) {
+    clip-path: inset(0 0 0 0);
+  }
+  .navmenu__list:has(.navmenu__link:hover, .navmenu__link:focus-visible) .navmenu__link:not(:hover, :focus-visible) {
+    color: var(--ink-40);
+  }
+  /* the arrow builds from its tail to its tip, one column of pixels at a time, and leaves quicker than it came */
+  @media (prefers-reduced-motion: no-preference) {
+    .navmenu__link {
+      transition: color 0.25s ease;
+    }
+    .navmenu__link :global(.mark) {
+      transition: clip-path 0.12s steps(5, end);
+    }
+    .navmenu__link:hover :global(.mark),
+    .navmenu__link:focus-visible :global(.mark) {
+      transition: clip-path 0.25s steps(5, end);
+    }
+  }
+  /* a finger on a wide screen: lines 44 high, with no gap between them */
+  @media (pointer: coarse) {
+    .navmenu__list li .navmenu__link {
+      min-height: 44px;
+      padding-block: 0;
+    }
+    .navmenu__list {
+      padding-block: 0.4rem;
+    }
+  }
+</style>

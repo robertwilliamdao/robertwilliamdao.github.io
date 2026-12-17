@@ -30,7 +30,7 @@
 */
 import { gsap } from 'gsap';
 import { SplitText } from './split-text';
-import { cursorReveal, dotReveal, type Fx } from './text-fx';
+import { cursorReveal, dotReveal, PHONE_SPEED, type Fx } from './text-fx';
 import { labelFlip } from './nav-fx';
 import { createHeroGraphic, type HeroGraphic } from './hero-graphic';
 import { isPhone } from './viewport';
@@ -41,8 +41,6 @@ gsap.registerPlugin(SplitText);
 const END_T = 7;
 /** scroll is released here, after the last text and the CTA are in place */
 const UNLOCK_AT = 6;
-/** the phone plays the whole intro this much faster (user, 2026-12-10: about 20% faster). 1 = as on desktop */
-const PHONE_SPEED = 1.2;
 /** the picture's build is over here and the page starts to fill (the first hairline) */
 const BUILD_END = 3.8;
 /** coming back: the headline (4.3 s in the full intro) is pulled to 0.15 s, and the lede, specs and button with it */
@@ -193,7 +191,7 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   /* ---------- the parts ---------- */
   // each item is the link itself (request a demo) or a list item that holds it
   // it writes into the link's word only; the brackets around it (NavLink.astro) stay as they are
-  const navFx: Fx[] = (quick ? [] : navItems).map((item, i) => labelFlip((item.matches('a') ? item : item.querySelector('a')!).querySelector<HTMLElement>('.navlink__word')!, 31 + i));
+  const navFx: Fx[] = (quick ? [] : navItems).map((item, i) => labelFlip((item.matches('a') ? item : item.querySelector('.navlink')!).querySelector<HTMLElement>('.navlink__word')!, 31 + i));
   const title = q('.hero__title');
   const specHead = q('.hero__spec-heading');
   const rows = qa('.hero__spec-row');

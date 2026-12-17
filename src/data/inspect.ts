@@ -49,6 +49,10 @@ export interface InspectData {
   /** added to each colour channel of every dot (0 to 255), to match a lighter layer that Figma draws on top of the
       dots (card 04: a Linear Dodge copy at 30%). Measured against the Figma render, not derived: see the card */
   lift?: number;
+  /** opacity (0 to 1) of a second copy of the dots that Figma lays on top of them with the Screen blend, which makes
+      them brighter (home card 02, aviation cards 1 and 3, logistics cards 1 and 2, the rail and energy cards). Drawn
+      on its own canvas, [data-inspect-screen] */
+  screen?: number;
   /** the two words on the tag: left, and right (the code) */
   spot: { label: string; code: string };
 }
@@ -77,7 +81,7 @@ const card = {
   tag: { x: 128, y: 142, w: 234, h: 26 },
 };
 
-/** in the order of the cards: airports, cargo, transport, energy */
+/** in the order of the cards: airports, cargo, rail and transit, energy */
 export const cardInspect: InspectData[] = [
   {
     ...card,
@@ -90,15 +94,19 @@ export const cardInspect: InspectData[] = [
     ...card,
     seed: 2,
     dots: '/images/inspect/industry-02-dots.png',
-    grid: { x: 142.3, y: 216.37, p: 12.265, cols: 33, rows: 31, size: 7.41 },
-    spot: { label: 'Vessel 4417', code: 'In transit' },
+    // the Maersk truck (Figma 783:5669, read 2026-12-17): the same picture, dots, Screen copy and tag as the second
+    // card of the logistics page, so the two files are copies of network-logistics-02-*
+    grid: { x: 138, y: 179.5, p: 11.765, cols: 35, rows: 35, size: 7.1 },
+    screen: 0.6,
+    spot: { label: 'Truck 218', code: 'Loading' },
   },
   {
     ...card,
     seed: 3,
     dots: '/images/inspect/industry-03-dots.png',
     grid: { x: 141.78, y: 216.34, p: 12.28, cols: 33, rows: 31, size: 7.42 },
-    spot: { label: 'Tram 150B', code: 'On route' },
+    // Figma 783:7603 (read 2026-12-17)
+    spot: { label: '07:42', code: 'Platform 3' },
   },
   {
     ...card,
@@ -110,5 +118,136 @@ export const cardInspect: InspectData[] = [
     lift: 22,
     // Figma's tag for card 04 reads TX-218 / LOAD 92% (it was Tower T-218 / Live)
     spot: { label: 'TX-218', code: 'Load 92%' },
+  },
+];
+
+/**
+ * The three cards of "The network" on an industry page (Figma 1029:2079, the aviation desktop frame, read
+ * 2026-12-16). The block is the same as the home cards (676 x 759, the same cut-out, outline and tag), so the same
+ * `card` numbers apply; the photo, the dot map and the dot grid are the page's own. The dot maps are built from the
+ * dots in Figma: one pixel per dot, each dot's own colour and opacity, on the lattice the dots sit on (no dot is
+ * stacked on another here). Cards 1 and 3 have a Screen copy of their dots on top (50% and 30%), card 2 has none.
+ * The tag words are Figma's, which still read as on the home cards.
+ * Photos: public/images/inspect/network-0N-photo.jpg, 2x renders of Figma's picture layers with the black over
+ * them baked in (25%); dot maps: network-0N-dots.png.
+ */
+export const networkInspect: InspectData[] = [
+  {
+    ...card,
+    seed: 11,
+    dots: '/images/inspect/network-01-dots.png',
+    grid: { x: 138, y: 179.51, p: 11.765, cols: 35, rows: 35, size: 7.11 },
+    screen: 0.5,
+    spot: { label: 'Gate B12', code: 'Live' },
+  },
+  {
+    ...card,
+    seed: 12,
+    dots: '/images/inspect/network-02-dots.png',
+    grid: { x: 196.82, y: 332.44, p: 11.764, cols: 26, rows: 13, size: 7.12 },
+    spot: { label: 'Vessel 4417', code: 'In transit' },
+  },
+  {
+    ...card,
+    seed: 13,
+    dots: '/images/inspect/network-03-dots.png',
+    grid: { x: 138, y: 273.62, p: 11.764, cols: 35, rows: 20, size: 7.11 },
+    screen: 0.3,
+    spot: { label: 'Tram 150B', code: 'On route' },
+  },
+];
+
+/**
+ * The picture blocks of the logistics page's network section (Figma 975:2049): its own photos in
+ * `public/images/inspect/network-logistics-0N-photo.jpg` (the 20/20/30% black baked in) and dot maps built from
+ * the Figma dot squares, with the tag words of the same frame.
+ */
+export const logisticsNetworkInspect: InspectData[] = [
+  {
+    ...card,
+    seed: 11,
+    dots: '/images/inspect/network-logistics-01-dots.png',
+    grid: { x: 134.75, y: 175.87, p: 11.978, cols: 35, rows: 35, size: 7.24 },
+    screen: 0.4,
+    spot: { label: 'BF-20417', code: 'Booked' },
+  },
+  {
+    ...card,
+    seed: 12,
+    dots: '/images/inspect/network-logistics-02-dots.png',
+    grid: { x: 138, y: 179.5, p: 11.765, cols: 35, rows: 35, size: 7.1 },
+    screen: 0.6,
+    spot: { label: 'Truck 218', code: 'Loading' },
+  },
+  {
+    ...card,
+    seed: 13,
+    dots: '/images/inspect/network-logistics-03-dots.png',
+    grid: { x: 137.51, y: 228.84, p: 12.53, cols: 33, rows: 26, size: 7.57 },
+    spot: { label: 'Dock 4', code: 'Open' },
+  },
+];
+
+/**
+ * The picture blocks of the rail transit page (Figma 975:7646): its own photos in
+ * `public/images/inspect/network-rail-0N-photo.jpg` (the 30/35/30% black baked in), dot maps built from the Figma dot
+ * squares, each with its Screen copy, and the tag words of the same frame.
+ */
+export const railNetworkInspect: InspectData[] = [
+  {
+    ...card,
+    seed: 11,
+    dots: '/images/inspect/network-rail-01-dots.png',
+    grid: { x: 138, y: 180.5, p: 11.765, cols: 35, rows: 35, size: 7.11 },
+    screen: 0.25,
+    spot: { label: '07:42', code: 'Platform 3' },
+  },
+  {
+    ...card,
+    seed: 12,
+    dots: '/images/inspect/network-rail-02-dots.png',
+    grid: { x: 138, y: 179.5, p: 11.764, cols: 35, rows: 35, size: 7.11 },
+    screen: 0.6,
+    spot: { label: 'Signal 114', code: 'Clear' },
+  },
+  {
+    ...card,
+    seed: 13,
+    dots: '/images/inspect/network-rail-03-dots.png',
+    grid: { x: 161.53, y: 180.5, p: 11.764, cols: 33, rows: 27, size: 7.11 },
+    screen: 0.6,
+    spot: { label: 'Unit 3204', code: 'Ready 06:10' },
+  },
+];
+
+/**
+ * The picture blocks of the energy page (Figma 975:13243): its own photos in
+ * `public/images/inspect/network-energy-0N-photo.jpg` (the 25% black baked in), dot maps built from the Figma dot
+ * squares, each with its Screen copy, and the tag words of the same frame.
+ */
+export const energyNetworkInspect: InspectData[] = [
+  {
+    ...card,
+    seed: 11,
+    dots: '/images/inspect/network-energy-01-dots.png',
+    grid: { x: 140.92, y: 195.06, p: 13.139, cols: 31, rows: 30, size: 7.93 },
+    screen: 0.5,
+    spot: { label: 'TX-218', code: 'Load 64%' },
+  },
+  {
+    ...card,
+    seed: 12,
+    dots: '/images/inspect/network-energy-02-dots.png',
+    grid: { x: 138, y: 179.01, p: 11.765, cols: 35, rows: 35, size: 7.11 },
+    screen: 0.3,
+    spot: { label: 'Crew 07', code: 'On site' },
+  },
+  {
+    ...card,
+    seed: 13,
+    dots: '/images/inspect/network-energy-03-dots.png',
+    grid: { x: 138.01, y: 179.51, p: 11.765, cols: 35, rows: 35, size: 7.1 },
+    screen: 0.4,
+    spot: { label: 'Feeder 12', code: '1,400 homes on' },
   },
 ];

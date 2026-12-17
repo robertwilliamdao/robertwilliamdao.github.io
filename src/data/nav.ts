@@ -4,27 +4,31 @@ export interface NavLink {
   href: string;
 }
 
-// The two desktop bars, the hero header (Hero.astro) and the sticky bar that comes back on scroll up
-// (SiteNav.astro), and the header of the other pages (PageHeader.astro): Figma 665:1022, 2026-12-08.
-// Each link goes to a section of the home page (user, 2026-12-09): Solutions to "The solution" (the how it
+/** a header item that opens a list of pages, with their number beside its name ("industries 04") */
+export interface NavGroup {
+  label: string;
+  items: NavLink[];
+}
+
+export type NavItem = NavLink | NavGroup;
+
+/** the four industry pages (src/pages/industries/[slug].astro) */
+export const industries: NavLink[] = [
+  { label: 'Aviation', href: '/industries/aviation/' },
+  { label: 'Logistics', href: '/industries/logistics/' },
+  { label: 'Rail & transit', href: '/industries/rail-transit/' },
+  { label: 'Energy', href: '/industries/energy/' },
+];
+
+// One list for every header and for the menu of the phone and the tablet: the hero header (Hero.astro), the sticky
+// bar that comes back on scroll up (SiteNav.astro), the headers of the other pages (PageHeader.astro,
+// Contact.astro) and MobileMenu.astro. Figma, desktop 1076:56278; phone 1077:62630; tablet 1077:63433.
+// The first three go to a section of the home page (user, 2026-12-09): Solutions to "The solution" (the how it
 // works scene), Products to "Four products, one layer", Success stories to the case studies. They start with
 // "/" so the same link works from every page; src/scripts/anchor-scroll.ts does the scrolling.
-export const header: NavLink[] = [
+export const header: NavItem[] = [
   { label: 'Solutions', href: '/#how-it-works' },
   { label: 'Products', href: '/#products' },
   { label: 'Success stories', href: '/#case-studies' },
-];
-
-// the phone menu (MobileMenu.astro, Figma 686:37990 closed, 686:37679 folded out, as of 2026-12-09): a title
-// with `items` folds its list out; a title with `href` is a link with the arrow, like "request a demo".
-// Solutions is a link to its section (the same one as in the header) and has no list on the phone.
-export interface PhoneMenuGroup {
-  label: string;
-  items?: string[];
-  href?: string;
-}
-export const phoneMenu: PhoneMenuGroup[] = [
-  { label: 'Products', items: ['Foundation', 'Marketplace', 'Governance', 'AI Agents'] },
-  { label: 'Solutions', href: '/#how-it-works' },
-  { label: 'Success stories', items: ['Torvane Aviation', 'Quillon Grid', 'Brennick Freight', 'Tessaly Transit'] },
+  { label: 'Industries', items: industries },
 ];

@@ -1,8 +1,8 @@
 /*
-  The open menu of the phone (MobileMenu.astro). Any [data-menu-open] button opens it; "Close", the
-  Escape key or a link closes it. While it is open the page behind does not scroll and cannot be
-  reached with the keyboard, and focus goes back to the button that opened it. Each title folds its
-  own list out and back, so any number can be open; they are all folded back once the menu is gone.
+  The open menu of the phone and the tablet (MobileMenu.astro). Any [data-menu-open] button opens it; "Close",
+  the Escape key or a link closes it. While it is open the page behind does not scroll and cannot be
+  reached with the keyboard, and focus goes back to the button that opened it. A title with a list folds it
+  out and back; it is folded back once the menu is gone.
   It slides in from the right in pixels and leaves the same way (menu-pixels.ts).
   The word in the top right corner turns letter by letter from "Menu" into "Close" with it, and back
   (user, 2026-12-10). The page's "Menu" and the sheet's "Close" sit on the same spot, so both show the
@@ -89,6 +89,10 @@ export function initMobileMenu(menu: HTMLElement) {
     from?.focus({ preventScroll: true });
   };
   close.addEventListener('click', shut);
+  // a tablet turned on its side can pass into the desktop layout, which has no menu: let the page go
+  window.matchMedia('(min-width: 1101px)').addEventListener('change', (e) => {
+    if (e.matches && isOpen()) set(false);
+  });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isOpen()) shut();
   });

@@ -1,0 +1,381 @@
+---
+// "Problem" and "With strata": five texts beside one drawn airport that plays a story for each. The scenes and the
+// copy are from the user's file (reference/industry-story/aviation-layout.html, 2026-12-13); the frame around them
+// is Figma 982:344: a 1px line 20 from the top and from the bottom, the 4th column's line between the halves and,
+// on a desktop, one more down the page margin, with the texts in the middle between those two (user, 2026-12-14).
+// The file's kraft tabs are left out (user, 2026-12-13).
+// Desktop: one screen-tall pane stays put while the texts ride up on the left (src/scripts/industry-story.ts). The
+// page pulls the next section up under its last screen ([slug].astro). Tablet (Figma 1001:37990): the same held
+// pane, the drawn scene on top and under it the texts in a row that slides sideways as the page scrolls, the line
+// between them filling as far as you have come; no break-up (user, 2026-12-14). Reduced motion: each text with a
+// still of its scene, one after another. Phone (Figma 992:17719): the texts alone, one under another beside a line
+// down the page margin that fills as you scroll (the drawing for the phone has not come yet). Labels, titles and
+// body texts are written in as on the rest of the site, except on a tablet, where they only go from dim to full.
+import type { Industry } from '../../data/industries';
+
+interface Props {
+  story: Industry['story'];
+}
+const { story } = Astro.props;
+const two = (n: number) => String(n).padStart(2, '0');
+// "01 / 03": counted among the texts with the same label
+const texts = story.blocks.map((b, i) => ({
+  ...b,
+  at: story.blocks.slice(0, i + 1).filter((o) => o.label === b.label).length,
+  of: story.blocks.filter((o) => o.label === b.label).length,
+  ours: b.label !== story.blocks[0].label,
+}));
+---
+
+<section class="istory" data-scene={story.scene}>
+  <div class="istory__pane">
+    <div class="istory__gfx" aria-hidden="true"><canvas></canvas></div>
+    <div class="istory__col">
+      <div class="istory__stack">
+        {texts.map((b) => (
+          <article class:list={['istory__block', { 'istory__block--ours': b.ours }]}>
+            <img class="istory__still" src={b.still} alt="" width="1015" height="940" loading="lazy" />
+            <p class="istory__index mono-14" data-reveal="eyebrow">
+              <span class="istory__label">{b.label}</span>
+              <span>{two(b.at)} / {two(b.of)}</span>
+            </p>
+            <h2 class="istory__title display-44 m-display-36 t-display-36" data-reveal="headline" set:html={b.title.replaceAll('\n', ' <br />')} />
+            <p class="istory__body body-20 m-body-16-medium t-body-16-medium" data-reveal="body">{b.body}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+    <span class="istory__line istory__line--top" aria-hidden="true"></span>
+    <span class="istory__line istory__line--foot" aria-hidden="true"></span>
+    <span class="istory__line istory__line--split" aria-hidden="true"></span>
+    <span class="istory__line istory__line--side" aria-hidden="true"></span>
+    <!-- phone and tablet: a line that is bright as far as you have come (down the margin, or over the row of texts) -->
+    <span class="istory__progress" aria-hidden="true"><i></i></span>
+  </div>
+  <!-- the scroll the texts use and the still moment after them, then the length of the break-up -->
+  <div class="istory__run" aria-hidden="true"></div>
+  <div class="istory__exit" aria-hidden="true"></div>
+</section>
+
+<script>
+  // phone: the line down the margin fills as the one of "How we start" does on a wider screen
+  import { followLine } from '../../scripts/scroll-fill';
+  import { isPhone } from '../../scripts/viewport';
+  import { later } from '../../scripts/defer';
+  if (isPhone()) {
+    document.querySelectorAll<HTMLElement>('.istory').forEach((el) => later(() => followLine(el, el)));
+  }
+</script>
+
+<style>
+  .istory {
+    position: relative;
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  /* plain (phone, tablet, reduced motion): a still and its text, one after another */
+  .istory__gfx,
+  .istory__line,
+  .istory__progress,
+  .istory__run,
+  .istory__exit {
+    display: none;
+  }
+  .istory__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6.4rem;
+    padding: 6.4rem var(--grid-margin);
+  }
+  .istory__block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2rem;
+  }
+  .istory__still {
+    width: 100%;
+    max-width: 101.5rem;
+    height: auto;
+  }
+  /*
+    The stills are for reduced motion (and a page with no script). When the scene plays they are hidden anyway,
+    but not until the script has run: until then a lazy image near the screen is fetched, and the three SVGs
+    (800 KB) were parsed on the main thread while the hero's text came in (a stutter, 2026-12-15). Hidden from the
+    start, they are never fetched.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    .istory__still {
+      display: none;
+    }
+  }
+  /* a title's own break is for the phone */
+  .istory__title :global(br) {
+    display: none;
+  }
+  .istory__index {
+    display: flex;
+    gap: 1.2rem;
+    /* keeps its line while the letters are still being typed */
+    min-height: 1em;
+  }
+  .istory__label,
+  .istory__body {
+    color: var(--cream-a60);
+  }
+  .istory__block--ours .istory__label {
+    color: var(--orange);
+  }
+
+  /* desktop and tablet with motion (industry-story.ts adds .is-live): the pane is held and the texts ride through it */
+  .is-live .istory__pane {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--ink);
+  }
+  .is-live .istory__run,
+  .is-live .istory__exit,
+  .is-live .istory__line,
+  .is-live .istory__gfx {
+    display: block;
+  }
+  /* as long as The solution's break-up on the home page (--sol-exit) */
+  .is-live .istory__exit {
+    height: 100rem;
+  }
+  .is-live .istory__still {
+    display: none;
+  }
+  /* the scene: from the 4th column's line to the page edge, between the two lines */
+  .is-live .istory__gfx {
+    position: absolute;
+    top: var(--grid-margin);
+    right: 0;
+    bottom: calc(var(--grid-margin) + 2 * var(--px));
+    width: calc(100% - (var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter)));
+    overflow: hidden;
+  }
+  .istory__gfx canvas {
+    display: block;
+  }
+  /* the texts: between the margin's line and the 4th column's, cut at the other two */
+  .is-live .istory__col {
+    position: absolute;
+    top: calc(var(--grid-margin) + 2 * var(--px));
+    bottom: calc(var(--grid-margin) + 2 * var(--px));
+    left: var(--grid-margin);
+    width: calc(4 * var(--grid-col) + 3 * var(--grid-gutter));
+    overflow: hidden;
+  }
+  .is-live .istory__stack {
+    position: absolute;
+    top: 0;
+    left: calc(50% - 19rem);
+    /* Figma's text width: the lines break the same at every screen size */
+    width: 38rem;
+    gap: 40rem;
+    padding: 0;
+  }
+  .is-live .istory__block {
+    opacity: 0.3;
+    transition: opacity 0.6s;
+  }
+  .is-live .istory__block:global(.lit) {
+    opacity: 1;
+  }
+  /* Figma: 20 under the label, 32 under the title */
+  .is-live .istory__body {
+    margin-top: 1.2rem;
+  }
+  .is-live .istory__line {
+    position: absolute;
+    z-index: 4;
+    background: var(--cream-20);
+    pointer-events: none;
+  }
+  .istory__line--top,
+  .istory__line--foot {
+    right: 0;
+    left: 0;
+    height: var(--px);
+  }
+  .istory__line--top {
+    top: var(--grid-margin);
+  }
+  .istory__line--foot {
+    bottom: var(--grid-margin);
+  }
+  /* the 4th column's line, which carries on from the statement above */
+  .is-live .istory__line--split {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + var(--px));
+    border-right: var(--px) solid var(--cream-20);
+    background: none;
+  }
+  /* the line down the page margin, the whole height of the pane: desktop only */
+  .is-live .istory__line--side {
+    display: none;
+  }
+  @media (min-width: 1101px) {
+    .is-live .istory__line--side {
+      display: block;
+      top: 0;
+      bottom: 0;
+      left: var(--grid-margin);
+      width: var(--px);
+    }
+  }
+  /* the pixels that are about to go as the section leaves (pixel-breakup.ts) */
+  .istory__pane > :global(.sol__beat) {
+    position: absolute;
+    z-index: 5;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  /*
+    Tablet (834 x 984 frame): the drawing fills the screen down to the row of texts, which is 258 tall: its line,
+    40, the text (320 wide, the next one 200 on, dim: Figma has 120, the user asked for more), and the foot of
+    the screen.
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .is-live .istory__pane {
+      display: flex;
+      flex-direction: column;
+    }
+    .is-live .istory__gfx {
+      position: relative;
+      top: auto;
+      right: auto;
+      bottom: auto;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+    .istory__gfx canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .is-live .istory__col {
+      position: relative;
+      top: auto;
+      bottom: auto;
+      left: auto;
+      flex: none;
+      width: 100%;
+      height: calc(25.8rem + env(safe-area-inset-bottom, 0px));
+    }
+    .is-live .istory__stack {
+      top: 4rem;
+      left: var(--grid-margin);
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 20rem;
+      width: max-content;
+    }
+    .is-live .istory__block {
+      flex: none;
+      width: 32rem;
+      opacity: 0.2;
+    }
+    .is-live .istory__block:global(.lit) {
+      opacity: 1;
+    }
+    /* Figma: 24 under the title */
+    .is-live .istory__body {
+      margin-top: 0.4rem;
+    }
+    .is-live .istory__line,
+    .is-live .istory__exit {
+      display: none;
+    }
+    .is-live .istory__progress {
+      display: block;
+      position: absolute;
+      right: 0;
+      bottom: calc(25.8rem + env(safe-area-inset-bottom, 0px) - var(--px));
+      left: 0;
+      height: var(--px);
+      background: var(--cream-20);
+    }
+    .is-live .istory__progress i {
+      position: absolute;
+      inset: 0;
+      background: var(--cream);
+      transform: scaleX(var(--fill, 0.2));
+      transform-origin: left;
+    }
+  }
+
+  /* reduced motion on a desktop: the text on the left of its still, as in the live layout */
+  @media (min-width: 1101px) {
+    .istory:not(.is-live) .istory__stack {
+      padding-left: calc(var(--grid-margin) + 4.8rem);
+    }
+    .istory:not(.is-live) .istory__block {
+      display: grid;
+      grid-template-columns: 38rem minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      column-gap: var(--grid-gutter);
+    }
+    .istory:not(.is-live) .istory__still {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+    }
+  }
+
+  /*
+    Phone (Figma 992:17719): 48 above and 80 below, the texts 100 apart, 20 right of the line and 326 wide.
+    16 from the label to the title, 24 to the body.
+  */
+  @media (max-width: 767px) {
+    .istory {
+      border-top: var(--px) solid var(--cream-20);
+    }
+    .istory__stack {
+      gap: 10rem;
+      padding: 4.8rem var(--grid-margin) 8rem calc(var(--grid-margin) + 2rem);
+    }
+    .istory__block {
+      gap: 0;
+      max-width: 32.6rem;
+    }
+    .istory__still {
+      display: none;
+    }
+    .istory__title {
+      margin-top: 1.6rem;
+    }
+    .istory__title :global(br) {
+      display: inline;
+    }
+    .istory__body {
+      margin-top: 2.4rem;
+    }
+    .istory__progress {
+      display: block;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--grid-margin);
+      width: var(--px);
+      background: var(--cream-20);
+    }
+    .istory__progress i {
+      position: absolute;
+      inset: 0;
+      background: var(--cream);
+      transform: scaleY(var(--fill, 0.2));
+      transform-origin: top;
+    }
+  }
+</style>

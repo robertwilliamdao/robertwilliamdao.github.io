@@ -126,6 +126,7 @@ import FoldMark from './FoldMark.astro';
   }
   /* a 5px square, as before every other tag (user, 2026-12-10; the desktop frame draws a 6px dot) */
   .faq__label i {
+    display: var(--eyebrow-mark); /* off for now (global.css) */
     width: calc(5 * var(--px));
     height: calc(5 * var(--px));
     background: var(--orange);

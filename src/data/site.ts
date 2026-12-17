@@ -16,4 +16,4 @@ export const site = {
 };
 
 /** the pages a search engine should list (sitemap.xml); the 404 page is left out */
-export const pages = ['/', '/contact/', '/privacy/'];
+export const pages = ['/', '/contact/', '/privacy/', '/industries/aviation/', '/industries/logistics/', '/industries/rail-transit/', '/industries/energy/'];

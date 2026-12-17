@@ -20,6 +20,7 @@
 // the links are shared with the sticky bar (SiteNav.astro)
 import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
+import NavMenu from './NavMenu.astro';
 
 const specs = [
   ['Data moved', 'None'],
@@ -45,9 +46,7 @@ const specs = [
     <nav class="hero__nav hero__nav--primary mono-14" aria-label="Primary">
       <ul>
         {header.map((item) => (
-          <li class="hero__nav-item">
-            <NavLink class="hero__nav-link" href={item.href} label={item.label} />
-          </li>
+          <li class="hero__nav-item">{'items' in item ? <NavMenu class="hero__nav-link" id="navmenu-hero" label={item.label} items={item.items} /> : <NavLink class="hero__nav-link" href={item.href} label={item.label} />}</li>
         ))}
       </ul>
     </nav>
@@ -56,7 +55,7 @@ const specs = [
       <NavLink class="hero__nav-link hero__nav-item" href="/contact" label="Request a demo" data-demo-trigger />
     </div>
 
-    <!-- phone only: opens MobileMenu.astro -->
+    <!-- phone and tablet: opens MobileMenu.astro -->
     <button type="button" class="hero__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
   </header>
 
@@ -189,7 +188,7 @@ const specs = [
   /* ---------- header ---------- */
   .hero__header {
     position: relative;
-    z-index: 1;
+    z-index: 2; /* the industries list (NavMenu.astro) opens over the column under it */
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -445,26 +444,31 @@ const specs = [
   .hero__menu {
     display: none;
   }
+  /* phone and tablet: the header is the logo and "menu" (Figma 783:58113; user, 2026-12-16: the tablet works as the phone) */
+  @media (max-width: 1100px) {
+    .hero__header {
+      display: flex;
+      justify-content: space-between;
+    }
+    .hero__nav,
+    .hero__nav-right {
+      display: none;
+    }
+    .hero__menu {
+      display: block;
+    }
+  }
   @media (max-width: 767px) {
     .hero {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: calc(39 * var(--u)) minmax(0, 1fr) auto;
     }
-    .hero__header {
-      display: flex;
-      justify-content: space-between;
-    }
     .hero__logo img {
       width: auto;
       height: calc(13.9 * var(--u)); /* the height of the wordmark of 690:47641 at the phone frame's share of the desktop one */
     }
-    .hero__nav,
-    .hero__nav-right,
     .hero__specs {
       display: none;
-    }
-    .hero__menu {
-      display: block;
     }
     .hero__graphic {
       grid-row: 2;
@@ -535,19 +539,11 @@ const specs = [
 
   /*
     ---------- tablet (Figma 697:59359, 834x984) ----------
-    The header is one row spread across the page: logo, links, "request a demo" without its brackets.
-    The left column is 360 of 834, the picture takes the rest.
+    The left column is 360 of 834, the picture takes the rest. (The header is the logo and "menu", above.)
   */
   @media (min-width: 768px) and (max-width: 1100px) {
     .hero {
       grid-template-columns: calc(var(--vw, 1vw) * 36000 / 834) minmax(0, 1fr);
-    }
-    .hero__header {
-      display: flex;
-      justify-content: space-between;
-    }
-    .hero__nav-right :global(.navlink__br) {
-      display: none;
     }
     .hero__lede {
       width: auto;

@@ -31,7 +31,10 @@ export function initRevealDepth(root: HTMLElement) {
     queued = false;
     // .reveal starts at the top of the page, so its top edge moves up by the scrolled distance
     const span = isTablet() ? under.querySelector<HTMLElement>('.airport')!.offsetHeight : hero.offsetHeight;
-    const p = clamp(-root.getBoundingClientRect().top / span);
+    // a hero taller than the screen (an industry page's, on a desktop) is read first: it starts to leave once
+    // its foot is on screen. The home hero is one screen tall, so it leaves from the first pixel
+    const lead = isTablet() ? 0 : Math.max(0, hero.offsetHeight - window.innerHeight);
+    const p = clamp((-root.getBoundingClientRect().top - lead) / (span - lead));
     if (p === last) return;
     last = p;
     const rest = 1 - p;

@@ -15,6 +15,7 @@
 // user asked on 2026-12-09: the line under it turns ink, no box around it).
 import { header } from '../data/nav';
 import NavLink from './NavLink.astro';
+import NavMenu from './NavMenu.astro';
 import FoldMark from './FoldMark.astro';
 
 const info = [
@@ -35,9 +36,7 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
   <nav class="cp__nav" aria-label="Primary">
     <ul>
       {header.map((item) => (
-        <li class="cp__nav-item">
-          <NavLink href={item.href} label={item.label} />
-        </li>
+        <li class="cp__nav-item">{'items' in item ? <NavMenu id="navmenu-contact" label={item.label} items={item.items} /> : <NavLink href={item.href} label={item.label} />}</li>
       ))}
     </ul>
   </nav>
@@ -46,7 +45,7 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
     <NavLink href="/contact" label="Request a demo" aria-current="page" />
   </div>
 
-  <!-- phone only, as in the hero header: opens MobileMenu.astro (the page file puts it on the page) -->
+  <!-- phone and tablet, as in the hero header: opens MobileMenu.astro (the page file puts it on the page) -->
   <button type="button" class="cp__menu mono-14" data-menu-open aria-expanded="false" aria-controls="mobile-menu">Menu</button>
 </header>
 
@@ -176,6 +175,9 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
 <style>
   /* ---------- header: the hero's header (logo, three links, request a demo), hairline in ink/20 ---------- */
   .cp__header {
+    /* over the page under it, for the industries list (NavMenu.astro) */
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     align-items: center;
@@ -690,17 +692,23 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
   .cp__menu {
     display: none;
   }
-  @media (min-width: 768px) and (max-width: 1100px) {
+  /* phone and tablet: the header is the logo and "menu" (user, 2026-12-16: the tablet works as the phone) */
+  @media (max-width: 1100px) {
     .cp__header {
       display: flex;
       justify-content: space-between;
-      height: 5.1rem;
     }
-    .cp__nav-item + .cp__nav-item::before {
-      content: '   /   ' / '';
-    }
-    .cp__nav-right :global(.navlink__br) {
+    .cp__nav,
+    .cp__nav-right {
       display: none;
+    }
+    .cp__menu {
+      display: block;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .cp__header {
+      height: 5.1rem;
     }
 
     .cp__body {
@@ -766,21 +774,12 @@ const roles = ['Executive', 'Operations', 'Data and analytics', 'Engineering', '
   */
   @media (max-width: 767px) {
     .cp__header {
-      display: flex;
-      justify-content: space-between;
       height: 3.9rem;
       border-bottom-color: var(--ink);
     }
     .cp__logo img {
       width: auto;
       height: 1.41rem;
-    }
-    .cp__nav,
-    .cp__nav-right {
-      display: none;
-    }
-    .cp__menu {
-      display: block;
     }
 
     .cp__body {

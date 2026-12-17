@@ -1,0 +1,399 @@
+---
+// "One layer for three parties": a card per party. Figma 907:2237. The cards behave like the industry cards
+// of the home page (Industries.astro, annotation "cho sticky motion y hệt như industries ở home"): on a desktop
+// they stick with tops 0 / 30 / 60, each glides into its pin (smooth-pin.ts), the last one does not stick, all
+// leave together, and the name in the coloured bar builds when a card has reached its place (industries-pin.ts).
+// The picture of a card is the same image block as there (inspect.ts). Tablet and phone: a plain list (phone:
+// Figma 943:18667).
+import type { Industry } from '../../data/industries';
+
+interface Props {
+  network: Industry['network'];
+}
+const { network } = Astro.props;
+const two = (n: number) => String(n).padStart(2, '0');
+const last = network.parties.length - 1;
+---
+
+<section class="net" aria-labelledby="net-title">
+  <div class="net__head">
+    <p class="section-label mono-14"><span class="section-label__text">{network.label}</span></p>
+    <h2 class="net__headline display-80 m-display-48 t-display-56" id="net-title" data-reveal="headline" set:html={network.headline.replaceAll('\n', ' <br />')} />
+    <p class="net__note body-20 m-body-18-medium t-body-20">{network.note}</p>
+  </div>
+
+  <div class="net__stack" style={`--last: ${last * 30}`}>
+    {network.parties.map((p, i) => (
+      <article class="card" style={`--top: ${i * 30}`}>
+        <div class="card__media">
+          <div class="card__inspect" data-inspect={JSON.stringify(p.inspect)} data-cursor-theme="cream">
+            <img class="card__img" src={p.photo} alt="" width="1352" height="1518" loading="lazy" decoding="async" fetchpriority="low" />
+            <canvas class="card__canvas" data-inspect-canvas aria-hidden="true"></canvas>
+            {p.inspect.screen && <canvas class="card__canvas card__canvas--screen" data-inspect-screen aria-hidden="true" />}
+            <p class="card__spot mono-12 m-mono-10 t-mono-10" data-inspect-tag role="img" aria-label={`${p.inspect.spot.label}, ${p.inspect.spot.code}`}>
+              <span data-label>{p.inspect.spot.label}</span>
+              <span data-code>{p.inspect.spot.code}</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="card__text">
+          <!-- decoration: the card's own index and name are the text below -->
+          <p class="card__bar mono-12" aria-hidden="true"><span class="card__bar-text">Party {two(i + 1)}</span></p>
+
+          <div class="card__inner">
+            <div class="card__heading">
+              <p class="card__index mono-14 m-mono-12 t-mono-12"><span>Party-{two(i + 1)}</span><span>{two(i + 1)} / {two(network.parties.length)}</span></p>
+              <h3 class="card__title display-64 m-display-36 t-display-40">{p.name}</h3>
+            </div>
+
+            <div class="card__detail">
+              <p class="card__body body-20 m-body-18-medium t-body-16-medium">{p.description}</p>
+
+              <div class="table mono-14 t-mono-12 corners">
+                <p class="table__head"><span>Data</span><span>Status</span></p>
+                <ul class="table__rows">
+                  {p.rows.map(([label, value]) => (
+                    <li class="spec-row">
+                      <span>{label}</span>
+                      <span class="spec-row__leader" aria-hidden="true"></span>
+                      <span class:list={{ 'is-hot': value === 'Private' }}>{value}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+  <!-- the side lines and the middle line run on under the last card to the end of the section -->
+  <div class="net__tail" aria-hidden="true"></div>
+</section>
+
+<script>
+  // the same wiring as the home page's industry cards (Industries.astro)
+  import { initIndustriesPin } from '../../scripts/industries-pin';
+  import { initSmoothPin } from '../../scripts/smooth-pin';
+  import { mountInspect } from '../../scripts/inspect';
+  import type { InspectData } from '../../data/inspect';
+  import { later } from '../../scripts/defer';
+
+  document.querySelectorAll<HTMLElement>('.net').forEach((root) => {
+    later(() => initIndustriesPin(root));
+    root.querySelectorAll<HTMLElement>('.card').forEach((card) => {
+      const host = card.querySelector<HTMLElement>('.card__inspect[data-inspect]');
+      if (host) later(() => mountInspect(host, JSON.parse(host.dataset.inspect!) as InspectData));
+    });
+    const stack = root.querySelector<HTMLElement>('.net__stack');
+    if (!stack) return;
+    later(() => {
+      const cards = [...root.querySelectorAll<HTMLElement>('.card')];
+      cards.slice(0, -1).forEach((card, i) => {
+        initSmoothPin({
+          panel: card,
+          naturalTop: () => stack.getBoundingClientRect().top + i * card.offsetHeight,
+          top: () => parseFloat(getComputedStyle(card).top) || 0,
+          end: stack,
+          exit: false,
+          limit: stack,
+        });
+      });
+    });
+  });
+</script>
+
+<style>
+  .net {
+    padding-top: 18rem;
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .net__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    padding: 0 var(--grid-margin);
+  }
+  .net__note {
+    max-width: 67.7rem;
+  }
+  .net__stack {
+    margin-top: 8.3rem;
+  }
+
+  /* the sticking and the leaving together: the same two margins as Industries.astro, for any number of cards */
+  .card {
+    display: grid;
+    position: sticky;
+    top: calc(var(--top) * 0.1rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 82rem;
+    margin-bottom: calc((var(--last) - var(--top)) * 0.1rem);
+    padding: 0 var(--grid-margin);
+    border-top: var(--px) solid var(--ink-20);
+    background: var(--cream);
+  }
+  .card + .card {
+    margin-top: calc((var(--top) - 30 - var(--last)) * 0.1rem);
+  }
+  /* the side lines of a card: the page margin on both sides, and the middle */
+  .card__media {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 3rem;
+    border-left: var(--px) solid var(--ink-20);
+  }
+  .card__text {
+    position: relative;
+    min-width: 0;
+    padding: 6rem;
+    border-right: var(--px) solid var(--ink-20);
+    border-left: var(--px) solid var(--ink-20);
+  }
+  .net__tail {
+    position: relative;
+    height: 9rem;
+    margin: 0 var(--grid-margin);
+    border-right: var(--px) solid var(--ink-20);
+    border-left: var(--px) solid var(--ink-20);
+  }
+  /* the middle line carries on into the decisions section under it (user, 2026-12-13) */
+  .net__tail::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: var(--px) solid var(--ink-20);
+  }
+
+  /* the picture block (inspect.ts), as on the home page */
+  .card__inspect {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--ink);
+    /* the Screen dots blend with this block's own photo and nothing behind it */
+    isolation: isolate;
+  }
+  .card__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .card__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .card__canvas--screen {
+    mix-blend-mode: screen;
+  }
+  .card__spot {
+    display: flex;
+    position: absolute;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.2rem;
+    color: var(--ink);
+    white-space: nowrap;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .card__bar {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3rem;
+    padding: 0.9rem 1.6rem 0;
+    background: var(--kraft);
+    text-align: right;
+  }
+  .card__bar-text {
+    display: inline-block;
+    white-space: nowrap;
+    text-align: left;
+  }
+  .net.is-armed .card:not(.is-stuck) .card__bar-text {
+    visibility: hidden;
+  }
+
+  .card__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 8rem;
+    max-width: 61.5rem;
+  }
+  .card__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .card__index {
+    display: flex;
+    gap: 1.2rem;
+  }
+  .card__index span:first-child {
+    color: var(--ink-a60);
+  }
+  /* only the tablet counts the parties ("01 / 03"); desktop and phone name one */
+  .card__index span + span {
+    display: none;
+  }
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .card__index span + span {
+      display: inline;
+    }
+  }
+  .card__detail {
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+    padding-left: 8rem;
+  }
+  .card__body {
+    max-width: 48rem;
+  }
+
+  .table {
+    --corner-color: var(--orange);
+    --corner-size: calc(12 * var(--px));
+    --leader-color: var(--ink-a60);
+    --leader-h: 1em;
+    --leader-y: round(calc(10em / 14), 1px);
+    width: 36rem;
+    max-width: 100%;
+    padding: 1.6rem;
+    border: var(--px) solid var(--ink-20);
+    white-space: nowrap;
+  }
+  .table__head {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 0.6rem;
+    color: var(--ink-a60);
+  }
+  .table .spec-row > span:last-child {
+    text-align: right;
+  }
+  .table .is-hot {
+    color: var(--orange);
+  }
+
+  /* tablet and phone: as the home page's cards there, nothing sticks and there is no bar */
+  @media (max-width: 1100px) {
+    .net {
+      padding-top: 8rem;
+    }
+    .net__stack {
+      margin-top: 4rem;
+    }
+    .card,
+    .card + .card {
+      position: static;
+      height: auto;
+      margin: 0 var(--grid-margin);
+      padding: 2.4rem 0;
+    }
+    .card__media {
+      height: 46rem;
+      padding: 0;
+      border-left: 0;
+    }
+    .card__text {
+      padding: 0 0 0 3.2rem;
+      border: 0;
+    }
+    .card__spot {
+      --tag-wide: 1.2;
+      min-height: 2rem;
+      padding: 0 0.8rem;
+    }
+    .card__bar,
+    .net__tail {
+      display: none;
+    }
+    .card__inner {
+      gap: 3.2rem;
+    }
+    .card__detail {
+      gap: 2.4rem;
+      padding-left: 0;
+    }
+  }
+  /* tablet (Figma 946:22923): 80 above and below, the header 20 apart and 56 over the first card; a card is the
+     420 picture and 32 to its words, 24 over and under, the last one ending with its picture */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .net {
+      padding-bottom: 8rem;
+    }
+    .net__head {
+      gap: 2rem;
+    }
+    .net__note {
+      max-width: 59.1rem;
+    }
+    .net__stack {
+      margin-top: 5.6rem;
+    }
+    /* the two columns of the home page's tablet cards, so the picture and its inspection box are the same
+       size there and here at every tablet width (user, 2026-12-16: home's size, not the frame's) */
+    .card,
+    .card + .card {
+      grid-template-columns: minmax(0, 420fr) minmax(0, 374fr);
+    }
+    .card + .card:last-child {
+      padding-bottom: 0;
+    }
+  }
+  /* phone: 48 above and below; the header 20 apart and 44 over the first card; a card 369 wide, its text 24
+     under the picture, a line between two cards */
+  @media (max-width: 767px) {
+    /* the last card keeps its own 24 under the table, as drawn */
+    .net {
+      padding-top: 4.8rem;
+      padding-bottom: 4.8rem;
+    }
+    .net__head {
+      gap: 2rem;
+    }
+    .net__stack {
+      margin-top: 4.4rem;
+    }
+    .card,
+    .card + .card {
+      display: flex;
+      flex-direction: column;
+      gap: 2.4rem;
+    }
+    .card:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+    .card__media {
+      height: 39.3rem;
+    }
+    .card__text {
+      padding: 0;
+    }
+    .card__heading {
+      gap: 1.6rem;
+    }
+    .card__inner {
+      gap: 2.4rem;
+    }
+    .table {
+      width: 100%;
+    }
+  }
+</style>

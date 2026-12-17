@@ -10,6 +10,8 @@
 //   under the open case fills its row, and draws in and out on a change (CSS in CaseStudies.astro).
 // - Only cases with content can be opened (a case without content has a disabled menu button).
 // - On the phone and the tablet a tap also takes the page back up to the start of that case (user, 2026-12-10).
+// - The footer's "Success stories" open a case from outside (the "case-open" event and data-open on the section,
+//   anchor-scroll.ts).
 // - When another case opens, everything that differs changes with a short animation: the two
 //   charts (case-charts-anim.ts) and the words, numbers and photo (case-text-anim.ts). The menu
 //   tab only fades its colour (CSS in CaseStudies.astro). With prefers-reduced-motion the case
@@ -93,8 +95,8 @@ export function initCaseMenu(root: HTMLElement) {
     return true;
   };
 
-  /** show case i: the menu state and its panels; tapped = the reader asked for it (false for the first one, at load) */
-  const show = (i: number, tapped: boolean) => {
+  /** show case i: the menu state and its panels; tapped = the reader picked it here; animate = false at load */
+  const show = (i: number, tapped: boolean, animate = true) => {
     const openPanel = (cls: string) => panels.find((p) => p.classList.contains(cls) && !p.hidden) ?? null;
     const before = openPanel('cases__main');
     const beforeCtx = openPanel('cases__context');
@@ -119,7 +121,7 @@ export function initCaseMenu(root: HTMLElement) {
     });
     // another case opened: everything that differs changes from what was on screen
     const after = openPanel('cases__main');
-    if (before && after && before !== after && !reduce.matches) {
+    if (animate && before && after && before !== after && !reduce.matches) {
       animateCaseCharts(after, before);
       animateCaseText({ main: after, ctx: openPanel('cases__context') }, { main: before, ctx: beforeCtx });
     }
@@ -275,7 +277,24 @@ export function initCaseMenu(root: HTMLElement) {
     { threshold: 0 },
   ).observe((isPhone() || isTablet()) && body ? body : list); // phone and tablet: the list is folded away until it is asked for
 
-  show(index, false);
+  /* ---------- a case asked for from outside the menu (the footer, anchor-scroll.ts) ---------- */
+  const indexOf = (id: string | undefined) => buttons.findIndex((b) => b.dataset.caseId === id && !b.disabled);
+  root.addEventListener('case-open', (e) => {
+    const { id, byKey } = (e as CustomEvent<{ id: string; byKey: boolean }>).detail;
+    const i = indexOf(id);
+    if (i < 0) return;
+    if (byKey) stopped = true; // chosen from the keyboard: it stays
+    if (i !== index) open(i, false);
+    else {
+      if (clock) clock.currentTime = 0; // the one asked for gets its full time
+      sync();
+    }
+  });
+
+  // the page may have been opened on a case before this ran: it shows at once, with no change to watch
+  const asked = indexOf(root.dataset.open);
+  if (asked >= 0) index = asked;
+  show(index, false, false);
   if (auto.matches) count(index);
   sync();
 }

@@ -49,9 +49,10 @@ export function initUseCasesCarousel(root: HTMLElement) {
   const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const step = () => track.querySelector<HTMLElement>('li')!.getBoundingClientRect().width;
+  const step = () => track.firstElementChild!.getBoundingClientRect().width;
   const maxLeft = () => track.scrollWidth - track.clientWidth;
-  const last = () => Math.max(0, Math.round(maxLeft() / step()));
+  // a row that overflows by less than half a card still has its end to go to (three cards on a tablet held sideways)
+  const last = () => Math.max(maxLeft() > 1 ? 1 : 0, Math.round(maxLeft() / step()));
   const clamp = (n: number) => Math.min(last(), Math.max(0, n));
 
   let index = 0; // the card at the left edge, where the track is going
@@ -261,7 +262,7 @@ export function initUseCasesCarousel(root: HTMLElement) {
     'scroll',
     () => {
       if (tween || drag?.moved) return;
-      index = clamp(Math.round(track.scrollLeft / step()));
+      index = track.scrollLeft >= maxLeft() - 1 ? last() : clamp(Math.round(track.scrollLeft / step()));
       arrows();
     },
     { passive: true },

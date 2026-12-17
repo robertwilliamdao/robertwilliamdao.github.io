@@ -21,17 +21,19 @@ import { screenHeight } from './viewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function initSolutionExit(how: HTMLElement) {
-  const stage = how.querySelector<HTMLElement>('.how__sticky');
-  const exit = how.querySelector<HTMLElement>('.how__exit');
-  if (!stage || !exit) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+/**
+  The break-up itself: `stage` is pinned over the last `exit` of `track` and goes to pixels, and the
+  section pulled up under it scrolls into the holes. Also the Problem section of an industry page
+  (src/pages/industries/[slug].astro). Nothing with reduced motion.
+*/
+export function initExit(track: HTMLElement, stage: HTMLElement, exit: HTMLElement) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
 
   const breakup = createBreakup({ target: stage });
   breakup.build();
 
   const st = ScrollTrigger.create({
-    trigger: how,
+    trigger: track,
     // the stage is pinned for the last stretch of the track: from one screen plus the exit before
     // the track ends, to one screen before it ends
     start: () => `bottom-=${screenHeight() + exit.offsetHeight} top`,
@@ -51,9 +53,18 @@ export function initSolutionExit(how: HTMLElement) {
     raf = requestAnimationFrame(() => ScrollTrigger.refresh());
   }).observe(stage);
 
+  return { breakup, st };
+}
+
+export function initSolutionExit(how: HTMLElement) {
+  const stage = how.querySelector<HTMLElement>('.how__sticky');
+  const exit = how.querySelector<HTMLElement>('.how__exit');
+  if (!stage || !exit) return;
+  const made = initExit(how, stage, exit);
+
   // dev only: window.__solExit(0.5) sets the break-up by hand, without scrolling
-  if (import.meta.env?.DEV) {
-    (window as unknown as Record<string, unknown>).__solExit = (v: number) => breakup.set(v);
-    (window as unknown as Record<string, unknown>).__solExitST = st;
+  if (made && import.meta.env?.DEV) {
+    (window as unknown as Record<string, unknown>).__solExit = (v: number) => made.breakup.set(v);
+    (window as unknown as Record<string, unknown>).__solExitST = made.st;
   }
 }

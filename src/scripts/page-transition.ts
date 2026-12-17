@@ -51,7 +51,7 @@ import { gsap } from 'gsap';
 import { noiseField, rng, token } from './solution-util';
 
 /** the pages; a click from one to another goes with the pixels */
-const PAGES = ['/', '/contact', '/privacy'];
+const PAGES = ['/', '/contact', '/privacy', '/industries/aviation', '/industries/logistics', '/industries/rail-transit', '/industries/energy'];
 const KEY = 'strata-pt';
 // 'double'
 const COVER_MS = 700;

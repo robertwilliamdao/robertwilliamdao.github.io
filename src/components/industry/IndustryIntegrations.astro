@@ -1,0 +1,213 @@
+---
+// "Read every system. Move none of them.": a numbered list of what strata connects to, with each system's logo
+// in a bracketed box. Figma 982:5356. The logos are the Figma exports (public/graphics/industry).
+// Phone (Figma 924:5345): each row is the big dim number, the words and the boxes under each other.
+import type { Industry } from '../../data/industries';
+
+interface Props {
+  integrations: Industry['integrations'];
+}
+const { integrations } = Astro.props;
+const two = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="integ" aria-labelledby="integ-title">
+  <div class="integ__head">
+    <p class="section-label mono-14"><span class="section-label__text">{integrations.label}</span></p>
+    <h2 class="integ__headline display-80 m-display-48 t-display-56" id="integ-title" data-reveal="headline" set:html={integrations.headline.replaceAll('\n', ' <br />')} />
+  </div>
+
+  <ul class="integ__list">
+    {integrations.rows.map((r, i) => (
+      <li class="integ__row">
+        <p class="integ__index mono-14 m-display-64">{two(i + 1)}</p>
+        <div class="integ__copy">
+          <h3 class="body-24 m-body-20 t-body-20">{r.title}</h3>
+          <p class="integ__body body-18-medium m-body-16-medium t-body-16-medium">{r.body}</p>
+        </div>
+        <ul class="integ__logos">
+          {r.logos.map((l) => (
+            <li class="integ__box">
+              <img src={l.src} alt={l.alt} width={l.w} height={l.h} style={`width: ${l.w / 10}rem; height: ${l.h / 10}rem`} loading="lazy" />
+            </li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .integ {
+    display: flex;
+    flex-direction: column;
+    /* Figma: 100 from the headline to the list */
+    gap: 10rem;
+    padding: 12rem 0;
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .integ__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    padding: 0 var(--grid-margin);
+  }
+  .integ__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  /* index from the margin, the words from the 5th column, the logos on the right margin */
+  .integ__row {
+    display: grid;
+    position: relative;
+    grid-template-columns:
+      calc(var(--grid-margin) + 4 * var(--grid-col) + 4 * var(--grid-gutter))
+      minmax(0, 54rem)
+      minmax(0, 1fr);
+    align-items: start;
+    padding: calc(2rem + var(--px)) 0 4rem;
+  }
+  .integ__row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: var(--grid-margin);
+    left: var(--grid-margin);
+    border-top: var(--px) solid var(--cream-20);
+  }
+  .integ__index {
+    padding: 0.4rem 0 0 var(--grid-margin);
+  }
+  .integ__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .integ__body {
+    color: var(--cream-a60);
+  }
+  .integ__logos {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1.2rem;
+    padding-right: var(--grid-margin);
+  }
+  /* 80 x 80 with 8px brackets, 1px */
+  .integ__box {
+    display: grid;
+    position: relative;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    width: 8rem;
+    height: 8rem;
+  }
+  .integ__box img {
+    max-width: none;
+  }
+  .integ__box::after {
+    --c: linear-gradient(var(--cream-a20), var(--cream-a20));
+    --a: calc(8 * var(--px));
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      var(--c) left top / var(--a) var(--px),
+      var(--c) left top / var(--px) var(--a),
+      var(--c) right top / var(--a) var(--px),
+      var(--c) right top / var(--px) var(--a),
+      var(--c) left bottom / var(--a) var(--px),
+      var(--c) left bottom / var(--px) var(--a),
+      var(--c) right bottom / var(--a) var(--px),
+      var(--c) right bottom / var(--px) var(--a);
+    background-repeat: no-repeat;
+  }
+
+  /* tablet and phone */
+  @media (max-width: 1100px) {
+    .integ {
+      gap: 4.8rem;
+      padding: 8rem 0;
+    }
+    .integ__row {
+      grid-template-columns: calc(var(--grid-margin) + 4rem) minmax(0, 1fr);
+    }
+    .integ__logos {
+      grid-column: 2;
+      justify-content: flex-start;
+      padding-top: 2.4rem;
+    }
+    .integ__copy {
+      padding-right: var(--grid-margin);
+    }
+  }
+  /* this label alone wears its orange square, on desktop and phone (Figma 982:5356, 990:16208; none on the tablet) */
+  @media (min-width: 1101px), (max-width: 767px) {
+    .integ__head .section-label {
+      --eyebrow-mark: block;
+    }
+  }
+  /* tablet (Figma 946:26924): 80 above and below, 56 over the list; the number's cell 82 and 20 to the words,
+     which are 432 wide; the boxes 70 on the right margin, their logos a tenth smaller */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .integ {
+      gap: 5.6rem;
+    }
+    .integ__head {
+      gap: 2rem;
+    }
+    .integ__row {
+      grid-template-columns: calc(var(--grid-margin) + 8.2rem + var(--grid-gutter)) 43.2rem minmax(0, 1fr);
+    }
+    .integ__copy {
+      padding-right: 0;
+    }
+    .integ__logos {
+      grid-column: 3;
+      justify-content: flex-end;
+      padding-top: 0;
+    }
+    .integ__box {
+      width: 7rem;
+      height: 7rem;
+    }
+    .integ__box img {
+      scale: 0.9;
+    }
+  }
+  /* phone: 48 above and below, 44 over the list; a row is 32 under its line and 32 over the next, 20 between
+     the number, the words and the boxes */
+  @media (max-width: 767px) {
+    .integ {
+      gap: 4.4rem;
+      padding: 4.8rem 0;
+    }
+    /* the lines break where the screen says, not where the desktop headline does */
+    .integ__headline :global(br) {
+      display: none;
+    }
+    .integ__list {
+      gap: 0;
+    }
+    .integ__row {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      padding: calc(3.2rem + var(--px)) var(--grid-margin) 3.2rem;
+    }
+    .integ__row:last-child {
+      padding-bottom: 0;
+    }
+    .integ__index {
+      padding: 0;
+      color: var(--cream-a8);
+    }
+    .integ__copy {
+      padding: 0;
+    }
+    .integ__logos {
+      padding: 1.2rem 0 0;
+    }
+  }
+</style>

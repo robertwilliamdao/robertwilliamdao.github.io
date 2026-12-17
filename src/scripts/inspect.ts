@@ -9,6 +9,8 @@
 //                         neither (2026-12-09: "the photo is always there, not black first"). Only what is
 //                         drawn on it comes in.
 //   [data-inspect-canvas]  one canvas over the photo: the dimmed outside, the frame, the tag block, the dots.
+//   [data-inspect-screen]  only where cfg.screen is set: a second canvas over the first, blended with Screen in CSS,
+//                          holding a copy of the dots (a canvas cannot blend with the <img> under it by itself)
 //   [data-inspect-tag]     the tag text as real text: [data-label] on the left, [data-code] on the right.
 //                          The canvas draws the orange block under it. The text types on, so it is read from
 //                          the markup (the full words) and written back one letter at a time.
@@ -112,6 +114,8 @@ export function mountInspect(host: HTMLElement, cfg: InspectConfig): Inspect | n
   const tr = tag?.querySelector<HTMLElement>('[data-code]');
   const g = cv?.getContext('2d');
   if (!cv || !tag || !tl || !tr || !g) return null;
+  const lit = cfg.screen ? host.querySelector<HTMLCanvasElement>('[data-inspect-screen]') : null;
+  const gl = lit?.getContext('2d') ?? null;
 
   const T = cfg.timeline === 'airport' ? T_AIRPORT : T_CARD;
   const W = cfg.w;
@@ -194,6 +198,10 @@ export function mountInspect(host: HTMLElement, cfg: InspectConfig): Inspect | n
     while (bw * bh * dpr * dpr > MAX_PIXELS && dpr > 1) dpr = Math.max(1, dpr - 0.25);
     cv!.width = Math.round(bw * dpr);
     cv!.height = Math.round(bh * dpr);
+    if (lit) {
+      lit.width = cv!.width;
+      lit.height = cv!.height;
+    }
     host.style.setProperty('--inspect-s', `${S}px`);
     host.style.setProperty('--inspect-x', `${ox}px`);
     host.style.setProperty('--inspect-y', `${oy}px`);
@@ -323,6 +331,21 @@ export function mountInspect(host: HTMLElement, cfg: InspectConfig): Inspect | n
           }
         }
         g!.globalAlpha = 1;
+
+        // the Screen copy: the same dots, arriving with them
+        if (gl) {
+          gl.setTransform(1, 0, 0, 1, 0, 0);
+          gl.clearRect(0, 0, cw, ch);
+          gl.setTransform(dpr * S, 0, 0, dpr * S, dpr * ox, dpr * oy);
+          for (const q of dots) {
+            const a = clamp((p - q.th) / 0.06 - 1);
+            if (a <= 0) continue;
+            gl.globalAlpha = a * cfg.screen!;
+            gl.fillStyle = q.col;
+            gl.fillRect(q.x - half, q.y - half, side, side);
+          }
+          gl.globalAlpha = 1;
+        }
       }
     }
 

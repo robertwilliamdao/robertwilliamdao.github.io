@@ -1,0 +1,359 @@
+---
+// The hero of an industry page.
+// Desktop (Figma 1088:1681, 1512 x 1134, read 2026-12-17): on cream, the site header, then two columns split by
+// a 1px line (left, the lede at the top and an orange "request a demo" across the column at the foot; right, the
+// headline), 494 high with the header. Under them the industry's photo, full width, with no black over it. The
+// hero is taller than the screen: the first screen holds the text and two thirds of the photo, the last third is
+// reached by scrolling (user, 2026-12-17). So the photo is one and a half times what the text leaves of the screen.
+// Tablet (1091:4212, 834 x 984) and phone (1091:3900, 393 x 852), read 2026-12-17 after both were redrawn: on cream
+// too, the header, the headline with the lede under it, the orange button, and the same photo, to the edges and to
+// the foot of the screen. One screen: the photo takes what is left. On a phone the button lies across the screen; on
+// a tablet it ends at the end of column 9, where a 1px line comes down from the header.
+// The text comes in when the page opens, like the home hero's. The hero darkens as it leaves, for depth
+// (.ihero__dim, on a desktop; src/scripts/reveal-depth.ts), from the moment its foot is on screen. It does not
+// break up into pixels as the home hero does (user, 2026-12-13, a trial).
+import PageHeader from '../PageHeader.astro';
+import type { Industry } from '../../data/industries';
+
+interface Props {
+  hero: Industry['hero'];
+}
+const { hero } = Astro.props;
+---
+
+<section class="hero ihero" id="top" aria-labelledby="ihero-title">
+  <PageHeader />
+  <div class="ihero__body" id="content">
+    <div class="ihero__left">
+      <p class="ihero__lede body-28 m-body-20 t-body-24">{hero.lede}</p>
+      <div class="ihero__cta-wrap">
+        <a class="ihero__cta" href="/contact" data-demo-trigger data-btn="primary">
+          <span class="button-28 m-button-20 t-button-20" data-btn-label>request a demo</span>
+          <svg class="ihero__cta-icon" data-btn-icon aria-hidden="true"><rect /><rect /><rect /><rect /></svg>
+        </a>
+      </div>
+    </div>
+    <div class="ihero__right">
+      <h1 class="ihero__title display-90 m-display-56 t-display-64" id="ihero-title" set:html={hero.headline.replaceAll('\n', ' <br />')} />
+    </div>
+  </div>
+  <div class="ihero__frame">
+    <img class="ihero__photo" src={hero.photo} alt="" width="1512" height="640" fetchpriority="high" style={hero.focus && `--crop: ${hero.focus}`} />
+  </div>
+  <!-- the darkening of the hero as it leaves (desktop, .reveal.is-depth) -->
+  <div class="ihero__dim" aria-hidden="true"></div>
+</section>
+
+<script>
+  // the headline shows through the dot sweep, the lede is typed out and the button wipes in, as soon as the page is
+  // open. The times are the home hero's (user, 2026-12-17; hero-intro.ts): the lede starts 0.7 s after the headline
+  // with its lines 80 ms apart, the button 0.9 s after it over 0.5 s, and a phone plays all of it 1.2 times as fast
+  import { initPageHeadline, playBody } from '../../scripts/text-reveal';
+  import { PHONE_SPEED } from '../../scripts/text-fx';
+  import { isPhone } from '../../scripts/viewport';
+  const hero = document.querySelector<HTMLElement>('.ihero');
+  const title = hero?.querySelector<HTMLElement>('.ihero__title');
+  const lede = hero?.querySelector<HTMLElement>('.ihero__lede');
+  const cta = hero?.querySelector<HTMLElement>('.ihero__cta');
+  const speed = isPhone() ? PHONE_SPEED : 1;
+  if (hero && title && lede) {
+    initPageHeadline(
+      title,
+      () => {
+        hero.classList.add('is-in');
+        playBody(lede, { speed, delay: 700, stagger: 80 });
+        // the button wipes in from its left edge. A clip-path moves on the main thread, which is busy with the text
+        // here, and the wipe stalled into two or three jumps. So the wrapper (it clips) slides in from the left and
+        // the button slides the other way by the same amount: both are transforms, which the graphics processor
+        // moves without the main thread, and the button stands still while its visible part grows.
+        const wrap = cta?.parentElement;
+        if (cta && wrap && cta.animate) {
+          // the curve is GSAP's power3.out, the home button's
+          const timing = { duration: 500 / speed, delay: 900 / speed, easing: 'cubic-bezier(0.165, 0.84, 0.44, 1)', fill: 'backwards' as const };
+          wrap.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(0)' }], timing);
+          cta.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], timing);
+        }
+      },
+      { speed },
+    );
+  }
+</script>
+
+<style>
+  .ihero {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--cream);
+    color: var(--ink);
+  }
+  /*
+    The photo's frame, under the text. 49.4rem is the header and the two columns; two thirds of the frame reach
+    the foot of the screen.
+  */
+  .ihero__frame {
+    position: relative;
+    flex: none;
+    height: calc((100vh - 49.4rem) * 1.5);
+    height: calc((100svh - 49.4rem) * 1.5);
+    overflow: hidden;
+  }
+  .ihero__photo {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /*
+    Depth on the way down (user, 2026-12-17): the photo goes up at 80% of the speed of the page, so it lies
+    behind the text block, and a soft shadow comes in under that block's edge. At the top of the page nothing has
+    moved and the frame is Figma's. The picture reaches a fifth of 49.4rem beyond the frame, above and below (the
+    same amount, so its middle stays put), which is what keeps the frame filled. The browser runs it from the
+    scroll itself; where it cannot (Firefox) the photo simply scrolls with the page.
+  */
+  @media (min-width: 1101px) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .ihero__photo {
+        top: -9.9rem;
+        height: calc(100% + 19.8rem);
+        will-change: translate;
+        animation-name: ihero-depth;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        /* until the hero has gone: the text and the frame */
+        animation-range: 0px calc(49.4rem + (100svh - 49.4rem) * 1.5);
+      }
+      .ihero__frame::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: 20rem;
+        background: linear-gradient(var(--ink-a60), transparent);
+        pointer-events: none;
+        animation-name: ihero-shade;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        animation-range: 0px 49.4rem;
+      }
+    }
+  }
+  @keyframes ihero-depth {
+    to {
+      translate: 0 calc(0.2 * (49.4rem + (100svh - 49.4rem) * 1.5));
+    }
+  }
+  @keyframes ihero-shade {
+    from {
+      opacity: 0;
+    }
+  }
+  .ihero > :global(.ph) {
+    z-index: 2; /* the industries list (NavMenu.astro) opens over the body under it */
+    position: relative;
+    flex: none;
+  }
+  .ihero__body {
+    display: grid;
+    position: relative;
+    z-index: 1;
+    flex: none;
+    grid-template-columns:
+      calc(var(--grid-margin) + 4 * var(--grid-col) + 3 * var(--grid-gutter) + var(--px))
+      minmax(0, 1fr);
+    /* 494 with the header's 51 */
+    min-height: 44.3rem;
+  }
+  .ihero__left {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 5rem;
+  }
+  /* the line between the two columns: whole from the first frame, not drawn in (user, 2026-12-15) */
+  .ihero__left::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-right: var(--px) solid var(--ink-20);
+  }
+  /* Figma: 430 wide (4 lines) */
+  .ihero__lede {
+    max-width: 43rem;
+    margin: 0 0 4rem var(--grid-margin);
+  }
+  /* the site's full-width button (global.css: square icon, the same space over, under and right of it), on orange */
+  /* the wrapper clips the button while it wipes in (the script above), and keeps the column's line whole beside it */
+  .ihero__cta-wrap {
+    flex: none;
+    margin-right: var(--px);
+    overflow: hidden;
+  }
+  .ihero__cta {
+    --focus: var(--ink);
+    --btn-pad-left: var(--grid-margin);
+    display: flex;
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    outline-offset: calc(-4 * var(--px));
+    background: var(--orange);
+    color: var(--ink);
+  }
+  .ihero__cta-icon {
+    fill: var(--ink);
+  }
+  /* 40 under the header */
+  .ihero__right {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-width: 0;
+    padding: 4rem var(--grid-margin) 2rem var(--grid-gutter);
+  }
+
+  .ihero__dim {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: var(--ink);
+    opacity: calc(var(--p, 0) * 0.5);
+    pointer-events: none;
+  }
+  :global(.reveal.is-depth) .ihero__dim {
+    display: block;
+  }
+  /* the pixels that are about to go (pixel-breakup.ts) */
+  .ihero > :global(.sol__beat) {
+    position: absolute;
+    z-index: 5;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  /*
+    The text waits for the page to open (initPageHeadline adds .is-in to the headline and, through the callback
+    above, to the section). If the script never runs, everything shows after 8 s, the failsafe of the other pages.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    .ihero__title,
+    .ihero__lede,
+    .ihero__cta {
+      visibility: hidden;
+      animation: ihero-show 0.01s 8s forwards;
+    }
+    .ihero__title:global(.is-in),
+    .ihero.is-in .ihero__lede,
+    .ihero.is-in .ihero__cta {
+      visibility: visible;
+      animation: none;
+    }
+  }
+  @keyframes -global-ihero-show {
+    to {
+      visibility: visible;
+    }
+  }
+
+  /*
+    Tablet and phone (Figma 1091:4212, 1091:3900): the headline, the lede, the orange button, and under it the photo,
+    to the edges and to the foot of the screen. The headline breaks where the screen says, not where the desktop one
+    does. The hero is one screen; on a screen too short for the text and a photo of 240, it grows. The button is the
+    site's (global.css), with the icon the same space from three sides.
+  */
+  @media (max-width: 1100px) {
+    .ihero {
+      min-height: 100vh;
+      min-height: 100svh;
+    }
+    .ihero__frame {
+      flex: 1 0 0;
+      height: auto;
+      min-height: 24rem;
+    }
+    /* a narrow box cuts the sides of the picture: each industry says where (data/industries.ts) */
+    .ihero__photo {
+      object-position: var(--crop, 50% 50%);
+    }
+    .ihero__body {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .ihero__right {
+      order: 1;
+      padding: 0 var(--grid-margin);
+    }
+    .ihero__left {
+      order: 2;
+      padding: 0;
+    }
+    .ihero__left::after {
+      display: none;
+    }
+    .ihero__title :global(br) {
+      display: none;
+    }
+    .ihero__cta-wrap {
+      margin-right: 0;
+    }
+    .ihero__cta {
+      --btn-pad-left: 1.6rem;
+    }
+  }
+  /*
+    tablet: 40 under the header, the headline, 24, the lede (both 500 wide), 56, the button up to the end of column 9,
+    where a line runs from the header down to the photo
+  */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .ihero__body {
+      gap: 2.4rem;
+      padding-top: 4rem;
+    }
+    .ihero__title,
+    .ihero__lede {
+      max-width: 50rem;
+    }
+    .ihero__lede {
+      margin: 0 var(--grid-margin) 5.6rem;
+    }
+    .ihero__cta-wrap {
+      width: calc(var(--grid-margin) + 9 * var(--grid-col) + 8 * var(--grid-gutter));
+    }
+    .ihero__body::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: calc(var(--grid-margin) + 9 * var(--grid-col) + 8 * var(--grid-gutter) + var(--px));
+      border-right: var(--px) solid var(--ink-20);
+      pointer-events: none;
+    }
+  }
+  /* phone: 30 under the header, the headline, 20, the lede the full width, 44, the button across the screen */
+  @media (max-width: 767px) {
+    .ihero__body {
+      gap: 2rem;
+      padding-top: 3rem;
+    }
+    .ihero__lede {
+      max-width: none;
+      margin: 0 var(--grid-margin) 4.4rem;
+    }
+  }
+</style>

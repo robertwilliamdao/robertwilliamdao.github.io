@@ -1,0 +1,225 @@
+---
+// "Your data stays in your hands.": three cards. Figma 982:5481. Hover works as on the home page's use-case
+// cards (annotation "hover như home"): a second face fills in pixel by pixel (use-cases-hover.ts), with ink
+// words and the graphic's own ink drawing. Before a hover the square in the middle of each drawing is already in
+// the industry's colour (one export per colour: security-*-orange / -steel / -sage.svg, and security-*.svg is
+// the kraft one; Figma 982:5481, 975:7510, 975:13107, 975:18704). All three turn the industry's colour (`security.hover` in
+// data/industries.ts; state frames, user 2026-12-17: aviation orange 1003:39197, logistics kraft 1045:24483, rail
+// transit steel 1047:25058, energy sage 1047:26046).
+// Tablet (Figma 992:24728) and phone (Figma 990:16333): the cards are one swiped row with a line and two arrows
+// under it, as the home page's use cases there: a tap switches a card's colour on a tablet, the card in view
+// wears it on a phone.
+import PhoneControls from './PhoneControls.astro';
+import type { Industry } from '../../data/industries';
+
+interface Props {
+  security: Industry['security'];
+}
+const { security } = Astro.props;
+const two = (n: number) => String(n).padStart(2, '0');
+const faces = ['base', 'hover'] as const;
+---
+
+<section class="sec" aria-labelledby="sec-title" data-cursor-theme="cream" style={`--hover: var(--${security.hover})`}>
+  <div class="sec__head">
+    <p class="section-label mono-14"><span class="section-label__text">{security.label}</span></p>
+    <h2 class="sec__headline display-80 m-display-48 t-display-56" id="sec-title" data-reveal="headline" set:html={security.headline.replaceAll('\n', ' <br />')} />
+  </div>
+
+  <div class="sec__row" data-security data-carousel-part>
+    <ul class="sec__cards" data-track>
+    {security.cards.map((c, i) => (
+      <li class="sec__card" tabindex="0" data-uc-card>
+        {faces.map((face) => {
+          const Title = face === 'base' ? 'h3' : 'p'; // the hover face repeats the text for the eye only
+          return (
+            <div class={`sec__face sec__face--${face}`} aria-hidden={face === 'hover' ? 'true' : undefined} data-uc-hover={face === 'hover' ? '' : undefined}>
+              <p class="sec__index mono-14">{two(i + 1)}</p>
+              <img class="sec__graphic" src={face === 'base' ? c.graphic : c.graphicInk} alt="" width="244" height="244" loading="lazy" />
+              <div class="sec__copy">
+                <Title class="body-32 t-body-28">{c.title}</Title>
+                <p class="sec__body body-18">{c.body}</p>
+              </div>
+            </div>
+          );
+        })}
+      </li>
+    ))}
+    </ul>
+    <PhoneControls tablet />
+  </div>
+</section>
+
+<script>
+  import { initUseCasesHover } from '../../scripts/use-cases-hover';
+  import { initUseCasesCarousel } from '../../scripts/use-cases-carousel';
+  import { isPhone, isTablet } from '../../scripts/viewport';
+  import { later } from '../../scripts/defer';
+  document.querySelectorAll<HTMLElement>('[data-security]').forEach((root) =>
+    later(() => {
+      if (isPhone() || isTablet()) initUseCasesCarousel(root);
+      initUseCasesHover(root);
+    }),
+  );
+</script>
+
+<style>
+  .sec {
+    --focus: var(--cream);
+    display: flex;
+    flex-direction: column;
+    gap: 6rem;
+    padding: 12rem 0;
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .sec__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    padding: 0 var(--grid-margin);
+  }
+  /* "in your hands." on the second line, as Figma's 684 wide headline */
+  .sec__headline {
+    max-width: 68.4rem;
+  }
+  /* a box on the phone only, around the row and its arrows */
+  .sec__row {
+    display: contents;
+  }
+  .sec__cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: var(--px) solid var(--cream-20);
+    border-bottom: var(--px) solid var(--cream-20);
+  }
+  .sec__card {
+    position: relative;
+    height: 59.8rem;
+    border-right: var(--px) solid var(--cream-20);
+    outline-offset: calc(-4 * var(--px));
+  }
+  .sec__card:last-child {
+    border-right: 0;
+  }
+  .sec__face {
+    position: absolute;
+    inset: 0;
+  }
+  .sec__face--base {
+    background: var(--ink);
+  }
+  .sec__face--hover {
+    visibility: hidden;
+    background: var(--hover);
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .sec__index {
+    position: absolute;
+    top: 2rem;
+    left: 2rem;
+    color: var(--cream-a60);
+  }
+  .sec__graphic {
+    position: absolute;
+    top: 12.4rem;
+    left: 50%;
+    width: 24.4rem;
+    height: 24.4rem;
+    transform: translateX(-50%);
+  }
+  .sec__copy {
+    display: flex;
+    position: absolute;
+    right: 2rem;
+    bottom: 2rem;
+    left: 2rem;
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+  .sec__body {
+    max-width: 36rem;
+    color: var(--cream-a80);
+  }
+  .sec__face--hover .sec__index,
+  .sec__face--hover .sec__body {
+    color: var(--ink);
+  }
+
+  /* tablet and phone: the row of the home page's use cases, its line and arrows 32 under it */
+  @media (max-width: 1100px) {
+    .sec__row {
+      display: flex;
+      flex-direction: column;
+      gap: 3.2rem;
+    }
+    .sec__head {
+      gap: 2rem;
+    }
+    .sec__cards {
+      grid-auto-flow: column;
+      grid-template-columns: none;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .sec__cards::-webkit-scrollbar {
+      display: none;
+    }
+    .sec__card,
+    .sec__card:last-child {
+      border-right: var(--px) solid var(--cream-20);
+      scroll-snap-align: start;
+    }
+  }
+  /* tablet: cards 440 x 518, the graphic 220 and 96 down, 56 under the headline */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .sec {
+      gap: 5.6rem;
+      padding: 8rem 0;
+    }
+    /* never short of the screen: a tablet held sideways is wider than three cards at the page's scale */
+    .sec__cards {
+      grid-auto-columns: max(44rem, calc(100% / 3));
+    }
+    .sec__card {
+      height: 51.8rem;
+    }
+    .sec__graphic {
+      top: 9.6rem;
+      width: 22rem;
+      height: 22rem;
+    }
+    /* one height for every card's text, so the names sit on one line across the row */
+    .sec__copy {
+      min-height: 11.4rem;
+    }
+  }
+  /* phone: cards 369 x 440, the graphic 200 */
+  @media (max-width: 767px) {
+    .sec {
+      gap: 4.4rem;
+      padding: 4.8rem 0;
+    }
+    .sec__cards {
+      grid-auto-columns: 100%;
+      padding: 0 var(--grid-margin);
+      scroll-padding-inline: var(--grid-margin);
+    }
+    .sec__card {
+      height: 44rem;
+    }
+    .sec__card:first-child {
+      border-left: var(--px) solid var(--cream-20);
+    }
+    .sec__graphic {
+      top: 7.4rem;
+      width: 20rem;
+      height: 20rem;
+    }
+    .sec__body {
+      max-width: none;
+    }
+  }
+</style>

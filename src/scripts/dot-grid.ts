@@ -42,13 +42,18 @@ export function sizeCanvas(cv: HTMLCanvasElement, W: number, H: number): CanvasR
   return ctx;
 }
 
-/** draw the dots that are on screen: all backings, then all dots (the canvas must be cleared by the caller) */
-export function paintDots(ctx: CanvasRenderingContext2D, g: DotGrid, H: number, live: { x: number; y: number }[], dot: string, mask: string) {
-  ctx.fillStyle = mask;
-  for (const d of live) {
-    // the first row also covers the space above it, the second the space below it
-    if (d.y === g.top) ctx.fillRect(d.x, 0, g.S, g.top + g.S);
-    else ctx.fillRect(d.x, d.y, g.S, H - d.y);
+/**
+ * draw the dots that are on screen: all backings, then all dots (the canvas must be cleared by the caller).
+ * mask null: no backings, for a headline on a photo, where the caller cuts the text instead (text-fx.ts).
+ */
+export function paintDots(ctx: CanvasRenderingContext2D, g: DotGrid, H: number, live: { x: number; y: number }[], dot: string, mask: string | null) {
+  if (mask) {
+    ctx.fillStyle = mask;
+    for (const d of live) {
+      // the first row also covers the space above it, the second the space below it
+      if (d.y === g.top) ctx.fillRect(d.x, 0, g.S, g.top + g.S);
+      else ctx.fillRect(d.x, d.y, g.S, H - d.y);
+    }
   }
   ctx.fillStyle = dot;
   for (const d of live) ctx.fillRect(d.x, d.y, g.S + 1, g.S + 1);

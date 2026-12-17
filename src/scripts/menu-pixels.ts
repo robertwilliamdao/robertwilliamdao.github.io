@@ -1,8 +1,8 @@
 /*
-  How the phone menu comes and goes (user, 2026-12-08): square pixels slide in from the right until
-  they are the whole sheet, and leave the same way, back to the right. They are the pixels of the page
-  transitions (pixel-breakup.ts): 15 across, a ragged front, each one orange for a moment before it
-  turns into the sheet. Orange is the only colour, wherever the menu is opened from (user, 2026-12-08),
+  How the menu of the phone and the tablet comes and goes (user, 2026-12-08): square pixels slide in from the
+  right until they are the whole sheet, and leave the same way, back to the right. They are the pixels of the
+  page transitions (pixel-breakup.ts): 15 across on the phone and 26 on the tablet, a ragged front, each one
+  orange for a moment before it turns into the sheet. Orange is the only colour, wherever the menu is opened from (user, 2026-12-08),
   also on the orange hero.
 
   The sheet is cut with clip-path: path() made of the pixels that have arrived, so the logo and the
@@ -15,7 +15,8 @@
 import { gsap } from 'gsap';
 import { noiseField, rng, token } from './solution-util';
 
-const COLS = 15;
+// asked here and not from viewport.ts, which reloads the page on a layout change: the contact form must not be lost
+const COLS = window.matchMedia('(min-width: 768px) and (max-width: 1100px)').matches ? 26 : 15;
 const IN_MS = 600;
 const OUT_MS = 450;
 const BEAT = 0.1;

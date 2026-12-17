@@ -1,43 +1,54 @@
 ---
-// "People" grid (Figma 665:6574, phone 703:66487). Nine people, three per row, each with a short
-// description (the user's text). Desktop: it shows in the column left of the rule while a photo is
-// hovered (or its person has keyboard focus), and the other faces are partly covered by dark pixels (ink at 95%) over a photo at 50%. Phone: it shows under the row
-// of the person that was tapped, and the tablet (703:66303) does the same with three people to a row.
-// On both nobody is open on load (user, 2026-12-09; the frames draw the first one open): the first
-// description opens on the first tap, and a tap covers the other faces too; a second tap on the same
-// person closes it (user, 2026-12-10). Both: src/scripts/team-people.ts.
+// "People" grid (Figma 839:220, tablet 839:2416, phone 839:2353; the user's redesign of 2026-12-11). Eight people:
+// the two founders have the first row to themselves, the others stand three to a row. Each has a short description
+// and two facts, Experience and Previously. Desktop: they show in the column left of the rule while a photo is
+// hovered (or its person has keyboard focus), and the other faces are partly covered by dark pixels (ink at 95%)
+// over a photo at 50%. Phone (two to a row): they show under the row of the person that was tapped, and the tablet
+// does the same with the desktop's rows. On both nobody is open on load (user, 2026-12-09; the frames draw the
+// first one open): the first description opens on the first tap, and a tap covers the other faces too; a second
+// tap on the same person closes it (user, 2026-12-10). Both: src/scripts/team-people.ts.
+// Copy: Mara's description and facts are the ones in the frames. The other seven keep their descriptions, and
+// their two facts are from the hidden "person-meta" layers of Figma 839:220 (years, and the line after "Prev.").
 // Portraits: /images/people/<slug>.webp (from the .png, npm run images), 360x360 (shown at 120x120 on desktop, about 180 to 250 on a phone and a tablet).
-// New photos 2026-12-09: the user's own 360x360 exports of the nine photo nodes of Figma 665:6574, used as given
+// New photos 2026-12-09: the user's own 360x360 exports of the photo nodes of Figma 665:6574, used as given
 // (the raw Figma image assets are squeezed to 2:3 and Figma stretches them back to the square, so cutting the raw
 // files into squares gives narrow faces; do not rebuild them from the raw assets). Sofia Marchetti's export had a
 // transparent first column; it is filled with the column next to it.
 const people = [
-  ['Mara Lindqvist', 'Co-founder, CEO', 'Mara ran data operations for a ground handler across 9 European airports before starting strata. The idea came from watching ops, finance and crew planning argue over three versions of the same flight.'],
-  ['Tomás Reyes', 'Co-founder, CTO', 'Tomás built the first version of the strata layer from his kitchen table in 2023. Before that, he spent ten years designing data platforms for airlines and freight networks.'],
-  ['Priya Natarajan', 'Head of Product', 'Priya decides what strata builds next, and she starts every quarter by sitting with ops teams at a working airport. Her rule for new features: a station manager should understand them without training.'],
-  ['Kenji Ota', 'Head of Aviation', 'Kenji spent 12 years in airline operations control, from night shift dispatcher to head of the ops centre. Kenji now makes sure strata speaks the language of gates, turnarounds and delay codes.'],
-  ['Amara Okafor', 'Head of Data', "Amara leads the team that maps each customer's sources, owners and definitions. Every number strata returns can be traced back to the system and the person who owns it."],
-  ['Lukas Brandt', 'Head of Security', "Lukas built strata's access model, which checks every question against the asker's permissions before any answer goes out. Lukas also leads the SOC 2 and ISO 27001 audits."],
-  ['Sofia Marchetti', 'Design Lead', 'Sofia designs how people ask strata questions and read its answers, on desktop and on the ramp. Before strata, Sofia designed tools for air traffic control and rail dispatch.'],
-  ['Daniel Asante', 'Field Engineer', "Daniel connects strata to each new customer's systems, from SAP to the spreadsheet a station keeps on one laptop. Most connections go live in the first two weeks."],
-  ['Lena Varga', 'Account Lead', "Lena works with airlines and handlers from the first call to the first answer in production. Lena's customers include 3 of the 5 largest ground handlers in Central Europe."],
+  // name, role, description, experience, previously
+  ['Mara Lindqvist', 'Co-founder, CEO', 'Mara ran data operations for a ground handler at nine European airports. Her teams waited up to twelve days for an export from systems the company already paid for. She started strata in 2023 to close that gap. Today she leads the company and joins the first workshop with each new customer.', '18 years', 'Head of Data Operations, ground handler'],
+  ['Tomás Reyes', 'Co-founder, CTO', 'Tomás built the first version of the strata layer from his kitchen table in 2023. Before that, he spent ten years designing data platforms for airlines and freight networks.', '15 years', 'Built data platforms for an airline and a freight network'],
+  ['Kenji Ota', 'Chief Operating Officer', 'Kenji spent 12 years in airline operations control, from night shift dispatcher to head of the ops centre. Kenji now makes sure strata speaks the language of gates, turnarounds and delay codes.', '20 years', 'Led an airline operations control centre'],
+  ['Amara Okafor', 'Chief Data Officer', "Amara leads the team that maps each customer's sources, owners and definitions. Every number strata returns can be traced back to the system and the person who owns it.", '14 years', 'Led data governance at a national rail operator'],
+  ['Lukas Brandt', 'Chief Security Officer', "Lukas built strata's access model, which checks every question against the asker's permissions before any answer goes out. Lukas also leads the SOC 2 and ISO 27001 audits.", '16 years', 'Security architect for a regional power grid'],
+  ['Sofia Marchetti', 'Head of Design', 'Sofia designs how people ask strata questions and read its answers, on desktop and on the ramp. Before strata, Sofia designed tools for air traffic control and rail dispatch.', '11 years', 'Designed tools for air traffic and rail control rooms'],
+  ['Daniel Asante', 'Lead Field Engineer', "Daniel connects strata to each new customer's systems, from SAP to the spreadsheet a station keeps on one laptop. Most connections go live in the first two weeks.", '9 years', 'Connected SAP and ops systems for airport clients'],
+  ['Lena Varga', 'Head of Customer', "Lena works with airlines and handlers from the first call to the first answer in production. Lena's customers include 3 of the 5 largest ground handlers in Central Europe.", '12 years', 'Account director for airport and cargo software'],
 ];
-const slug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-// phone: two people to a row, and a description takes the full row under its pair
-const all = people.map(([name, role, bio], i) => ({
-  name,
-  role,
-  // the last two words are held together (.person__tail), so no word is left alone on a last line
-  lead: bio.split(' ').slice(0, -2).join(' '),
-  tail: bio.split(' ').slice(-2).join(' '),
-  id: slug(name),
-  order: Math.floor(i / 2) * 3 + (i % 2),
-  bioOrder: Math.floor(i / 2) * 3 + 2,
-  // tablet: three people to a row
-  tOrder: Math.floor(i / 3) * 4 + (i % 3),
-  tBioOrder: Math.floor(i / 3) * 4 + 3,
-}));
-const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
+const slug = (name: string) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const all = people.map(([name, role, bio, experience, previously], i) => {
+  // desktop and tablet rows: the founders, then three and three
+  const row = i < 2 ? 0 : 1 + Math.floor((i - 2) / 3);
+  const col = i < 2 ? i : (i - 2) % 3;
+  return {
+    name,
+    role,
+    experience,
+    previously,
+    row,
+    // the last two words are held together (.person__tail), so no word is left alone on a last line
+    lead: bio.split(' ').slice(0, -2).join(' '),
+    tail: bio.split(' ').slice(-2).join(' '),
+    id: slug(name),
+    // phone: two people to a row, and a description takes the full row under its pair
+    order: Math.floor(i / 2) * 3 + (i % 2),
+    bioOrder: Math.floor(i / 2) * 3 + 2,
+    // tablet: its description takes the full row under its row
+    tOrder: row * 4 + col,
+    tBioOrder: row * 4 + 3,
+  };
+});
+const rows = [0, 1, 2].map((r) => all.filter((p) => p.row === r));
 ---
 
 {/* data-team-breakup: on desktop the whole section breaks up into pixels as the page scrolls past it, and the cream of the page shows through (src/scripts/scroll-breakup.ts); remove the attribute to switch it off. The phone scrolls into the FAQ as usual (user, 2026-12-08) */}
@@ -56,10 +67,17 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
               <span class="person__face">
                 <img class="person__photo" src={`/images/people/${p.id}.webp`} alt="" width="120" height="120" loading="lazy" />
               </span>
-              <span class="person__text mono-14"><span class="person__name">{p.name}</span><span class="person__role">{p.role}</span></span>
+              <span class="person__text mono-14"><span class="person__name">{p.name}</span><span class="person__role m-mono-12">{p.role}</span></span>
             </button>
             <div class="person__bio" id={`bio-${p.id}`} style={`--order: ${p.bioOrder}; --t-order: ${p.tBioOrder}`} data-bio>
-              <p class="person__bio-text body-18-medium m-body-16-medium">{p.lead} <span class="person__tail">{p.tail}</span></p>
+              <div class="person__more">
+                {/* data-bio-type: what types on behind the pixel cursor, in this order (team-people.ts) */}
+                <p class="person__bio-text body-18-medium m-body-16-medium" data-bio-type>{p.lead} <span class="person__tail">{p.tail}</span></p>
+                <dl class="person__facts mono-14">
+                  <div class="person__fact"><dt data-bio-type>Experience:</dt><dd data-bio-type>{p.experience}</dd></div>
+                  <div class="person__fact"><dt data-bio-type>Previously:</dt><dd data-bio-type>{p.previously}</dd></div>
+                </dl>
+              </div>
             </div>
           </li>
         ))}
@@ -156,6 +174,7 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   }
   /* a 5px square, as before every other tag (user, 2026-12-10; the desktop frame draws a 6px dot) */
   .team__label i {
+    display: var(--eyebrow-mark); /* off for now (global.css) */
     width: calc(5 * var(--px));
     height: calc(5 * var(--px));
     background: var(--orange);
@@ -205,7 +224,10 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: var(--grid-gutter);
   }
+  /* the line under a row runs to the right edge of the page, as in Figma; the people stay inside the margin */
   .team__row:not(:last-child) {
+    margin-right: calc(-1 * var(--grid-margin));
+    padding-right: var(--grid-margin);
     padding-bottom: 2rem;
     margin-bottom: calc(2rem - var(--px));
     border-bottom: var(--px) solid var(--cream-a20);
@@ -272,6 +294,28 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   .person__tail {
     white-space: nowrap;
   }
+  .person__more {
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+  }
+  /* the values start on grid column 2 (144 at 1512): a column and a gutter of the 333 box */
+  .person__fact {
+    display: grid;
+    grid-template-columns: calc((100% + 2 * var(--grid-gutter)) / 3) minmax(0, 1fr);
+  }
+  /* 12 above and below the line, which takes no room of its own, as in Figma */
+  .person__fact + .person__fact {
+    margin-top: 1.2rem;
+    padding-top: calc(1.2rem - var(--px));
+    border-top: var(--px) solid var(--cream-20);
+  }
+  .person__fact dt {
+    color: var(--cream-a40);
+  }
+  .person__fact dd {
+    margin: 0;
+  }
   /* on desktop nothing is open until a person is hovered (on the phone and the tablet, until a person is tapped) */
   @media (min-width: 1101px) {
     .person__bio:not([data-live]) {
@@ -280,10 +324,10 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
   }
 
   /*
-    ---------- tablet (Figma 703:66303) ----------
-    The phone's way with three people to a row: a tap on a photo opens that description under its
-    row, a hairline across the page 20 below the names and the text 20 below the line, 440 wide.
-    The rows are 24 apart, as margins, so a description can fold away to nothing.
+    ---------- tablet (Figma 839:2416) ----------
+    The phone's way with the desktop's rows (two, three, three): a tap on a photo opens that description under its
+    row, a hairline across the page 20 below the names, the text 20 below the line (523 wide) and the facts 20 below
+    the text; 36 to the next row. The rows are 24 apart, as margins, so a description can fold away to nothing.
   */
   @media (min-width: 768px) and (max-width: 1100px) {
     .team {
@@ -318,6 +362,10 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
       margin-bottom: 2.4rem;
       cursor: pointer;
     }
+    /* each row starts on the first column, so the third place beside the founders stays empty */
+    .person:first-child .person__card {
+      grid-column-start: 1;
+    }
     .person__face {
       width: 100%;
       height: auto;
@@ -329,22 +377,30 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
       order: var(--t-order);
       grid-column: 1 / -1;
       width: auto;
-      margin: -0.4rem 0 2.4rem;
+      margin: -0.4rem 0 3.6rem;
       overflow: hidden;
     }
     .person__bio.is-on {
       display: block;
     }
+    .person__more {
+      gap: 2rem;
+      padding-top: 2rem;
+    }
     .person__bio-text {
-      padding: 2rem calc(100% - 44rem) 0 0;
+      max-width: 52.3rem;
+    }
+    .person__fact {
+      grid-template-columns: 10.2rem minmax(0, 1fr);
     }
   }
 
   /*
-    ---------- phone (Figma 703:66487) ----------
-    Two columns of square portraits with the name under each. The three desktop rows dissolve into
-    one grid, and the desktop rules are not drawn. The open description takes a row of its own under
-    its pair: a hairline 16 below the names, then the text 16 below the line. The 20 between rows is a
+    ---------- phone (Figma 839:2353) ----------
+    Two columns of square portraits with the name under each (the role is mono/12 here). The three desktop rows
+    dissolve into one grid, and the desktop rules are not drawn. The open description takes a row of its own under
+    its pair: a hairline 16 below the names, the text 16 below the line, the facts 16 below the text, each label over
+    its value; 32 to the next row. The 20 between rows is a
     margin under each part, not a row gap, so a description can fold away to nothing (team-people.ts).
   */
   @media (max-width: 767px) {
@@ -390,14 +446,24 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
       order: var(--order);
       grid-column: 1 / -1;
       width: auto;
-      margin: -0.4rem 0 2rem;
+      margin: -0.4rem 0 3.2rem;
       overflow: hidden;
     }
     .person__bio.is-on {
       display: block;
     }
-    .person__bio-text {
+    .person__more {
+      gap: 1.6rem;
       padding-top: 1.6rem;
+    }
+    .person__fact {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .person__fact + .person__fact {
+      padding-top: 0;
+      border-top: 0;
     }
   }
 
@@ -406,11 +472,11 @@ const rows = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
     can draw in from the left and run out to the right (team-people.ts). The clear border keeps its 1px.
   */
   @media (max-width: 1100px) {
-    .person__bio-text {
+    .person__more {
       position: relative;
       border-top: var(--px) solid transparent;
     }
-    .person__bio-text::before {
+    .person__more::before {
       content: '';
       position: absolute;
       top: calc(-1 * var(--px));
