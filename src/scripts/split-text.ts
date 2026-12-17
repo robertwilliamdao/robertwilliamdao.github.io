@@ -46,6 +46,10 @@ SplitText.create = (target, vars) => {
     el.style.width = `${widths[i] + HAIR}px`;
     el.style.maxWidth = 'none';
   });
+  // a split into lines keeps every word in place, so a screen reader reads the text as it is. SplitText's default
+  // (aria: 'auto') would copy the text into aria-label, which a <p> may not carry (Lighthouse: "Elements must only
+  // use permitted ARIA attributes", 2026-12-17).
+  if (vars && vars.aria === undefined && !/chars|words/.test(String(vars.type ?? ''))) vars = { ...vars, aria: 'none' };
   const split = create.call(SplitText, target, vars);
   elements.forEach((el, i) => Object.assign(el.style, styles[i]));
   if (saved.length) {
