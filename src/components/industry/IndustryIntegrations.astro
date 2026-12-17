@@ -142,12 +142,7 @@ const two = (n: number) => String(n).padStart(2, '0');
       padding-right: var(--grid-margin);
     }
   }
-  /* this label alone wears its orange square, on desktop and phone (Figma 982:5356, 990:16208; none on the tablet) */
-  @media (min-width: 1101px), (max-width: 767px) {
-    .integ__head .section-label {
-      --eyebrow-mark: block;
-    }
-  }
+  /* no square before this label either, like every other eyebrow (user, 2026-12-17; Figma 982:5356 and 990:16208 draw one) */
   /* tablet (Figma 946:26924): 80 above and below, 56 over the list; the number's cell 82 and 20 to the words,
      which are 432 wide; the boxes 70 on the right margin, their logos a tenth smaller */
   @media (min-width: 768px) and (max-width: 1100px) {
