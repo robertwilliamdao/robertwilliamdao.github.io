@@ -1,5 +1,5 @@
 /*
-  Makes the smaller copy of the airport photo (public/images/inspect/airport-photo-1080.jpg) that a phone
+  Makes the smaller copy of the airport photo (and of the industry heroes, see JOBS) (public/images/inspect/airport-photo-1080.jpg) that a phone
   with a low-density screen loads: such a screen shows about 1040 of the photo's 1512 pixels, so the full
   file is about 60 KB more than it can use. Airport.astro lists both files and the browser takes the one
   that fits its screen; every other screen keeps the full photo. The export stays as it is: run this
@@ -15,7 +15,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const QUALITY = 0.86;
-const JOBS = [{ from: 'inspect/airport-photo.jpg', to: 'inspect/airport-photo-1080.jpg', width: 1080 }];
+const JOBS = [
+  { from: 'inspect/airport-photo.jpg', to: 'inspect/airport-photo-1080.jpg', width: 1080 },
+  // the heroes of the industry pages (user, 2026-12-17): a phone shows the photo about 1.5 screens wide, so a
+  // 2x phone uses about 1100 pixels of it. Rail transit's photo is only 1024 wide and has no copy.
+  { from: 'industry/aviation/hero.jpg', to: 'industry/aviation/hero-1100.jpg', width: 1100 },
+  { from: 'industry/logistics/hero.jpg', to: 'industry/logistics/hero-1100.jpg', width: 1100 },
+  { from: 'industry/energy/hero.jpg', to: 'industry/energy/hero-1100.jpg', width: 1100 },
+];
 const file = (name) => fileURLToPath(new URL(`../public/images/${name}`, import.meta.url));
 
 const browser = await chromium.launch();

@@ -27,19 +27,20 @@ const texts = story.blocks.map((b, i) => ({
 }));
 ---
 
-<section class="istory" data-scene={story.scene}>
+{/* named after its first title for a screen reader's list of regions */}
+<section class="istory" data-scene={story.scene} aria-labelledby="istory-title">
   <div class="istory__pane">
     <div class="istory__gfx" aria-hidden="true"><canvas></canvas></div>
     <div class="istory__col">
       <div class="istory__stack">
-        {texts.map((b) => (
+        {texts.map((b, i) => (
           <article class:list={['istory__block', { 'istory__block--ours': b.ours }]}>
             <img class="istory__still" src={b.still} alt="" width="1015" height="940" loading="lazy" />
             <p class="istory__index mono-14" data-reveal="eyebrow">
               <span class="istory__label">{b.label}</span>
               <span>{two(b.at)} / {two(b.of)}</span>
             </p>
-            <h2 class="istory__title display-44 m-display-36 t-display-36" data-reveal="headline" set:html={b.title.replaceAll('\n', ' <br />')} />
+            <h2 class="istory__title display-44 m-display-36 t-display-36" id={i === 0 ? 'istory-title' : undefined} data-reveal="headline" set:html={b.title.replaceAll('\n', ' <br />')} />
             <p class="istory__body body-20 m-body-16-medium t-body-16-medium" data-reveal="body">{b.body}</p>
           </article>
         ))}

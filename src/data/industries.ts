@@ -29,7 +29,8 @@ export interface Industry {
   name: string;
   meta: { title: string; description: string };
   /** focus: where the photo is cut when its box is narrower than it, on tablet and phone (CSS object-position) */
-  hero: { photo: string; focus?: string; headline: string; lede: string };
+  /** phone: a 1100 wide copy of the photo for phones (npm run photos), when the photo is wider than that */
+  hero: { photo: string; phone?: string; focus?: string; headline: string; lede: string };
   intro: { label: string; statement: string };
   /** the texts beside the drawn scene (src/scripts/industry-story.ts); `still` is the picture phone and tablet show */
   story: { scene: 'aviation' | 'logistics' | 'rail-transit' | 'energy'; blocks: { label: string; title: string; body: string; still: string }[] };
@@ -59,6 +60,7 @@ export const industries: Industry[] = [
     },
     hero: {
       photo: `${aviationPhotos}/hero.jpg`,
+      phone: `${aviationPhotos}/hero-1100.jpg`,
       // one picture for every size, as it is, with no black (Figma 1088:1996, 1091:3900, 1091:4212)
       headline: 'One record of\neach flight\nfor every team',
       lede: 'strata connects the systems your airline, handler and airport already run. Every team asks one layer and gets the same answer.',
@@ -260,6 +262,7 @@ export const industries: Industry[] = [
     // older one.
     hero: {
       photo: `${logisticsPhotos}/hero.jpg`,
+      phone: `${logisticsPhotos}/hero-1100.jpg`,
       focus: '80% 50%',
       headline: 'One record of\neach shipment\nfor every team',
       lede: 'strata connects the systems your forwarder, carriers and hubs already run. Every team asks one layer and gets the same answer.',
@@ -658,6 +661,7 @@ export const industries: Industry[] = [
     // Figma 975:13243 (section 1047:26009). Its words and, since 2026-12-16, its pictures (section 1047:26009).
     hero: {
       photo: `${energyPhotos}/hero.jpg`,
+      phone: `${energyPhotos}/hero-1100.jpg`,
       focus: '80% 50%',
       headline: 'One record of\neach asset for\nevery team',
       lede: 'strata connects the systems your network operator, field contractors and retailers already run. Every team asks one layer and gets the same answer.',

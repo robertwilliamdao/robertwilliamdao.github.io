@@ -18,7 +18,7 @@ const Tag = href ? 'a' : 'button';
 // The link is written on one line with nothing around it: its parents use white-space: pre, which
 // would show every line break.
 ---
-<Tag class:list={['navlink', className]} href={href} type={href ? undefined : 'button'} aria-label={label} {...rest}><span class="navlink__br navlink__br--l" aria-hidden="true">{'[ '}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span><span class="navlink__word" aria-hidden="true">{label}</span>{count && <span class="sups" aria-hidden="true">{` ${count}`}</span>}<span class="navlink__br navlink__br--r" aria-hidden="true">{' ]'}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span></Tag>
+<Tag class:list={['navlink', className]} href={href} type={href ? undefined : 'button'} aria-label={count ? `${label} ${count}` : label} {...rest}><span class="navlink__br navlink__br--l" aria-hidden="true">{'[ '}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span><span class="navlink__word" aria-hidden="true">{label}</span>{count && <span class="sups" aria-hidden="true">{` ${count}`}</span>}<span class="navlink__br navlink__br--r" aria-hidden="true">{' ]'}<b><i class="v"></i><i class="t1"></i><i class="t2"></i></b></span></Tag>
 
 <script>
   import { initNavHover } from '../scripts/nav-hover';

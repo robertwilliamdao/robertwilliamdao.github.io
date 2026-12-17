@@ -140,16 +140,16 @@ textarea {
 
 /*
   Tap area (phone and tablet: any screen worked with a finger). The logo, "Menu", the nav words and the small
-  "Privacy & notices" link are boxes as tall as their text (13 to 19px), which is hard to hit with a finger. This
+  "Privacy & notices" link are boxes as tall as their text (13 to 19px), and the footer words 29px (2026-12-17), which is hard to hit with a finger. This
   layer takes the press in a 44px area around the middle of each and shows nothing, so the look, the layout and
   the focus ring stay as they are. With a mouse nothing changes. The FAQ rows and "Close" in the menu have their
   own (Faq.astro, MobileMenu.astro).
 */
 @media (pointer: coarse) {
-  :is(.hero__logo, .cp__logo, .ph__logo, .sitenav__logo, .mmenu__logo, .hero__menu, .cp__menu, .ph__menu, .sitenav__menu, .navlink, .foot__legal a, .cp__legal a) {
+  :is(.hero__logo, .cp__logo, .ph__logo, .sitenav__logo, .mmenu__logo, .hero__menu, .cp__menu, .ph__menu, .sitenav__menu, .navlink, .foot__links a, .foot__legal a, .cp__legal a) {
     position: relative;
   }
-  :is(.hero__logo, .cp__logo, .ph__logo, .sitenav__logo, .mmenu__logo, .hero__menu, .cp__menu, .ph__menu, .sitenav__menu, .navlink, .foot__legal a, .cp__legal a)::after {
+  :is(.hero__logo, .cp__logo, .ph__logo, .sitenav__logo, .mmenu__logo, .hero__menu, .cp__menu, .ph__menu, .sitenav__menu, .navlink, .foot__links a, .foot__legal a, .cp__legal a)::after {
     content: '';
     position: absolute;
     top: 50%;

@@ -38,7 +38,11 @@ const { hero } = Astro.props;
     </div>
   </div>
   <div class="ihero__frame">
-    <img class="ihero__photo" src={hero.photo} alt="" width="1512" height="640" fetchpriority="high" style={hero.focus && `--crop: ${hero.focus}`} />
+    {/* a phone takes the 1100 wide copy when its screen does not need more: the photo shows about 1.5 screens wide there */}
+    <picture>
+      {hero.phone && <source media="(max-width: 767px)" srcset={`${hero.phone} 1100w, ${hero.photo} 1535w`} sizes="150vw" />}
+      <img class="ihero__photo" src={hero.photo} alt="" width="1512" height="640" fetchpriority="high" style={hero.focus && `--crop: ${hero.focus}`} />
+    </picture>
   </div>
   <!-- the darkening of the hero as it leaves (desktop, .reveal.is-depth) -->
   <div class="ihero__dim" aria-hidden="true"></div>
