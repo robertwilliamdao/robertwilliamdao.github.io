@@ -88,7 +88,8 @@ export function initNavHover() {
   // links, and the header's "industries" button (NavMenu.astro)
   document.querySelectorAll<HTMLElement>('.navlink').forEach((link) => {
     const word = link.querySelector<HTMLElement>('.navlink__word');
-    const label = link.getAttribute('aria-label');
+    // the word as it is on screen: the spoken name can be longer ("Industries 04", NavLink.astro)
+    const label = word?.textContent;
     if (!word || !label) return;
     const play = scrambler(word, label);
 

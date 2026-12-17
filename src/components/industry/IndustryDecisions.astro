@@ -31,9 +31,10 @@ const headline = decisions.headline
     <h2 class="dec__headline display-80 m-display-48 t-display-56" id="dec-title" data-reveal="headline" set:html={headline} />
   </div>
 
-  <div class="dec__acc" data-decisions>
+  {/* the cursor counts the tabs, 01/04, as on Four products one layer (user, 2026-12-17; before, "Click to open") */}
+  <div class="dec__acc" data-decisions data-cursor-count={decisions.items.length} data-cursor-current="1" data-cursor-wait>
     {decisions.items.map((it, i) => (
-      <div class="dec__item" style={`--v: ${i === 0 ? 1 : 0}`} data-item>
+      <div class="dec__item" style={`--v: ${i === 0 ? 1 : 0}`} data-item data-cursor-item={i + 1}>
         <h3>
           <button
             type="button"
@@ -41,8 +42,8 @@ const headline = decisions.headline
             id={`dec-tab-${i + 1}`}
             aria-expanded={i === 0 ? 'true' : 'false'}
             aria-controls={`dec-panel-${i + 1}`}
-            data-cursor-label={i === 0 ? undefined : 'Click to open'}
             data-cursor-theme={i === 0 ? 'color' : undefined}
+            data-cursor-pick
           >
             <span class:list={['dec__name', 'button-16', 't-mono-12', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.title}</span>
             <span class="dec__meta mono-14 m-mono-12 t-mono-12">

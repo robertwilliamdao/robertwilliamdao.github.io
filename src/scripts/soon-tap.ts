@@ -32,7 +32,8 @@ const SHRINK = 0.35;
 const MOVE = 0.35;
 const EASE = 'power2.inOut';
 
-export function soonTap(lists: HTMLElement[], label: HTMLElement) {
+/** when: which clicks show the chip (all of them without it); the footer's "Copied" uses it for the keyboard on a desktop */
+export function soonTap(lists: HTMLElement[], label: HTMLElement, when: (e: MouseEvent) => boolean = () => true) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   gsap.set(label, { xPercent: 0, yPercent: -50, x: 0, y: 0, scale: 0, transformOrigin: '0% 50%' });
   let timer = 0;
@@ -74,7 +75,7 @@ export function soonTap(lists: HTMLElement[], label: HTMLElement) {
   lists.forEach((list) =>
     list.addEventListener('click', (e) => {
       const link = (e.target as Element).closest<HTMLElement>('a');
-      if (link && list.contains(link)) show(link);
+      if (link && list.contains(link) && when(e)) show(link);
     }),
   );
   window.addEventListener('scroll', hide, { passive: true });

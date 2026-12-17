@@ -33,12 +33,9 @@ export function initDecisions(root: HTMLElement) {
       name.classList.toggle(`${size}-mono-14`, !on);
     }
     if (on) {
-      b.removeAttribute('data-cursor-label');
       b.dataset.cursorTheme = 'color';
-    } else {
-      b.dataset.cursorLabel = 'Click to open';
-      delete b.dataset.cursorTheme;
-    }
+      root.dataset.cursorCurrent = String(i + 1);
+    } else delete b.dataset.cursorTheme;
   };
 
   const show = (i: number) => {

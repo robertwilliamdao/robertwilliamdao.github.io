@@ -12,6 +12,11 @@
 // cases (user, 2026-12-08), and a click on its words does nothing. Only Products is left like that (user,
 // 2026-12-17). "Industries" go to the four industry pages. "Success stories" go to the case studies of the
 // home page with that case open (anchor-scroll.ts, "/#case-<id>"; the id is the one in src/data/cases.ts).
+// The words that go somewhere (Industries, Success stories) hover like the header links: brackets drawn round the
+// word and its letters scramble (NavLink.astro, nav-hover.ts; user, 2026-12-17). A press does the same on a touch screen.
+// The email address copies itself on a click instead of opening a mail app (user, 2026-12-17): the mouse follower
+// says "Copied" over it; a tap, or Enter from the keyboard, shows a "Copied" chip by the word, like "Coming soon".
+import NavLink from './NavLink.astro';
 type FootLink = [label: string, href?: string];
 const nav: [string, FootLink[]][] = [
   ['Products', [['Foundation'], ['Marketplace'], ['Governance'], ['AI Agents']]],
@@ -61,7 +66,7 @@ const contact = [
               {/* a page that does not exist yet: a link with no address, told to a screen reader as a link that is not
                   available. It keeps its place in the tab order, so the "Coming soon" label shows for the keyboard too. */}
               {links.map(([label, href]) => (
-                <li>{href ? <a class="body-24" href={href}>{label}</a> : <a class="body-24" role="link" aria-disabled="true" tabindex="0" aria-label={`${label}, coming soon`}>{label}</a>}</li>
+                <li>{href ? <NavLink class="body-24" href={href} label={label} /> : <a class="body-24" role="link" aria-disabled="true" tabindex="0" aria-label={`${label}, coming soon`}>{label}</a>}</li>
               ))}
             </ul>
           </div>
@@ -76,7 +81,7 @@ const contact = [
             <div class={`foot__item foot__item--${kind}`}>
               <p class="foot__item-label mono-14 m-mono-12">{label}</p>
               {kind === 'email' || kind === 'hotline'
-                ? <a class="foot__item-value body-24" href={kind === 'email' ? `mailto:${value}` : `tel:${value.replace(/\s/g, '')}`}>{value}</a>
+                ? <a class="foot__item-value body-24" href={kind === 'email' ? `mailto:${value}` : `tel:${value.replace(/\s/g, '')}`} data-copy={kind === 'email' ? value : undefined} data-cursor-theme={kind === 'email' ? 'color' : undefined}>{value}</a>
                 : <p class="foot__item-value body-24" set:html={value} />}
             </div>
           ))}
@@ -92,6 +97,8 @@ const contact = [
   </div>
 
   <span class="foot__soon section-label mono-14" aria-hidden="true" data-soon-label><span class="section-label__text">Coming soon</span></span>
+  <span class="foot__soon section-label mono-14" aria-hidden="true" data-copied-label><span class="section-label__text">Copied</span></span>
+  <p class="foot__said" role="status" data-copied-said></p>
 </footer>
 
 <script>
@@ -100,10 +107,42 @@ const contact = [
   import { isPhone, isTablet } from '../scripts/viewport';
   // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
   import { later } from '../scripts/defer';
+
+  /** the email address copies itself instead of opening a mail app; the mailto stays for a browser that cannot copy */
+  function copyMail(foot: HTMLElement) {
+    const link = foot.querySelector<HTMLAnchorElement>('[data-copy]');
+    const chip = foot.querySelector<HTMLElement>('[data-copied-label]');
+    const said = foot.querySelector<HTMLElement>('[data-copied-said]');
+    if (!link || !chip || !navigator.clipboard) return;
+    const desktop = !isPhone() && !isTablet() && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigator.clipboard.writeText(link.dataset.copy!).then(
+        () => {
+          // the mouse follower reads this on the click (cursor-follower.ts) and keeps it until the pointer leaves
+          if (desktop && e.detail > 0) {
+            link.dataset.cursorLabel = 'Copied';
+            window.dispatchEvent(new Event('cursor-refresh'));
+          }
+          if (said) said.textContent = 'Email address copied';
+          window.setTimeout(() => said && (said.textContent = ''), 3000);
+        },
+        () => (window.location.href = link.href),
+      );
+    });
+    link.addEventListener('pointerleave', () => {
+      if (!link.dataset.cursorLabel) return;
+      delete link.dataset.cursorLabel;
+      window.dispatchEvent(new Event('cursor-refresh'));
+    });
+    // the chip: a tap, or a click from the keyboard on a desktop (the mouse has the follower)
+    soonTap([link.parentElement!], chip, (e) => !desktop || e.detail === 0);
+  }
   later(() => {
     const foot = document.querySelector<HTMLElement>('.foot');
     const label = foot?.querySelector<HTMLElement>('[data-soon-label]');
     const lists = Array.from(foot?.querySelectorAll<HTMLElement>('[data-soon]') ?? []);
+    copyMail(foot);
   if (foot && label && lists.length) {
     // desktop with a mouse: the label is the cursor here, like "Drag" on the use cases (user, 2026-12-08). One
     // label for the three columns together, so moving between them does not make it shrink and grow back
@@ -257,6 +296,11 @@ const contact = [
     --eyebrow-mark: block; /* a tag, not an eyebrow: it keeps its square (global.css) */
     display: none; /* (.section-label sets display: flex; this rule is the stronger one) */
   }
+  /* "Copied" is the same chip; it shows on a tap and for the keyboard (copyMail above) */
+  .foot .foot__soon[data-copied-label] {
+    display: flex;
+  }
+  .foot .foot__soon[data-copied-label],
   .foot.foot--cursor .foot__soon,
   .foot.foot--tap .foot__soon {
     display: flex;
@@ -271,6 +315,15 @@ const contact = [
     will-change: transform;
   }
 
+  /* read out by a screen reader when the address is copied, not shown */
+  .foot__said {
+    position: absolute;
+    width: var(--px);
+    height: var(--px);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .foot__contact {
     display: flex;
     flex-direction: column;
