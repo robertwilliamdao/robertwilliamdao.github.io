@@ -137,6 +137,7 @@ const contact = [
     });
     // the chip: a tap, or a click from the keyboard on a desktop (the mouse has the follower)
     soonTap([link.parentElement!], chip, (e) => !desktop || e.detail === 0);
+    foot.classList.add('foot--copy');
   }
   later(() => {
     const foot = document.querySelector<HTMLElement>('.foot');
@@ -286,6 +287,24 @@ const contact = [
     gap: 0.4rem;
   }
 
+  /* the brackets of the hovered words (NavLink.astro): thinner than the header's, 1.5px, with shorter ends
+     (user, 2026-12-17). --foot-tick is the length of an end, in em of the word */
+  .foot .foot__links :global(.navlink__br) {
+    --foot-tick: .2em;
+  }
+  /* filled boxes, not borders: a browser rounds a 1.5px border down to whole screen pixels (1px at 100% and 120%) */
+  .foot .foot__links :global(.navlink__br .v) {
+    width: calc(1.5 * var(--px));
+    border-left: 0;
+    background: var(--bracket-color, var(--ink));
+  }
+  .foot .foot__links :global(.navlink__br .t1),
+  .foot .foot__links :global(.navlink__br .t2) {
+    width: calc(var(--foot-tick) + var(--px));
+    height: calc(1.5 * var(--px));
+    border-top: 0;
+    background: var(--bracket-color, var(--ink));
+  }
   /* the "Coming soon" area is the block of words, not the whole width of the column */
   .foot__links[data-soon] {
     align-self: flex-start;
@@ -296,11 +315,12 @@ const contact = [
     --eyebrow-mark: block; /* a tag, not an eyebrow: it keeps its square (global.css) */
     display: none; /* (.section-label sets display: flex; this rule is the stronger one) */
   }
-  /* "Copied" is the same chip; it shows on a tap and for the keyboard (copyMail above) */
-  .foot .foot__soon[data-copied-label] {
+  /* "Copied" is the same chip; it shows on a tap and for the keyboard (copyMail above). It stays out of the page until
+     its script has shrunk it to nothing (.foot--copy): before that it sat in the top left corner while the page loaded */
+  .foot.foot--copy .foot__soon[data-copied-label] {
     display: flex;
   }
-  .foot .foot__soon[data-copied-label],
+  .foot.foot--copy .foot__soon[data-copied-label],
   .foot.foot--cursor .foot__soon,
   .foot.foot--tap .foot__soon {
     display: flex;

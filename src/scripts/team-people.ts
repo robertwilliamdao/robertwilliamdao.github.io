@@ -324,6 +324,20 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
     { passive: true },
   );
 
+  // a wheel turn also says where the mouse is: a mouse left still since the page opened is only known from it
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      px = e.clientX;
+      py = e.clientY;
+    },
+    { passive: true },
+  );
+  /** this section is on screen: only then is the place under the mouse looked at while the page scrolls */
+  const onScreen = () => {
+    const r = root.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight;
+  };
   cards.forEach((card, i) => {
     // the pointer and the finger count on the photo only; keyboard focus is on the whole button
     const photo = faces[i].box;
@@ -361,19 +375,21 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
     apply();
   });
 
-  // the page can scroll under a mouse that does not move: look again at who is under it
+  // the page can scroll under a mouse that does not move: look again at who is under it, also when no one was
+  // (user, 2026-12-17: a photo scrolled under a still mouse did not play)
   let queued = false;
   window.addEventListener(
     'scroll',
     () => {
-      if (queued || hover === null) return;
+      if (queued || px < 0 || (hover === null && !onScreen())) return;
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
         const under = document.elementFromPoint(px, py)?.closest<HTMLElement>('.person__face');
         const i = faces.findIndex((f) => f.box === under);
-        if (i < 0) leave();
-        else if (i !== hover) enter(i);
+        if (i < 0) {
+          if (hover !== null) leave();
+        } else if (i !== hover) enter(i);
       });
     },
     { passive: true },

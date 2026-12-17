@@ -251,6 +251,20 @@ export function initUseCasesHover(root: HTMLElement) {
     },
     { passive: true },
   );
+  // a wheel turn also says where the mouse is: a mouse left still since the page opened is only known from it
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      px = e.clientX;
+      py = e.clientY;
+    },
+    { passive: true },
+  );
+  /** this section is on screen: only then is the place under the mouse looked at while the page scrolls */
+  const onScreen = () => {
+    const r = root.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight;
+  };
   /** every card takes the mouse's real place (the card under it is lit, the others are not) */
   const sync = () => {
     const under = px < 0 ? null : document.elementFromPoint(px, py)?.closest('[data-uc-card]');
@@ -262,14 +276,15 @@ export function initUseCasesHover(root: HTMLElement) {
   track?.addEventListener('uc-rest', sync);
   /*
     When the page scrolls under a mouse that does not move, the browser does not always say that the mouse
-    has left the card (with smooth scrolling it may never say), and the card would stay filled. So after a
-    scroll, a lit card checks what is under the mouse.
+    has come onto a card or left it (with smooth scrolling it may never say). So while the row is on screen, each
+    scroll looks at what is under the mouse: a card that arrives under it lights up, one that leaves it goes out
+    (user, 2026-12-17: a card scrolled under a still mouse stayed dark).
   */
   let queued = false;
   window.addEventListener(
     'scroll',
     () => {
-      if (queued || !cards.some((c) => c.hover)) return;
+      if (queued || px < 0 || (!onScreen() && !cards.some((c) => c.hover))) return;
       queued = true;
       requestAnimationFrame(() => {
         queued = false;

@@ -147,28 +147,25 @@ import FoldMark from './FoldMark.astro';
     flex-direction: column;
     padding-top: 4rem;
   }
+  /*
+    The divider sits inside the 28px gap, so one closed item is 82px (28 + 26 + 28). The last item
+    has one too (user, 2026-12-17; Figma ends the list without it), so the list closes with a line.
+  */
   .faq__item {
     position: relative;
-    padding: 2.8rem 0;
+    padding: 2.8rem 0 calc(2.8rem - var(--px));
+    border-bottom: var(--px) solid var(--ink-20);
   }
   .faq__item:first-child {
     padding-top: 0;
   }
-  .faq__item:last-child {
-    padding-bottom: 0;
-  }
-  /* the divider sits inside the 28px gap, so one closed item is 82px (28 + 26 + 28) */
-  .faq__item:not(:last-child) {
-    padding-bottom: calc(2.8rem - var(--px));
-    border-bottom: var(--px) solid var(--ink-20);
-  }
   /*
     The divider under the open item is solid ink (Figma 551:120352). It is a second line laid over the
-    ink/20 one (the last item has no divider, so it gets none). Closed, it has no length and waits at
+    ink/20 one. Closed, it has no length and waits at
     the right end; open, it grows from the left end across the width. On closing the origin is the
     right end again, so the line is wiped out from left to right as well.
   */
-  .faq__item:not(:last-child)::after {
+  .faq__item::after {
     content: '';
     position: absolute;
     right: 0;
@@ -179,7 +176,7 @@ import FoldMark from './FoldMark.astro';
     transform: scaleX(0);
     transform-origin: right;
   }
-  .faq__item.is-open:not(:last-child)::after {
+  .faq__item.is-open::after {
     transform: scaleX(1);
     transform-origin: left;
   }
@@ -298,16 +295,10 @@ import FoldMark from './FoldMark.astro';
       --answer-gap: 1.2rem;
     }
     .faq__item {
-      padding: 2rem 0;
+      padding: 2rem 0 calc(2rem - var(--px));
     }
     .faq__item:first-child {
       padding-top: 0;
-    }
-    .faq__item:not(:last-child) {
-      padding-bottom: calc(2rem - var(--px));
-    }
-    .faq__item:last-child {
-      padding-bottom: 0;
     }
     .faq__row {
       gap: 0;
@@ -358,15 +349,11 @@ import FoldMark from './FoldMark.astro';
       --hit: 2rem;
       --answer-gap: 1.2rem;
     }
-    .faq__item,
-    .faq__item:not(:last-child) {
+    .faq__item {
       padding: 2rem 0;
     }
     .faq__item:first-child {
       padding-top: 0;
-    }
-    .faq__item:last-child {
-      padding-bottom: 0;
     }
     .faq__row {
       gap: 1.6rem;
