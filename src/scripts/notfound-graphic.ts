@@ -10,8 +10,9 @@
   Ported from the user's handoff (reference/404/, 2026-12-09): reference/404-graphic.js is the source of
   every number and 404-graphic-spec.md the spec; nothing here is re-derived. What changed in the port:
   the canvas takes the size of its box instead of the window, colours come from the tokens, the dev
-  controls (Replay, Slow x4, window.__t) are gone, the loop stops while the tab is hidden, and the build
-  waits for the page-transition blocks (window.__ptWait) as the hero intro does. The route helpers of the
+  controls (Replay, Slow x4, window.__t) are gone, the loop stops while the tab is hidden, and the picture
+  does not build in: it is whole from the first frame (START_T), and only the scan and the drift of the nodes
+  move (user, 2026-12-19). draw() still holds the build-in, for t below START_T. The route helpers of the
   reference are not ported: it never draws them. Its geometry matches the hero's, but the hero's code keeps
   its own G (57.825, not exported) and a plane of 500.8, so G (57.735) and the slot (266) stay as the
   handoff writes them on the desktop. The tablet and the phone draw the picture smaller, as their Figma
@@ -39,6 +40,8 @@ const LOST_SHARE = 0.14;
 const MAX_NODES = 46;
 /** the clock of the still frame: everything is built, the nodes are all in */
 const STILL_T = 3;
+/** where the clock starts: everything is built, and the scan is at the top corner of the slot, about to run down */
+const START_T = 2.2 / K + 2 * SCAN_LEG;
 
 const C30 = Math.cos(Math.PI / 6);
 const S30 = 0.5;
@@ -322,7 +325,7 @@ export function initNotFoundGraphic(stage: HTMLElement) {
   }
 
   /* ---- the loop: one steady clock, nothing changes speed mid-way; it stops while the tab is hidden ---- */
-  let vt = 0;
+  let vt = START_T;
   let last: number | null = null;
   let raf = 0;
   let live = false;
@@ -349,6 +352,7 @@ export function initNotFoundGraphic(stage: HTMLElement) {
   fit();
   makeNodes();
   if (reduce) draw(STILL_T, false);
+  else draw(vt);
 
   // a new size: fit the canvas again and place the nodes again (seeded, so the same layout for the same size)
   new ResizeObserver(() => {
@@ -360,29 +364,23 @@ export function initNotFoundGraphic(stage: HTMLElement) {
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
-    else if (started) play();
+    else if (!held) play();
   });
 
-  // the build starts once the fonts are in and the pixel blocks of a page change have opened
-  let started = false;
-  void (async () => {
-    await document.fonts.ready;
-    const pt = (window as unknown as { __ptWait?: Promise<void> }).__ptWait;
-    if (pt) await Promise.race([pt, new Promise((done) => setTimeout(done, 6000))]);
-    started = true;
-    if (!document.hidden) play();
-  })();
+  // true while a test holds one frame (window.__nf.seek)
+  let held = false;
+  if (!document.hidden) play();
 
   if (import.meta.env.DEV) {
     (window as unknown as { __nf?: unknown }).__nf = {
       seek(t: number) {
         stop();
-        started = false;
+        held = true;
         vt = t;
         draw(t);
       },
       play() {
-        started = true;
+        held = false;
         play();
       },
     };

@@ -81,7 +81,7 @@ const contact = [
             <div class={`foot__item foot__item--${kind}`}>
               <p class="foot__item-label mono-14 m-mono-12">{label}</p>
               {kind === 'email' || kind === 'hotline'
-                ? <a class="foot__item-value body-24" href={kind === 'email' ? `mailto:${value}` : `tel:${value.replace(/\s/g, '')}`} data-copy={kind === 'email' ? value : undefined} data-cursor-theme={kind === 'email' ? 'color' : undefined}>{value}</a>
+                ? <a class="foot__item-value body-24" href={kind === 'email' ? `mailto:${value}` : `tel:${value.replace(/\s/g, '')}`} data-copy={kind === 'email' ? value : undefined} data-cursor-theme={kind === 'email' ? 'color' : undefined} data-cursor-ground={kind === 'email' ? 'orange' : undefined}>{value}</a>
                 : <p class="foot__item-value body-24" set:html={value} />}
             </div>
           ))}
@@ -108,35 +108,43 @@ const contact = [
   // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
   import { later } from '../scripts/defer';
 
-  /** the email address copies itself instead of opening a mail app; the mailto stays for a browser that cannot copy */
+  /**
+    An email address ([data-copy]) copies itself instead of opening a mail app; the mailto stays for a browser that
+    cannot copy. The footer is on every page, so this serves every address on the page: its own, and the two on
+    the privacy page (user, 2026-12-19).
+  */
   function copyMail(foot: HTMLElement) {
-    const link = foot.querySelector<HTMLAnchorElement>('[data-copy]');
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-copy]')];
     const chip = foot.querySelector<HTMLElement>('[data-copied-label]');
     const said = foot.querySelector<HTMLElement>('[data-copied-said]');
-    if (!link || !chip || !navigator.clipboard) return;
+    if (!links.length || !chip || !navigator.clipboard) return;
     const desktop = !isPhone() && !isTablet() && matchMedia('(hover: hover) and (pointer: fine)').matches;
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      navigator.clipboard.writeText(link.dataset.copy!).then(
-        () => {
-          // the mouse follower reads this on the click (cursor-follower.ts) and keeps it until the pointer leaves
-          if (desktop && e.detail > 0) {
-            link.dataset.cursorLabel = 'Copied';
-            window.dispatchEvent(new Event('cursor-refresh'));
-          }
-          if (said) said.textContent = 'Email address copied';
-          window.setTimeout(() => said && (said.textContent = ''), 3000);
-        },
-        () => (window.location.href = link.href),
-      );
-    });
-    link.addEventListener('pointerleave', () => {
-      if (!link.dataset.cursorLabel) return;
-      delete link.dataset.cursorLabel;
-      window.dispatchEvent(new Event('cursor-refresh'));
+    links.forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        // the chip is cream, for the orange footer; on a cream page it is ink
+        chip.classList.toggle('is-ink', !foot.contains(link));
+        navigator.clipboard.writeText(link.dataset.copy!).then(
+          () => {
+            // the mouse follower reads this on the click (cursor-follower.ts) and keeps it until the pointer leaves
+            if (desktop && e.detail > 0) {
+              link.dataset.cursorLabel = 'Copied';
+              window.dispatchEvent(new Event('cursor-refresh'));
+            }
+            if (said) said.textContent = 'Email address copied';
+            window.setTimeout(() => said && (said.textContent = ''), 3000);
+          },
+          () => (window.location.href = link.href),
+        );
+      });
+      link.addEventListener('pointerleave', () => {
+        if (!link.dataset.cursorLabel) return;
+        delete link.dataset.cursorLabel;
+        window.dispatchEvent(new Event('cursor-refresh'));
+      });
     });
     // the chip: a tap, or a click from the keyboard on a desktop (the mouse has the follower)
-    soonTap([link.parentElement!], chip, (e) => !desktop || e.detail === 0);
+    soonTap([...new Set(links.map((link) => link.parentElement!))], chip, (e) => !desktop || e.detail === 0);
     foot.classList.add('foot--copy');
   }
   later(() => {
@@ -333,6 +341,11 @@ const contact = [
     color: var(--ink);
     pointer-events: none;
     will-change: transform;
+  }
+
+  .foot.foot--copy .foot__soon.is-ink {
+    background: var(--ink);
+    color: var(--cream);
   }
 
   /* read out by a screen reader when the address is copied, not shown */

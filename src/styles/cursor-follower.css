@@ -50,6 +50,8 @@ html.sc-nocursor,html.sc-nocursor *{cursor:none!important}
 .sc-cur .sc-cnt{position:absolute;left:49px;top:-7px;font:400 14px/14px Monark,monospace;letter-spacing:.02em;white-space:pre;font-variant-numeric:tabular-nums;color:rgb(var(--c))}
 .sc-cur .sc-cnt .g{color:var(--g)}
 .sc-cur .sc-cnt .h{visibility:hidden}
+/* a word that lands on text (a copied email address) hides what is under it (user, 2026-12-19) */
+.sc-cur.is-int.is-ground .sc-cnt{background:var(--ground);box-shadow:0 0 0 7px var(--ground)}
 /* a change of ground (a card filling with colour under the mouse) fades the colours over (user, 2026-12-10) */
 .sc-cur .sc-box{transition:border-color .35s}
 .sc-cur .sc-k:before,.sc-cur .sc-k:after{transition:background-color .35s}

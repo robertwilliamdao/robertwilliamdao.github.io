@@ -20,6 +20,7 @@ import IndustryDecisions from '../../components/industry/IndustryDecisions.astro
 import IndustryIntegrations from '../../components/industry/IndustryIntegrations.astro';
 import IndustrySecurity from '../../components/industry/IndustrySecurity.astro';
 import IndustryRollout from '../../components/industry/IndustryRollout.astro';
+import IndustryMore from '../../components/industry/IndustryMore.astro';
 import { industries, type Industry } from '../../data/industries';
 
 export function getStaticPaths() {
@@ -60,6 +61,7 @@ const { industry } = Astro.props;
     </div>
     <IndustrySecurity security={industry.security} />
     <IndustryRollout rollout={industry.rollout} />
+    <IndustryMore slug={industry.slug} />
   </main>
   <Footer />
 </Base>

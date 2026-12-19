@@ -5,6 +5,10 @@
   the wheel has stopped, and a list opened in that time was shut again at once, under a resting pointer (user,
   2026-12-17).
 
+  A click on a row that leads to another page folds the list first and goes when it is shut (user, 2026-12-19). The
+  page transition keeps a picture of the old page (page-transition.ts), and the next page is there so soon that the
+  list used to stand open in that picture until the blocks had passed.
+
   Motion (user, 2026-12-17: like the dropdown of the contact form, dropdown.ts, whose numbers these are): the list
   unfolds down from under the word, its bottom edge drawn along with it, and the rows step down into place one after
   another. Closing folds it back up, faster. A change cut short carries on from the height it had. A row under the
@@ -41,6 +45,8 @@ export function initNavMenus() {
     let byHover = false;
     /** the list unfolding or folding */
     let moving: Animation | null = null;
+    /** a row was clicked: the list is folding and the page goes when it is shut */
+    let going = false;
     const isOpen = () => root.classList.contains('is-open');
 
     /** the height the list has on screen now, then stop whatever it was doing */
@@ -80,6 +86,7 @@ export function initNavMenus() {
 
     const set = (open: boolean) => {
       window.clearTimeout(timer);
+      if (open && going) return;
       if (!open) byHover = false;
       if (open === isOpen()) return;
       const from = halt();
@@ -112,7 +119,24 @@ export function initNavMenus() {
       set(!isOpen());
     });
     root.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('a')) set(false);
+      const link = (e.target as Element).closest('a');
+      if (!link) return;
+      const shown = isOpen();
+      set(false);
+      // a new tab, the page you are on, or no motion: nothing to wait for
+      const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+      if (going) {
+        if (plain && e.isTrusted) e.preventDefault(); // a second click while it folds
+        return;
+      }
+      if (!shown || !plain || still.matches || link.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')) return;
+      e.preventDefault();
+      going = true;
+      // the same click again, so the page transition gets it as it always does
+      window.setTimeout(() => {
+        link.click();
+        going = false;
+      }, CLOSE_MS + 20);
     });
     root.addEventListener('focusout', (e) => {
       if (isOpen() && e.relatedTarget && !root.contains(e.relatedTarget as Node)) set(false);

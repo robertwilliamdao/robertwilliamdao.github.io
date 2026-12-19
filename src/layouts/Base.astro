@@ -123,6 +123,13 @@ import { PAGE_TRANSITION } from '../data/transition';
               window.addEventListener('pagereveal', function (e) {
                 var vt = e.viewTransition;
                 if (!vt) return;
+                // a skipped transition rejects this promise; without a catch the browser logs it as an error
+                vt.ready.catch(function () {});
+                // a page without the pixel entry (the 404) opens at once
+                if (root.getAttribute('data-pt') !== 'in') {
+                  vt.skipTransition();
+                  return;
+                }
                 var nav = window.navigation && window.navigation.activation;
                 if (nav && nav.navigationType && nav.navigationType !== 'push') {
                   vt.skipTransition();

@@ -9,6 +9,8 @@
     data-cursor-current="1"   on the same element: the open one, kept up to date by the section's own script
     data-cursor-item="3"      on a clickable item inside it: hovering shows that number
     data-cursor-label="Drag"  instead of a count: the state is on and the text is this word
+    data-cursor-ground="cream" with a word label that lands on text (a copied email address): the word gets a patch
+                              of this colour token, the colour of the page there, so the text under it does not show
     data-cursor-theme="cream" on any dark area: the shape turns cream ("ink" turns it back inside one)
     data-cursor-theme="color" on a coloured ground: all of it is ink (Figma 815:65): the footer's link
                               columns, the open product tab, a use-case card once it has its colour
@@ -157,6 +159,9 @@ export function mountCursor({ lag = 0.35 } = {}) {
     stay();
     onWord = !!word && !media; // the wait on leaving is for the gaps between word labels
     cur.classList.add('is-int');
+    const ground = el?.closest<HTMLElement>('[data-cursor-label]')?.dataset.cursorGround;
+    cur.classList.toggle('is-ground', !!ground);
+    if (ground) cur.style.setProperty('--ground', `var(--${ground})`);
     let v = word;
     if (!v && sec) {
       const item = el!.closest<HTMLElement>('[data-cursor-item]');

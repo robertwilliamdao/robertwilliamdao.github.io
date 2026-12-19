@@ -728,7 +728,9 @@ function order(){ const O=OBJ.slice(), inFront=(a,b)=>{ const A=a.r,B=b.r; if(A[
 const CALLS=[ [[-15,-6],[-15,-4],[7,-4],[7,-6]],      // 1. the operator calls the track owner: a signal fault, it says
               [[7,-6],[7,-2.6],[-24,-2.6],[-24,-2]],   // 2. the track owner calls the depot: a late start, it says
               [[-24,-2],[-24,-5],[-15,-5],[-15,-6]] ]; // 3. the depot calls the operator, and the loop closes
-const EXPORTS=[ [[-15,-6],[-4,-6]], [[7,-6],[-4,-6]], [[-24,-2],[-24,-7],[-4,-7],[-4,-6]], [[20,11],[20,-7],[-4,-7],[-4,-6]] ];   // five exports to planning (its own is the fifth)
+// five exports to planning (its own is the fifth). The depot and the app join the row the other two run in (y -6), so there
+// is one dashed line and not two side by side (user, 2026-12-19); they turn at the same nodes, so the dashes fall together
+const EXPORTS=[ [[-15,-6],[-4,-6]], [[7,-6],[-4,-6]], [[-24,-2],[-24,-6],[-15,-6],[-4,-6]], [[20,11],[20,-6],[7,-6],[-4,-6]] ];
 const PILE_AT=[-3.3,-5.3];
 const RING=[[-24,-6],[-15,-6],[-4,-6],[7,-6],[34,-6],[34,11],[20,11],[-24,11],[-24,-2]];   // the depot's node sits past the stabled train, where it can be seen
 const NODE={op:1, plan:2, sig:3, app:6, depot:8};
@@ -936,7 +938,6 @@ function scene(now){
     // the label rides with the train; when a scroll back moves the train in one jump, the label fades in at its new place
     let hid=0; if(!INGHOST&&!g.svgPath&&!DBG){ const nw=performance.now(); if(HL.x!=null&&Math.abs(a[0]-HL.x)>25) HL.t=nw; HL.x=a[0]; hid=1-es((nw-HL.t)/450); }
     box(a,base,['07:42',''],landed?'MINUTES ASSIGNED':un?'12 MIN UNASSIGNED':'12 MIN LATE',1,{id:'hero',c2w:1,hide:hid}); }
-  { const q=P(STN.x0+1,RY0-1.7,0); text('STATION',q[0],q[1],.5,'left'); const d=P(-38,SID+1.6,0); text('DEPOT',d[0],d[1]+8,.5,'center'); }
 }
 
 const loop=(now)=>{ frame(now); raf=requestAnimationFrame(loop); };

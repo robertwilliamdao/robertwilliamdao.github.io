@@ -10,9 +10,9 @@
 // token), "request a demo" in the header wears no brackets at rest (user, 2026-12-09, for every header), and
 // the phone header has the plain strata wordmark the rest of the page uses (the frame still draws the old
 // logo with the diamond).
-// Motion: the entrance of the nav bar, the lines, the label, the headline, the text and the button is the
-// hero's, in src/scripts/notfound-intro.ts (start states at the end of the style block below). The button's
-// hover is the page's button effect (data-btn).
+// Motion: only the headline, the text and the button come in, with the hero's effects (user, 2026-12-19), in
+// src/scripts/notfound-intro.ts (start states at the end of the style block below). The rest is there at
+// once. The button's hover is the page's button effect (data-btn).
 import PageHeader from './PageHeader.astro';
 ---
 
@@ -98,7 +98,6 @@ import PageHeader from './PageHeader.astro';
     padding: var(--grid-margin);
     border-top: var(--px) solid transparent;
   }
-  /* the line above the strip is its own element, so the entrance can draw it in (--rule, as the header's line) */
   .nf__content::before {
     content: '';
     position: absolute;
@@ -107,8 +106,6 @@ import PageHeader from './PageHeader.astro';
     left: 0;
     height: 0;
     border-top: var(--px) solid var(--cream-a20);
-    transform: scaleX(var(--rule, 1));
-    transform-origin: left;
     pointer-events: none;
   }
   .nf__heading {
@@ -148,25 +145,16 @@ import PageHeader from './PageHeader.astro';
   }
 
   /*
-    Entrance (notfound-intro.ts): every part waits hidden, and the script shows it at its time. `.is-in` on the
-    page ends the waiting for good. The animation is a failsafe that shows the part after 8 s if the script never
+    Entrance (notfound-intro.ts): the headline, the text and the button wait hidden, and the script shows each at its
+    time. `.is-in` on the page ends the waiting for good. The animation is a failsafe that shows the part after 8 s if the script never
     runs (the privacy title does the same). Not with reduced motion: nothing waits then.
   */
   @media (prefers-reduced-motion: no-preference) {
-    .nf:not(.is-in) :global(.ph),
-    .nf:not(.is-in) .nf__content {
-      --rule: 0;
+    /* opacity, not visibility: a hidden heading drops out of the heading order a screen reader hears */
+    .nf:not(.is-in) .nf__title {
+      opacity: 0;
+      animation: nf-show 0.01s 8s forwards;
     }
-    .nf:not(.is-in) :global(.ph--dark)::after,
-    .nf:not(.is-in) .nf__content::before {
-      animation: nf-line 0.01s 8s forwards;
-    }
-    .nf:not(.is-in) :global(.ph__logo),
-    .nf:not(.is-in) :global(.ph__menu),
-    .nf:not(.is-in) :global(.ph__nav-item),
-    .nf:not(.is-in) :global(.ph__nav-right),
-    .nf:not(.is-in) .nf__label,
-    .nf:not(.is-in) .nf__title,
     .nf:not(.is-in) .nf__text,
     .nf:not(.is-in) .nf__cta {
       visibility: hidden;
@@ -175,32 +163,9 @@ import PageHeader from './PageHeader.astro';
   }
   @keyframes nf-show {
     to {
+      opacity: 1;
       visibility: visible;
     }
-  }
-  @keyframes nf-line {
-    to {
-      transform: scaleX(1);
-    }
-  }
-  /*
-    The nav label effect (nav-fx.ts) makes these while a link writes its label in: the real label holds the
-    link's width and the flipping text sits over it in the same cell with no width of its own, so nothing
-    around it moves. The script puts the plain text back when it ends (the same rules as Hero.astro).
-  */
-  .nf :global(.fx-nav) {
-    display: inline-grid;
-  }
-  .nf :global(.fx-nav__real),
-  .nf :global(.fx-nav__fx) {
-    grid-area: 1 / 1;
-  }
-  .nf :global(.fx-nav__fx) {
-    width: 0;
-    overflow: visible;
-  }
-  .nf:not(.is-in) :global(.fx-nav__real) {
-    visibility: hidden;
   }
 
   /* tablet (Figma 746:29451): the headline 474 wide, the text 320 beside it, button 215 x 48 */

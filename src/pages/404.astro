@@ -2,6 +2,8 @@
 import Base from '../layouts/Base.astro';
 import MobileMenu from '../components/MobileMenu.astro';
 import NotFound from '../components/NotFound.astro';
+// No pixelEntry: this page opens at once, with no pixel blocks, by a link or by F5 (user, 2026-12-19). Leaving it
+// for another page still runs the page transition.
 ---
 
 <Base
@@ -10,7 +12,6 @@ import NotFound from '../components/NotFound.astro';
   intro={false}
   pageClass="page-404"
   noindex
-  pixelEntry
 >
   <!-- the phone's menu, opened by the Menu button of the header -->
   <MobileMenu />

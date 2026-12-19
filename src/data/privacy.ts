@@ -1,11 +1,16 @@
 // The copy of the privacy page (Figma node 743:29404, 2026-12-09). The text is the Figma text, with one
 // difference: the four brand names of section 04 are the new Success stories of the footer (user,
 // 2026-12-09; Figma 743:29404 still has Velora, Meridian Air, Sahra Air and Kestrel Air).
-// EMAIL is the address in the last line of section 06 (user, 2026-12-10, Figma 783:66723), shown as a
-// link: {email} below is replaced by that link in Privacy.astro. The footer keeps its own address.
+// A {name} in the text is replaced by its link from LINKS in Privacy.astro: the two addresses in the last
+// line of section 06 (Figma 783:66723) and Way in section 01 (Figma 783:66701; both user, 2026-12-19).
+// The footer keeps its own address.
 // `toc` is the name in the list at the left (desktop and tablet), `tab` the short name on the phone's
 // tabs, `label` the small line over the text.
-export const EMAIL = 'moewwstudio@gmail.com';
+export const LINKS: Record<string, { text: string; href: string }> = {
+  email: { text: 'moewwstudio@gmail.com', href: 'mailto:moewwstudio@gmail.com' },
+  email2: { text: 'daodinhvu2311@gmail.com', href: 'mailto:daodinhvu2311@gmail.com' },
+  way: { text: 'Way', href: 'https://waydesigner.com/' },
+};
 
 export type PrivacyBlock = { p: string } | { list: string[] };
 
@@ -27,7 +32,7 @@ export const privacy: PrivacySection[] = [
     label: '01. summary',
     blocks: [
       {
-        p: 'This site collects nothing about you. strata is not a real company. moew studio designed it to show how we would name, brand and build one.',
+        p: 'This site collects nothing about you. strata is not a real company. MOEW studio and {way} designed it to show how we would name, brand and build one.',
       },
     ],
   },
@@ -80,6 +85,10 @@ export const privacy: PrivacySection[] = [
       {
         p: 'The site names SAP, SharePoint and Microsoft Copilot to describe systems a real company might run. These companies own their names and marks. They have no link to moew studio and have not reviewed or endorsed this work.',
       },
+      {
+        // user, 2026-12-19 (Figma 1109:1235)
+        p: 'Headlines, labels and menus are set in Monark Regular by Identikal, published by T-26. Thank you to T-26 and Identikal for giving this project a free web licence.',
+      },
     ],
   },
   {
@@ -90,7 +99,7 @@ export const privacy: PrivacySection[] = [
     tab: 'Contact',
     label: '06. contact',
     blocks: [
-      { p: 'We last updated this page on 9 December 2026. For questions about this page or the project, write to {email}.' },
+      { p: 'We last updated this page on 9 December 2026. For questions about this page or the project, write to {email} or {email2}.' },
     ],
   },
 ];

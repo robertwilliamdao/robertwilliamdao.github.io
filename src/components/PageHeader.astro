@@ -105,7 +105,7 @@ const { dark = false } = Astro.props;
   }
   /*
     The dark header's line is its own element, sitting where the border is, so a page can draw it in from the
-    left (the 404 page sets --rule from 0 to 1, as the hero does). It is a border on an empty box, not a
+    left by taking --rule from 0 to 1, as the hero does (no page does now). It is a border on an empty box, not a
     background, so it is one device pixel at every zoom (see Hero.astro). Without --rule it is the full line.
   */
   .ph--dark::after {

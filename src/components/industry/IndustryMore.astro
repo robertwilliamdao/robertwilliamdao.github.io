@@ -1,0 +1,197 @@
+---
+// "See strata in other industries": the way on to the next two industry pages, last on every one of them. Figma
+// 1109:543 (desktop), 1109:937 (tablet), 1109:1200 (phone; its headline is left over from the integrations section, so
+// the words are the desktop's).
+// Order: the order of the header's list (data/nav.ts), going round, so the four pages make a loop and each page is
+// offered by two others: aviation > logistics, rail; logistics > rail, energy; rail > energy, aviation;
+// energy > aviation, logistics.
+// Each picture is that page's own hero photo.
+// Hover or keyboard focus (user, 2026-12-19): the pixel arrow builds from its tail to its tip, as in the header's
+// industries list, and the photo zooms in a little inside its frame. A finger has no hover: the arrow is always
+// there, and the zoom plays on a press.
+import FoldMark from '../FoldMark.astro';
+import { industries as links } from '../../data/nav';
+import { industries } from '../../data/industries';
+
+interface Props {
+  /** the page this is on */
+  slug: string;
+}
+const { slug } = Astro.props;
+const here = industries.findIndex((i) => i.slug === slug);
+const next = [1, 2].map((step) => {
+  const { slug: to, hero } = industries[(here + step) % industries.length];
+  const link = links.find((l) => l.href === `/industries/${to}/`)!;
+  return { ...link, hero };
+});
+---
+
+<section class="more" aria-labelledby="more-title">
+  <div class="more__head">
+    <p class="section-label mono-14"><span class="section-label__text">More industries</span></p>
+    <h2 class="display-80 m-display-48 t-display-56" id="more-title" data-reveal="headline">See strata in <br />other industries</h2>
+  </div>
+  <ul class="more__row">
+    {next.map((n) => (
+      <li>
+        <a class="more__card" href={n.href} data-more>
+          <span class="more__frame">
+            <img
+              class="more__photo"
+              src={n.hero.photo}
+              srcset={n.hero.phone && `${n.hero.phone} 1100w, ${n.hero.photo} 1535w`}
+              sizes={n.hero.phone && '(max-width: 767px) 130vw, (max-width: 1100px) 72vw, 62vw'}
+              alt=""
+              width="726"
+              height="620"
+              loading="lazy"
+              decoding="async"
+            />
+          </span>
+          <span class="more__line">
+            <span class="body-32 m-body-24 t-body-24">{n.label}</span>
+            <FoldMark go />
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<script>
+  import { onPress } from '../../scripts/press';
+  import { later } from '../../scripts/defer';
+
+  /** how much of the zoom a tap shows before the page goes, in ms */
+  const PRESS_MS = 320;
+  later(() =>
+    document.querySelectorAll<HTMLElement>('[data-more]').forEach((card) => {
+      let release = 0;
+      onPress(card, {
+        ms: PRESS_MS,
+        start: () => {
+          window.clearTimeout(release);
+          card.classList.add('is-press');
+        },
+        end: (left) => {
+          const off = () => card.classList.remove('is-press');
+          if (left === null) off();
+          else release = window.setTimeout(off, left + 400);
+        },
+      });
+    }),
+  );
+</script>
+
+<style>
+  .more {
+    display: flex;
+    flex-direction: column;
+    gap: 6rem;
+    padding: 12rem var(--grid-margin);
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .more__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+  .more__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--grid-gutter);
+  }
+  .more__card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .more__frame {
+    display: block;
+    height: 62rem;
+    overflow: hidden;
+  }
+  .more__photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .more__line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  /* 24 here (Figma), and not the 14 of the rows that fold */
+  .more__line :global(.mark) {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  /* the arrow waits for the mouse only where there is one */
+  @media (hover: hover) {
+    .more__line :global(.mark) {
+      clip-path: inset(0 100% 0 0);
+    }
+    .more__card:hover :global(.mark),
+    .more__card:focus-visible :global(.mark) {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .more__photo {
+      transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .more__card:focus-visible .more__photo,
+    .more__card.is-press .more__photo {
+      transform: scale(1.05);
+    }
+    /* a tap leaves :hover behind on a touch screen, so the zoom by hover is the mouse's only */
+    @media (hover: hover) {
+      .more__card:hover .more__photo {
+        transform: scale(1.05);
+      }
+      /* five columns of pixels, and quicker out than in, as in the header's list (NavMenu.astro) */
+      .more__line :global(.mark) {
+        transition: clip-path 0.15s steps(5, end);
+      }
+      .more__card:hover :global(.mark),
+      .more__card:focus-visible :global(.mark) {
+        transition: clip-path 0.3s steps(5, end);
+      }
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .more__line :global(.mark) {
+      width: 1.8rem;
+      height: 1.8rem;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .more__head {
+      gap: 2rem;
+    }
+    .more {
+      gap: 5.6rem;
+      padding-block: 8rem;
+    }
+    .more__frame {
+      height: 40rem;
+    }
+  }
+  @media (max-width: 767px) {
+    .more {
+      gap: 4.4rem;
+      padding-block: 4.8rem;
+    }
+    .more__frame {
+      height: 34rem;
+    }
+    .more__row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2rem;
+    }
+  }
+</style>

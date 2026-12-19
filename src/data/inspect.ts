@@ -127,7 +127,7 @@ export const cardInspect: InspectData[] = [
  * `card` numbers apply; the photo, the dot map and the dot grid are the page's own. The dot maps are built from the
  * dots in Figma: one pixel per dot, each dot's own colour and opacity, on the lattice the dots sit on (no dot is
  * stacked on another here). Cards 1 and 3 have a Screen copy of their dots on top (50% and 30%), card 2 has none.
- * The tag words are Figma's, which still read as on the home cards.
+ * The tag words are Figma's (1029:2085, read again 2026-12-19).
  * Photos: public/images/inspect/network-0N-photo.jpg, 2x renders of Figma's picture layers with the black over
  * them baked in (25%); dot maps: network-0N-dots.png.
  */
@@ -138,14 +138,14 @@ export const networkInspect: InspectData[] = [
     dots: '/images/inspect/network-01-dots.png',
     grid: { x: 138, y: 179.51, p: 11.765, cols: 35, rows: 35, size: 7.11 },
     screen: 0.5,
-    spot: { label: 'Gate B12', code: 'Live' },
+    spot: { label: 'TV 412', code: 'On stand' },
   },
   {
     ...card,
     seed: 12,
     dots: '/images/inspect/network-02-dots.png',
     grid: { x: 196.82, y: 332.44, p: 11.764, cols: 26, rows: 13, size: 7.12 },
-    spot: { label: 'Vessel 4417', code: 'In transit' },
+    spot: { label: 'Stand B12', code: 'Free 14:00' },
   },
   {
     ...card,
@@ -153,7 +153,7 @@ export const networkInspect: InspectData[] = [
     dots: '/images/inspect/network-03-dots.png',
     grid: { x: 138, y: 273.62, p: 11.764, cols: 35, rows: 20, size: 7.11 },
     screen: 0.3,
-    spot: { label: 'Tram 150B', code: 'On route' },
+    spot: { label: 'Loader L-03', code: 'Ready' },
   },
 ];
 

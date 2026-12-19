@@ -22,7 +22,7 @@ const last = network.parties.length - 1;
     <p class="net__note body-20 m-body-18-medium t-body-20">{network.note}</p>
   </div>
 
-  <div class="net__stack" style={`--last: ${last * 30}`}>
+  <div class="net__stack" style={`--last: ${last * 30}; --bar-bg: var(--${network.bar})`}>
     {network.parties.map((p, i) => (
       <article class="card" style={`--top: ${i * 30}`}>
         <div class="card__media">
@@ -216,7 +216,7 @@ const last = network.parties.length - 1;
     inset: 0 0 auto;
     height: 3rem;
     padding: 0.9rem 1.6rem 0;
-    background: var(--kraft);
+    background: var(--bar-bg); /* the industry's colour (Figma 1029:2079, 975:3387, 975:8984, 975:14581) */
     text-align: right;
   }
   .card__bar-text {

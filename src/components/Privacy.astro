@@ -15,10 +15,11 @@
 // Behaviour: src/scripts/privacy-toc.ts (the open part follows the scroll; a click goes to a part).
 // Not designed in Figma (open items): hover of the list items and tabs (none is invented here), and what
 // "the line fills" measures (built as how far down the text you have read).
-import { privacy, EMAIL } from '../data/privacy';
+import { privacy, LINKS } from '../data/privacy';
 
-// one paragraph, with the {email} mark turned into the address as a link
-const parts = (text: string) => text.split('{email}');
+// one paragraph, cut at its {name} marks: every second piece is the name of a link in LINKS.
+// An address copies itself on a click (data-copy, the script of Footer.astro), as the footer's does
+const parts = (text: string) => text.split(/\{(\w+)\}/);
 ---
 
 <main class="pv" id="content" data-privacy>
@@ -57,12 +58,12 @@ const parts = (text: string) => text.split('{email}');
                   </ul>
                 ) : (
                   <p class="pv__text body-24 t-body-20 m-body-20">
-                    {parts(b.p).map((text, k, all) => (
-                      <>
-                        {text}
-                        {k < all.length - 1 && <a class="pv__link" href={`mailto:${EMAIL}`}>{EMAIL}</a>}
-                      </>
-                    ))}
+                    {parts(b.p).map((text, k) => {
+                      if (k % 2 === 0) return text;
+                      const link = LINKS[text];
+                      const out = link.href.startsWith('http');
+                      return <a class="pv__link" href={link.href} data-copy={link.href.startsWith('mailto:') ? link.text : undefined} data-cursor-ground="cream" target={out ? '_blank' : undefined} rel={out ? 'noopener' : undefined}>{link.text}</a>;
+                    })}
                   </p>
                 ),
               )}

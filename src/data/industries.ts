@@ -34,7 +34,8 @@ export interface Industry {
   intro: { label: string; statement: string };
   /** the texts beside the drawn scene (src/scripts/industry-story.ts); `still` is the picture phone and tablet show */
   story: { scene: 'aviation' | 'logistics' | 'rail-transit' | 'energy'; blocks: { label: string; title: string; body: string; still: string }[] };
-  network: { label: string; headline: string; note: string; parties: Party[] };
+  /** bar: the colour on top of each card, the industry's own as on the home page's cards */
+  network: { bar: 'orange' | 'kraft' | 'steel' | 'sage'; label: string; headline: string; note: string; parties: Party[] };
   /** tabletHeadline: the same words, broken as the tablet frame breaks them */
   /** an item: `title` on its tab, `heading`, the words and the picture inside when it is open */
   decisions: { label: string; headline: string; tabletHeadline?: string; items: { title: string; heading: string; body: string; image: { src: string; w: number; h: number } }[] };
@@ -106,6 +107,7 @@ export const industries: Industry[] = [
       ],
     },
     network: {
+      bar: 'orange',
       label: 'The network',
       headline: 'One layer\nfor three parties',
       note: 'A turnaround needs three organisations. Each keeps its data in its own systems and chooses what to share, with whom and how often.',
@@ -307,6 +309,7 @@ export const industries: Industry[] = [
       ],
     },
     network: {
+      bar: 'kraft',
       label: 'The network',
       headline: 'One layer\nfor three parties',
       note: 'A shipment crosses three organisations. Each keeps its data in its own systems and chooses what to share, with whom and how often.',
@@ -506,6 +509,7 @@ export const industries: Industry[] = [
       ],
     },
     network: {
+      bar: 'steel',
       label: 'The network',
       headline: 'One layer\nfor three parties',
       note: 'A commuter train needs three organisations. Each keeps its data in its own systems and chooses what to share, with whom and how often.',
@@ -706,6 +710,7 @@ export const industries: Industry[] = [
       ],
     },
     network: {
+      bar: 'sage',
       label: 'The network',
       headline: 'One layer\nfor three parties',
       note: 'An outage involves three organisations. Each keeps its data in its own systems and chooses what to share, with whom and how often.',
