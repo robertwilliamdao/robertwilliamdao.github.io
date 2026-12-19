@@ -45,7 +45,7 @@ const headline = decisions.headline
             data-cursor-theme={i === 0 ? 'color' : undefined}
             data-cursor-pick
           >
-            <span class:list={['dec__name', 'button-16', 't-mono-12', i === 0 ? 'm-mono-12' : 'm-mono-14']}>{it.title}</span>
+            <span class="dec__name button-16 t-mono-12 m-mono-12">{it.title}</span>
             <span class="dec__meta mono-14 m-mono-12 t-mono-12">
               <span>{two(i + 1)}</span>
               <FoldMark />
@@ -162,11 +162,11 @@ const headline = decisions.headline
     }
   }
   /*
-    A finger has no hover: no strip, the bar runs straight out from the tap (user, 2026-12-19: the strip came out
+    Phone and tablet (by width too, so a narrow window with a mouse shows the same): no strip, the bar runs straight out from the tap (user, 2026-12-19: the strip came out
     first and the bar after it, in two beats). --v starts very slowly, for the panels; the root gives the bar a
     start that shows in the first frames. It ends with --v.
   */
-  @media (hover: none), (max-width: 767px) {
+  @media (hover: none), (max-width: 1100px) {
     .dec__trigger::after {
       display: none;
     }
@@ -288,7 +288,7 @@ const headline = decisions.headline
   }
   /*
     Phone: 48 above and below, the header 20 apart and 44 over the list. The list is boxed all round (user, 2026-12-19);
-    a closed row is 43 with its line, the open one's orange bar 40. Inside: 24 / 20, 32 over the square picture.
+    a row is 40, open or closed. Inside: 24 / 20, 32 over the square picture.
   */
   @media (max-width: 767px) {
     .dec {

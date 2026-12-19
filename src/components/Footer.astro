@@ -13,7 +13,7 @@
 // 2026-12-17). "Industries" go to the four industry pages. "Success stories" go to the case studies of the
 // home page with that case open (anchor-scroll.ts, "/#case-<id>"; the id is the one in src/data/cases.ts).
 // The words that go somewhere (Industries, Success stories) hover like the header links: brackets drawn round the
-// word and its letters scramble (NavLink.astro, nav-hover.ts; user, 2026-12-17). A press does the same on a touch screen.
+// word and its letters scramble (NavLink.astro, nav-hover.ts; user, 2026-12-17). A tap on a touch screen just goes (user, 2026-12-19).
 // The email address copies itself on a click instead of opening a mail app (user, 2026-12-17): the mouse follower
 // says "Copied" over it; a tap, or Enter from the keyboard, shows a "Copied" chip by the word, like "Coming soon".
 import NavLink from './NavLink.astro';
@@ -105,6 +105,7 @@ const contact = [
   import { cursorLabel } from '../scripts/cursor-label';
   import { soonTap } from '../scripts/soon-tap';
   import { isPhone, isTablet } from '../scripts/viewport';
+  import { onPress } from '../scripts/press';
   // its start-up waits its turn while the hero intro plays (src/scripts/defer.ts)
   import { later } from '../scripts/defer';
 
@@ -147,11 +148,40 @@ const contact = [
     soonTap([...new Set(links.map((link) => link.parentElement!))], chip, (e) => !desktop || e.detail === 0);
     foot.classList.add('foot--copy');
   }
+  /**
+    Phone and tablet: the word that was tapped goes to 50%, so the reader sees what they hit (user, 2026-12-19).
+    Nothing waits for it: a link to another page goes at once and keeps the word dim until the page is gone. A swipe
+    that begins on a word does not dim it (press.ts).
+  */
+  function dimTapped(foot: HTMLElement) {
+    const links = [...foot.querySelectorAll<HTMLAnchorElement>('a[href]:not([data-btn])')];
+    const clear = () => links.forEach((a) => a.classList.remove('is-tapped'));
+    links.forEach((link) => {
+      const leaves = link.origin === location.origin && link.pathname !== location.pathname;
+      let timer = 0;
+      onPress(link, {
+        ms: 0,
+        start: () => {
+          window.clearTimeout(timer);
+          clear();
+          link.classList.add('is-tapped');
+        },
+        end: (left) => {
+          const off = () => link.classList.remove('is-tapped');
+          if (left === null) off();
+          else timer = window.setTimeout(off, leaves ? 4000 : 300);
+        },
+      });
+    });
+    // the page comes back from the browser's cache as it was left
+    window.addEventListener('pageshow', clear);
+  }
   later(() => {
     const foot = document.querySelector<HTMLElement>('.foot');
     const label = foot?.querySelector<HTMLElement>('[data-soon-label]');
     const lists = Array.from(foot?.querySelectorAll<HTMLElement>('[data-soon]') ?? []);
     copyMail(foot);
+    if (foot && (isPhone() || isTablet())) dimTapped(foot);
   if (foot && label && lists.length) {
     // desktop with a mouse: the label is the cursor here, like "Drag" on the use cases (user, 2026-12-08). One
     // label for the three columns together, so moving between them does not make it shrink and grow back
@@ -312,6 +342,10 @@ const contact = [
     height: calc(1.5 * var(--px));
     border-top: 0;
     background: var(--bracket-color, var(--ink));
+  }
+  /* phone and tablet: the link under the finger, or just tapped (dimTapped above) */
+  .foot :global(a.is-tapped) {
+    opacity: 0.5;
   }
   /* the "Coming soon" area is the block of words, not the whole width of the column */
   .foot__links[data-soon] {

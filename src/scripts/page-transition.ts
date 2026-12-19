@@ -44,7 +44,7 @@
   page comes back from the browser's back/forward cache with the cover still on it, the cover is taken away
   (pageshow).
 
-  Numbers to tune: COVER_MS, REVEAL_MS, BEAT, HOLD_MS (double); SWEEP_MS, SWEEP_BEAT (single); and the mix in
+  Numbers to tune: COVER_MS, REVEAL_MS, BEAT, HOLD_MS (double); SWEEP_MS, SWEEP_BEAT (single); RAGGED_ROWS, ORANGE_ROWS (tablet); and the mix in
   thresholds() (how straight the front is).
 */
 import { gsap } from 'gsap';
@@ -64,6 +64,13 @@ const MAX_WAIT_MS = 1800;
 const SWEEP_MS = 900;
 /** share of the sweep a block stays orange after it has changed */
 const SWEEP_BEAT = 0.1;
+/*
+  The tablet is tall and only 26 blocks wide, so a front as ragged as the desktop's, as a share of the screen,
+  made columns of up to 15 blocks that read as long bars (user, 2026-12-19: they must read as squares). There the
+  front is as ragged as on a screen of RAGGED_ROWS rows, and the orange is about ORANGE_ROWS blocks deep.
+*/
+const RAGGED_ROWS = 18;
+const ORANGE_ROWS = 2.5;
 
 const root = document.documentElement;
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -94,13 +101,14 @@ type Axis = 'top' | 'right' | 'left';
 function thresholds(cols: number, rows: number, seed: number, axis: Axis, lo: number, hi: number): Float64Array {
   const clusters = noiseField(cols, rows, 6, seed);
   const r = rng(seed + 11);
+  const rough = tablet.matches ? Math.min(1, RAGGED_ROWS / rows) : 1;
   const th = new Float64Array(cols * rows);
   for (let row = 0; row < rows; row++) {
     for (let c = 0; c < cols; c++) {
       const bc = Math.floor(c / 3) * 3 + 1;
       const br = Math.floor(row / 3) * 3 + 1;
       const along = axis === 'top' ? (row + 0.5) / rows : axis === 'right' ? 1 - (c + 0.5) / cols : (c + 0.5) / cols;
-      th[row * cols + c] = along * 0.62 + clusters(bc, br) * 0.26 + r() * 0.12;
+      th[row * cols + c] = along * 0.62 + (clusters(bc, br) * 0.26 + r() * 0.12) * rough;
     }
   }
   let min = Infinity;
@@ -297,7 +305,8 @@ function sweep(vt: ViewTransitionLike) {
   const xs = Array.from({ length: cols + 1 }, (_, i) => (i === cols ? W : Math.round(i * size)));
   const ys = Array.from({ length: rows + 1 }, (_, i) => (i === rows ? H : Math.min(H, Math.round(i * size))));
   const axis = axisFor('cover');
-  const th = thresholds(cols, rows, 31, axis, 0.01, 0.99 - SWEEP_BEAT);
+  const beat = tablet.matches ? Math.min(SWEEP_BEAT, ORANGE_ROWS / rows) : SWEEP_BEAT;
+  const th = thresholds(cols, rows, 31, axis, 0.01, 0.99 - beat);
 
   // a block never changes before the ones ahead of it in its line, so what is uncovered is one clean staircase
   if (axis === 'top') {
@@ -340,7 +349,7 @@ function sweep(vt: ViewTransitionLike) {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const t = th[r * cols + c];
-        if (p >= t && p < t + SWEEP_BEAT) ctx.fillRect(xs[c], ys[r], xs[c + 1] - xs[c], ys[r + 1] - ys[r]);
+        if (p >= t && p < t + beat) ctx.fillRect(xs[c], ys[r], xs[c + 1] - xs[c], ys[r + 1] - ys[r]);
       }
     }
   };

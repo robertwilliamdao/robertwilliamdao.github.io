@@ -6,7 +6,7 @@
   to right. Leaving does nothing here; entering again starts over. Off with reduced motion and while
   the hero intro is writing the same labels in. A finger (a tablet shows these links) has no hover,
   so there a press plays the scramble and draws the brackets, with the class is-press (user,
-  2026-12-10; press.ts).
+  2026-12-10; press.ts). Not in the footer, where a tap just goes (user, 2026-12-19).
 
   One difference from the reference: the word is split into letter boxes only while it scrambles,
   and each box is measured at that moment. So the page scale, the fonts and a resize never leave a
@@ -99,6 +99,9 @@ export function initNavHover() {
     link.addEventListener('focus', () => {
       if (link.matches(':focus-visible')) play();
     });
+
+    // the footer's links: a tap goes at once, with no brackets before it (user, 2026-12-19)
+    if (link.closest('.foot')) return;
 
     let release = 0;
     onPress(link, {

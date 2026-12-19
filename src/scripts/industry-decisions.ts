@@ -3,8 +3,8 @@
   open at a time. Opening works like the Products tabs: the orange bar wipes across the new tab (--v, 0 to 1)
   while its panel unfolds and the old one folds away over the same time, so the section keeps its height, and the
   picture is uncovered from the bottom up. With reduced motion the panels swap at once.
-  Phone: the tapped tab glides up under the nav meanwhile (glide-up.ts), as on the home page's Products. On a
-  phone the open row's name is a size smaller than the closed ones; on a tablet all are 12 (user, 2026-12-19).
+  Phone: the tapped tab glides up under the nav meanwhile (glide-up.ts), as on the home page's Products. The
+  names keep one size, open or closed (12 on phone and tablet; user, 2026-12-19).
 */
 import { gsap } from 'gsap';
 import { glideUp } from './glide-up';
@@ -27,9 +27,6 @@ export function initDecisions(root: HTMLElement) {
   const mark = (i: number, on: boolean) => {
     const b = items[i].button;
     b.setAttribute('aria-expanded', String(on));
-    const name = b.firstElementChild!;
-    name.classList.toggle('m-mono-12', on);
-    name.classList.toggle('m-mono-14', !on);
     if (on) {
       b.dataset.cursorTheme = 'color';
       root.dataset.cursorCurrent = String(i + 1);

@@ -23,13 +23,16 @@
 
   Numbers to tune: FILL_MS, CLEAR_MS, COLS. The look of the order (how much of it is top-to-bottom and how
   much is clusters) is in thresholds().
+  Phone and tablet (user, 2026-12-19): a card is dark until it is tapped, and nothing else colours it, not the card
+  in view, not a scroll, not a mouse in a narrow window. A second tap, a tap on another card, or the card leaving
+  the screen clears it. Keyboard focus still colours a card.
   Reduced motion: the two faces switch at once, no pixels.
   Dev only (astro dev): window.__ucFill(card, p) freezes a card at progress p, to compare a frame with the
   reference; it is not in the production build.
 */
 import { gsap } from 'gsap';
 import { noiseField, rng } from './solution-util';
-import { isPhone } from './viewport';
+import { isPhone, isTablet } from './viewport';
 
 /** pixels across a card (the phone's are half again as big) */
 const COLS = isPhone() ? 10 : 15;
@@ -74,11 +77,10 @@ interface Card {
   el: HTMLElement;
   face: HTMLElement;
   index: number;
-  /** pointer is over the card / the card has keyboard focus / a tap has switched it on / it is the card in view on a phone */
+  /** pointer is over the card / the card has keyboard focus / a tap has switched it on */
   hover: boolean;
   focus: boolean;
   tap: boolean;
-  front: boolean;
   /** progress now, and where it is going (0 or 1) */
   p: number;
   target: number;
@@ -173,6 +175,7 @@ function layout(c: Card) {
 }
 
 export function initUseCasesHover(root: HTMLElement) {
+  const tapOnly = isPhone() || isTablet();
   const cards: Card[] = [...root.querySelectorAll<HTMLElement>('[data-uc-card]')].map((el, index) => ({
     el,
     face: el.querySelector<HTMLElement>('[data-uc-hover]')!,
@@ -180,7 +183,6 @@ export function initUseCasesHover(root: HTMLElement) {
     hover: false,
     focus: false,
     tap: false,
-    front: false,
     p: 0,
     target: 0,
     rows: 0,
@@ -205,7 +207,7 @@ export function initUseCasesHover(root: HTMLElement) {
   };
 
   const update = (c: Card) => {
-    c.target = c.hover || c.focus || c.tap || c.front ? 1 : 0;
+    c.target = c.hover || c.focus || c.tap ? 1 : 0;
     if (c.p === c.target) return;
     if (reduced.matches) {
       c.p = c.target;
@@ -242,7 +244,7 @@ export function initUseCasesHover(root: HTMLElement) {
   // checked against an old spot and the wrong card, or none, was filled (user, 2026-12-11; the same on People)
   let px = -1;
   let py = -1;
-  window.addEventListener(
+  if (!tapOnly) window.addEventListener(
     'pointermove',
     (e) => {
       // a finger has no hover: forget the place, so a card is never lit from a touch
@@ -252,7 +254,7 @@ export function initUseCasesHover(root: HTMLElement) {
     { passive: true },
   );
   // a wheel turn also says where the mouse is: a mouse left still since the page opened is only known from it
-  window.addEventListener(
+  if (!tapOnly) window.addEventListener(
     'wheel',
     (e) => {
       px = e.clientX;
@@ -296,7 +298,7 @@ export function initUseCasesHover(root: HTMLElement) {
 
   for (const c of cards) {
     c.el.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'touch' || busy()) return; // a finger has no hover: a tap switches the card instead
+      if (tapOnly || e.pointerType === 'touch' || busy()) return; // a finger has no hover: a tap switches the card instead
       c.hover = true;
       update(c);
     });
@@ -304,7 +306,7 @@ export function initUseCasesHover(root: HTMLElement) {
     c.el.addEventListener(
       'pointermove',
       (e) => {
-        if (e.pointerType === 'touch' || busy() || c.hover) return;
+        if (tapOnly || e.pointerType === 'touch' || busy() || c.hover) return;
         c.hover = true;
         update(c);
       },
@@ -317,9 +319,12 @@ export function initUseCasesHover(root: HTMLElement) {
     });
     // a tap toggles the fill (a swipe on the carousel is not a click)
     c.el.addEventListener('click', (e) => {
-      if (isPhone() || (e as PointerEvent).pointerType !== 'touch') return;
-      c.tap = !c.tap;
-      update(c);
+      if (!tapOnly && (e as PointerEvent).pointerType !== 'touch') return;
+      const on = !c.tap;
+      for (const o of cards) {
+        o.tap = on && o === c;
+        update(o);
+      }
     });
     // keyboard focus acts as hover; a mouse click that focuses the card does not
     c.el.addEventListener('focus', () => {
@@ -334,25 +339,17 @@ export function initUseCasesHover(root: HTMLElement) {
     ro.observe(c.el);
   }
 
-  // phone: no pointer to hover with, so the card in view wears its colour (once the row is on screen)
-  if (isPhone() && track) {
-    let seen = false;
-    const front = () => {
-      const at = Math.round(track.scrollLeft / (cards[0].el.getBoundingClientRect().width || 1));
-      for (const c of cards) {
-        c.front = seen && c.index === at;
+  // a tapped card goes dark once it is off the screen, so no card is found coloured on the way back
+  if (tapOnly) {
+    const away = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const c = cards.find((x) => x.el === e.target);
+        if (e.isIntersecting || !c?.tap) continue;
+        c.tap = false;
         update(c);
       }
-    };
-    track.addEventListener('scroll', front, { passive: true });
-    new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        seen = true;
-        front();
-      },
-      { threshold: 0.5 },
-    ).observe(track);
+    });
+    cards.forEach((c) => away.observe(c.el));
   }
 
   // dev only: freeze a card at a progress, to compare a frame with the reference (window.__ucFill(card, p))

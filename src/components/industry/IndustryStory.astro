@@ -285,8 +285,9 @@ const texts = story.blocks.map((b, i) => ({
     .is-live .istory__block:global(.lit) {
       opacity: 1;
     }
-    /* Figma: 24 under the title */
+    /* Figma: 24 under the title. 60 wider than the title, into the gap, so no text is over 4 lines (user, 2026-12-19) */
     .is-live .istory__body {
+      width: 38rem;
       margin-top: 0.4rem;
     }
     .is-live .istory__line,

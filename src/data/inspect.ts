@@ -104,8 +104,9 @@ export const cardInspect: InspectData[] = [
     ...card,
     seed: 3,
     dots: '/images/inspect/industry-03-dots.png',
-    grid: { x: 141.78, y: 216.34, p: 12.28, cols: 33, rows: 31, size: 7.42 },
-    // Figma 783:7603 (read 2026-12-17)
+    // the yellow and white train (Figma 1114:7729, read 2026-12-19), the one on the hero of the rail page
+    grid: { x: 138, y: 179.5, p: 11.765, cols: 35, rows: 35, size: 7.11 },
+    screen: 0.6,
     spot: { label: '07:42', code: 'Platform 3' },
   },
   {

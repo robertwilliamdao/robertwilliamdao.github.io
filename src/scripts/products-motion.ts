@@ -89,7 +89,6 @@ export function initProducts(root: HTMLElement) {
 
   const phone = isPhone();
   const inside = phone || isTablet();
-  const names = items.map((it) => it.querySelector<HTMLElement>('.acc__name')!);
   /*
     The picture does not vanish from the tab that is closing (user, 2026-12-08): a still copy of it, as it
     was at the click, stays there and folds away with the tab, while the live one builds in the new tab.
@@ -120,10 +119,6 @@ export function initProducts(root: HTMLElement) {
     dropCopy(i);
     figAt = i;
     panels[i].querySelector('.acc__content')!.appendChild(fig);
-    names.forEach((el, k) => {
-      el.classList.toggle('m-mono-12', k === i);
-      el.classList.toggle('m-mono-14', k !== i);
-    });
   };
   placeFig(cur);
 

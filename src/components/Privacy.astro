@@ -49,7 +49,7 @@ const parts = (text: string) => text.split(/\{(\w+)\}/);
           <>
             {i > 0 && <hr class="pv__rule" />}
             <section class="pv__section" id={s.id} aria-labelledby={`${s.id}-label`} data-section>
-              <h2 class="pv__label mono-14 m-mono-12" id={`${s.id}-label`}>{s.label}</h2>
+              <h2 class="pv__label mono-14" id={`${s.id}-label`}>{s.label}</h2>
               {s.blocks.map((b) =>
                 'list' in b ? (
                   <ul class="pv__list body-24 t-body-20 m-body-20">
