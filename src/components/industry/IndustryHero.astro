@@ -55,6 +55,7 @@ const { hero } = Astro.props;
   import { initPageHeadline, playBody } from '../../scripts/text-reveal';
   import { PHONE_SPEED } from '../../scripts/text-fx';
   import { isPhone } from '../../scripts/viewport';
+  import { wipeButton } from '../../scripts/button-wipe';
   const hero = document.querySelector<HTMLElement>('.ihero');
   const title = hero?.querySelector<HTMLElement>('.ihero__title');
   const lede = hero?.querySelector<HTMLElement>('.ihero__lede');
@@ -66,6 +67,10 @@ const { hero } = Astro.props;
       () => {
         hero.classList.add('is-in');
         playBody(lede, { speed, delay: 700, stagger: 80 });
+        if (cta && isPhone()) {
+          wipeButton(cta, '--cream', 900 / speed);
+          return;
+        }
         // the button wipes in from its left edge. A clip-path moves on the main thread, which is busy with the text
         // here, and the wipe stalled into two or three jumps. So the wrapper (it clips) slides in from the left and
         // the button slides the other way by the same amount: both are transforms, which the graphics processor

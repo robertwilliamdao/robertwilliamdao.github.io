@@ -4,8 +4,8 @@
 // A {name} in the text is replaced by its link from LINKS in Privacy.astro: the two addresses in the last
 // line of section 06 (Figma 783:66723) and Way in section 01 (Figma 783:66701; both user, 2026-12-19).
 // The footer keeps its own address.
-// `toc` is the name in the list at the left (desktop and tablet), `tab` the short name on the phone's
-// tabs, `label` the small line over the text.
+// `toc` is the name in the list at the left (desktop and tablet) and in the phone's picker, `label` the small
+// line over the text.
 export const LINKS: Record<string, { text: string; href: string }> = {
   email: { text: 'moewwstudio@gmail.com', href: 'mailto:moewwstudio@gmail.com' },
   email2: { text: 'daodinhvu2311@gmail.com', href: 'mailto:daodinhvu2311@gmail.com' },
@@ -18,7 +18,6 @@ export interface PrivacySection {
   id: string;
   index: string;
   toc: string;
-  tab: string;
   label: string;
   blocks: PrivacyBlock[];
 }
@@ -28,7 +27,6 @@ export const privacy: PrivacySection[] = [
     id: 'summary',
     index: '01',
     toc: 'summary',
-    tab: 'Summary',
     label: '01. summary',
     blocks: [
       {
@@ -40,7 +38,6 @@ export const privacy: PrivacySection[] = [
     id: 'your-data',
     index: '02',
     toc: 'your data',
-    tab: 'Your data',
     label: '02. your data',
     blocks: [
       { p: 'The demo form does not send or store what you type. Nothing leaves your browser, and closing the tab clears it.' },
@@ -51,7 +48,6 @@ export const privacy: PrivacySection[] = [
     id: 'cookies',
     index: '03',
     toc: 'cookies and analytics',
-    tab: 'Cookies',
     label: '03. cookies and analytics',
     blocks: [
       { p: 'This site sets no tracking cookies and runs no analytics. If that changes, we will list each tool here and what it records.' },
@@ -61,7 +57,6 @@ export const privacy: PrivacySection[] = [
     id: 'concept',
     index: '04',
     toc: 'this is a concept',
-    tab: 'Concept',
     label: '04. this is a concept',
     blocks: [
       { p: 'strata is a design project. Nothing on this site describes a real business or person:' },
@@ -79,7 +74,6 @@ export const privacy: PrivacySection[] = [
     id: 'brands',
     index: '05',
     toc: 'brands',
-    tab: 'Brands',
     label: '05. brands',
     blocks: [
       {
@@ -96,7 +90,6 @@ export const privacy: PrivacySection[] = [
     id: 'privacy-contact',
     index: '06',
     toc: 'contact',
-    tab: 'Contact',
     label: '06. contact',
     blocks: [
       { p: 'We last updated this page on 9 December 2026. For questions about this page or the project, write to {email} or {email2}.' },

@@ -58,16 +58,6 @@ const texts = story.blocks.map((b, i) => ({
   <div class="istory__exit" aria-hidden="true"></div>
 </section>
 
-<script>
-  // phone: the line down the margin fills as the one of "How we start" does on a wider screen
-  import { followLine } from '../../scripts/scroll-fill';
-  import { isPhone } from '../../scripts/viewport';
-  import { later } from '../../scripts/defer';
-  if (isPhone()) {
-    document.querySelectorAll<HTMLElement>('.istory').forEach((el) => later(() => followLine(el, el)));
-  }
-</script>
-
 <style>
   .istory {
     position: relative;
@@ -248,6 +238,10 @@ const texts = story.blocks.map((b, i) => ({
     the screen.
   */
   @media (min-width: 768px) and (max-width: 1100px) {
+    /* the line between the statement above and the drawing (user, 2026-12-19) */
+    .istory {
+      border-top: var(--px) solid var(--cream-20);
+    }
     .is-live .istory__pane {
       display: flex;
       flex-direction: column;
@@ -362,21 +356,32 @@ const texts = story.blocks.map((b, i) => ({
     .istory__body {
       margin-top: 2.4rem;
     }
+    /*
+      The line down the margin, bright from the top to the middle of the screen. No script (user, 2026-12-19: on an
+      iPhone the filling lagged behind the finger, because a script hears of a scroll after it has been drawn). The
+      bright part is a sticky piece a little over half a screen tall: it starts just above the section, where the
+      clip hides it, stops with its end at the middle of the screen, and leaves with the end of the section.
+    */
     .istory__progress {
+      --tall: 60vh;
+      --tall: 60svh;
       display: block;
       position: absolute;
-      top: 0;
+      top: calc(-1 * var(--tall));
       bottom: 0;
       left: var(--grid-margin);
       width: var(--px);
       background: var(--cream-20);
+      clip-path: inset(var(--tall) 0 0 0);
+      pointer-events: none;
     }
     .istory__progress i {
-      position: absolute;
-      inset: 0;
+      display: block;
+      position: sticky;
+      top: -10vh;
+      top: -10svh;
+      height: var(--tall);
       background: var(--cream);
-      transform: scaleY(var(--fill, 0.2));
-      transform-origin: top;
     }
   }
 </style>

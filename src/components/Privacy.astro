@@ -9,13 +9,12 @@
 //   Each part is a small line over 24px text, 601 wide; a hairline across the rest of the width sits
 //   between two parts. 70 above the first part, 160 below the last.
 // Tablet: the list is 260 wide, the text is 20px and fills the rest (40 on both sides).
-// Phone: no list at the left; the same six parts are tabs at the bottom of the screen, with a line over them
-//   that fills as you read (Figma 737:29284, "privacy-tabs [sticky bottom]"). They slide up and down like
-//   the case study tabs of the home page (user, 2026-12-09).
+// Phone: no list at the left; the same six parts are in a picker at the top of the screen, the one of the home page's
+//   case studies on cream (user, 2026-12-19; Figma 824:1598 for its look). It takes the place of the tabs at the bottom.
 // Behaviour: src/scripts/privacy-toc.ts (the open part follows the scroll; a click goes to a part).
-// Not designed in Figma (open items): hover of the list items and tabs (none is invented here), and what
-// "the line fills" measures (built as how far down the text you have read).
+// Not designed in Figma (open item): hover of the list items (none is invented here).
 import { privacy, LINKS } from '../data/privacy';
+import FoldMark from './FoldMark.astro';
 
 // one paragraph, cut at its {name} marks: every second piece is the name of a link in LINKS.
 // An address copies itself on a click (data-copy, the script of Footer.astro), as the footer's does
@@ -73,21 +72,22 @@ const parts = (text: string) => text.split(/\{(\w+)\}/);
       </div>
     </div>
 
-    <!-- phone only: the same parts as tabs at the bottom of the screen (they slide in while the text is read); the line over them is how far you have read -->
-    <nav class="pv__tabs" aria-label="On this page">
-      <div class="pv__progress" aria-hidden="true"><i></i></div>
-      <div class="pv__tabs-scroll" data-tabs-scroll>
-        <ol class="pv__tabs-list mono-16 m-mono-12">
-          {privacy.map((s, i) => (
-            <li>
-              <a class="pv__tab" href={`#${s.id}`} data-link={s.id} aria-current={i === 0 ? 'true' : undefined}>
-                <span class="pv__tab-index">{s.index}</span>
-                <span class="pv__tab-name">{s.tab}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </div>
+    <!-- phone only: the part being read, which unfolds the list of parts under it (the same picker as the case studies') -->
+    <nav class="pv__menu" aria-label="On this page" data-menu>
+      <button class="pv__pick mono-14" type="button" aria-expanded="false" aria-controls="pv-list" data-pick>
+        <span data-pick-name>{privacy[0].toc}</span>
+        <FoldMark />
+      </button>
+      <ol class="pv__list-menu" id="pv-list">
+        {privacy.map((s, i) => (
+          <li>
+            <a class="pv__item mono-14" href={`#${s.id}`} data-link={s.id} aria-current={i === 0 ? 'true' : undefined}>
+              <span>{s.toc}</span>
+              <span class="pv__item-num">{s.index}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
     </nav>
   </div>
 </main>
@@ -185,7 +185,7 @@ const parts = (text: string) => text.split(/\{(\w+)\}/);
     border-bottom-color: var(--ink);
     color: var(--ink);
   }
-  /* switching from one part to the next fades the text and the line under it, colour only (user, 2026-12-09); the phone's tabs fade below */
+  /* switching from one part to the next fades the text and the line under it, colour only (user, 2026-12-09) */
   @media (prefers-reduced-motion: no-preference) {
     .pv__toc-item {
       transition:
@@ -242,8 +242,8 @@ const parts = (text: string) => text.split(/\{(\w+)\}/);
     text-underline-offset: 0.15em;
   }
 
-  /* the tabs are for the phone */
-  .pv__tabs {
+  /* the picker is for the phone */
+  .pv__menu {
     display: none;
   }
 
@@ -279,10 +279,10 @@ const parts = (text: string) => text.split(/\{(\w+)\}/);
 
   /*
     ---------- phone (Figma 737:28267; 393 wide) ----------
-    One column, margin 12. The tabs are not part of the page: they wait under the screen, slide up once
-    the reader is about 20% into the text and slide down again once the text has gone past, the same slide
-    as the case study tabs (user, 2026-12-09). The look and the slide are CSS here; privacy-toc.ts only says when, with
-    .is-reading on the page.
+    One column, margin 12. The picker is not part of the page: it waits above the screen, slides down when the text
+    reaches the top and back up when the reader leaves it, and steps down while the sticky nav is out. Sizes, times and
+    curves are those of the case studies' picker (CaseStudies.astro): change both together. privacy-toc.ts says when,
+    with .is-reading on the page.
   */
   @media (max-width: 767px) {
     .pv__intro {
@@ -305,94 +305,109 @@ const parts = (text: string) => text.split(/\{(\w+)\}/);
     }
     .pv__section {
       gap: 2rem;
+      /* a part that is picked stops 24 under the picker */
+      scroll-margin-top: 6.3rem;
     }
     .pv__list li {
       margin-left: 3rem;
     }
 
-    .pv__tabs {
+    .pv__menu {
       position: fixed;
+      top: var(--nav-shift, 0px);
       right: 0;
-      bottom: 0;
       left: 0;
       z-index: 5;
-      display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-      padding-bottom: 1.2rem;
+      display: block;
+      padding: 0 var(--grid-margin);
       background: var(--cream);
-      transform: translateY(100%);
+      transform: translateY(-100%);
       visibility: hidden;
-      transition:
-        transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1),
-        visibility 0s 0.45s;
     }
-    .pv.is-reading .pv__tabs {
+    .pv.is-reading .pv__menu {
       transform: none;
       visibility: visible;
-      transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
-    @media (prefers-reduced-motion: reduce) {
-      .pv__tabs,
-      .pv.is-reading .pv__tabs {
-        transition: none;
-      }
-    }
-    /* the line over the tabs: ink/20 track, ink fill, as long as the share of the text you have read */
-    .pv__progress {
-      height: var(--px);
-      background: var(--ink-20);
-    }
-    .pv__progress i {
-      display: block;
-      height: var(--px);
-      background: var(--ink);
-      transform: scaleX(var(--pv-p, 0));
-      transform-origin: left;
-    }
-    /* the six tabs are 120 wide each in a box with a 1px line; the box scrolls sideways */
-    .pv__tabs-scroll {
-      overflow-x: auto;
-      padding: 0 var(--grid-margin);
-      scrollbar-width: none;
-    }
-    .pv__tabs-scroll::-webkit-scrollbar {
-      display: none;
-    }
-    .pv__tabs-list {
+    /* the name of the part being read and the arrow, over a hairline */
+    .pv__pick {
+      position: relative;
       display: flex;
-      width: max-content;
-      border: var(--px) solid var(--ink-20);
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 3.9rem;
+      padding: 0;
+      border: 0;
+      border-bottom: var(--px) solid var(--ink-20);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
     }
-    .pv__tab {
+    .pv__pick:focus-visible {
+      outline-offset: calc(-2 * var(--px));
+    }
+    /* a 44px tap area round the 39px row */
+    .pv__pick::before {
+      content: '';
+      position: absolute;
+      inset: -3px 0;
+    }
+    /* the list: over the page, under the line; it unrolls downwards */
+    .pv__list-menu {
+      position: absolute;
+      top: 3.9rem;
+      right: 0;
+      left: 0;
+      padding: 1.2rem var(--grid-margin) 0.9rem;
+      background: var(--cream);
+      visibility: hidden;
+      clip-path: inset(0 0 100% 0);
+    }
+    .pv__list-menu::after {
+      content: '';
+      position: absolute;
+      right: var(--grid-margin);
+      bottom: 0;
+      left: var(--grid-margin);
+      border-bottom: var(--px) solid var(--ink-20);
+    }
+    .pv__pick[aria-expanded='true'] + .pv__list-menu {
+      visibility: visible;
+      clip-path: inset(0);
+    }
+    /* the part being read: an orange row with its words 12 in; the others sit 4 in, their numbers dimmed */
+    .pv__item {
       display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      width: 12rem;
-      /* the line at the left is inside the 120, so the text of the second tab on starts 1px later */
-      padding: 0.8rem 1.3rem;
+      align-items: center;
+      justify-content: space-between;
+      height: 3.8rem;
+      padding: 0 0.4rem;
       color: var(--ink);
     }
-    .pv__tabs-list li + li .pv__tab {
-      border-left: var(--px) solid var(--ink-20);
+    .pv__item-num {
+      color: var(--ink-40);
     }
-    .pv__tab-index {
-      color: var(--ink-a60);
+    .pv__item[aria-current='true'] {
+      padding: 0 1.2rem;
+      background: var(--orange);
     }
-    .pv__tab[aria-current='true'] {
-      background: var(--ink);
-      color: var(--cream);
+    .pv__item[aria-current='true'] .pv__item-num {
+      color: var(--ink);
     }
-    .pv__tab[aria-current='true'] .pv__tab-index {
-      color: var(--cream);
+  }
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    /* out: it goes, then it is taken out of reach */
+    .pv__menu {
+      transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 0.45s;
     }
-    @media (prefers-reduced-motion: no-preference) {
-      .pv__tab,
-      .pv__tab-index {
-        transition:
-          background-color 0.4s ease,
-          color 0.4s ease;
-      }
+    .pv.is-reading .pv__menu {
+      transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+    .pv__list-menu {
+      transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.5s;
+    }
+    .pv__pick[aria-expanded='true'] + .pv__list-menu {
+      transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
     }
   }
 </style>

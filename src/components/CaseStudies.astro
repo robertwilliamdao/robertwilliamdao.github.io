@@ -407,6 +407,7 @@ const first = ready[0];
     width: 3.3rem;
     padding: 1.2rem 0.8rem;
     background: var(--orange);
+    color: var(--ink);
   }
   .ccard__rail-top {
     display: flex;
@@ -418,13 +419,13 @@ const first = ready[0];
     position: relative;
     width: calc(17 * var(--px));
     height: calc(10 * var(--px));
-    color: var(--cream);
+    color: var(--ink);
   }
   .ccard__icon i {
     position: absolute;
     width: calc(3 * var(--px));
     height: calc(3 * var(--px));
-    background: var(--cream);
+    background: var(--ink);
   }
   .ccard__rail-label {
     white-space: nowrap;
@@ -967,7 +968,7 @@ const first = ready[0];
       visibility: visible;
       clip-path: inset(0);
     }
-    /* the open case: an orange row with its words 12 in; the others sit 4 in, their numbers dimmed */
+    /* the open case: an orange row with its words in ink (user, 2026-12-19), 12 in; the others sit 4 in, their numbers dimmed */
     .cases__link {
       height: 3.8rem;
       padding: 0 0.4rem;
@@ -982,9 +983,10 @@ const first = ready[0];
     }
     .cases__item.is-active .cases__link {
       padding: 0 1.2rem;
+      color: var(--ink);
     }
     .cases__item.is-active .cases__num {
-      color: var(--cream);
+      color: var(--ink);
     }
     .cases__bar {
       display: none;

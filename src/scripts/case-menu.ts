@@ -23,10 +23,8 @@
 
 import { animateCaseCharts } from './case-charts-anim';
 import { animateCaseText } from './case-text-anim';
+import { GLIDE, glideEase, initFoldList } from './fold-list';
 import { isPhone, isTablet } from './viewport';
-
-/** phone and tablet: seconds of the glide up to the start of a case after a pick */
-const GLIDE = 0.9;
 
 /** seconds a case stays before the next one opens */
 const SECONDS = 8;
@@ -58,22 +56,7 @@ export function initCaseMenu(root: HTMLElement) {
   /* ---------- phone and tablet: the list of cases unfolds under the name of the open one (CaseStudies.astro) ---------- */
   const menu = root.querySelector<HTMLElement>('.cases__menu');
   const pick = root.querySelector<HTMLButtonElement>('.cases__pick');
-  const isUnfolded = () => pick?.getAttribute('aria-expanded') === 'true';
-  const unfold = (on: boolean) => pick?.setAttribute('aria-expanded', String(on));
-  pick?.addEventListener('click', () => unfold(!isUnfolded()));
-  // a touch anywhere else folds it, a swipe over the page included
-  document.addEventListener('pointerdown', (e) => {
-    if (isUnfolded() && !menu?.contains(e.target as Node)) unfold(false);
-  });
-  menu?.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !isUnfolded()) return;
-    unfold(false);
-    pick?.focus();
-  });
-  menu?.addEventListener('focusout', (e) => {
-    const to = e.relatedTarget as Node | null;
-    if (to && !menu.contains(to)) unfold(false);
-  });
+  const fold = initFoldList(menu, pick);
 
   /*
     Phone and tablet: the page glides up to the start of the case just picked, so it is read from there. Only ever
@@ -89,8 +72,7 @@ export function initCaseMenu(root: HTMLElement) {
     if (by > -2) return false; // already at the start, or above it
     const y = window.scrollY + by;
     const lenis = (window as { lenis?: { scrollTo(to: number, o?: object): void } }).lenis;
-    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    if (lenis && !reduce.matches) lenis.scrollTo(y, { duration: GLIDE, easing: ease });
+    if (lenis && !reduce.matches) lenis.scrollTo(y, { duration: GLIDE, easing: glideEase });
     else window.scrollTo({ top: y, behavior: 'instant' });
     return true;
   };
@@ -206,11 +188,7 @@ export function initCaseMenu(root: HTMLElement) {
   buttons.forEach((b, i) => {
     b.addEventListener('click', (e) => {
       if (e.detail === 0) stopped = true; // from the keyboard: there is no click to stop it with, so it stays
-      // phone and tablet: the list folds on a pick; from the keyboard the focus goes back to the picker, not into a hidden list
-      if (isUnfolded()) {
-        unfold(false);
-        if (e.detail === 0) pick?.focus();
-      }
+      fold.picked(e); // phone and tablet: the list folds
       if (i !== index) open(i, true);
       else sync();
     });

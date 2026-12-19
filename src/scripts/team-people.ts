@@ -19,6 +19,12 @@
   open description, with no folding; and the line over a description draws in from the left as it
   opens and runs out to the right as it closes.
 
+  The page never scrolls frame by frame here (user, 2026-12-19: on an iPhone it shook up and down). It used to
+  measure the portrait and correct the scroll on every frame; Safari scrolls in another process, so the
+  measurement came back late and the corrections chased each other. Now a change does at most two scrolls, both
+  worked out before it starts: one instant, to hold the tapped portrait while a description above it goes (ghost),
+  and one native smooth scroll, to make room for a description that would open below the screen.
+
   Tablet (Figma 839:2416). The same as the phone, with the desktop's rows (two, three, three).
 
   Numbers to tune: COLS and COVER (the pixels), DIM, IN_MS, OUT_MS, TEXT_SPEED, LINE_GAP, LEAVE_MS, FOLD, LINE.
@@ -407,7 +413,7 @@ function initHover(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[])
 
 /* ---------- phone and tablet: one description open under its row ---------- */
 
-function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
+function initFold(root: HTMLElement, cards: HTMLElement[], bios: HTMLElement[]) {
   /* the faces are clear until somebody is picked */
   const pixels = covers(cards);
   window.addEventListener('resize', () => pixels.repaint());
@@ -456,17 +462,100 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
   };
   const ease = gsap.parseEase('power2.inOut');
 
+  // the row of a person (tablet: the rows of the page; phone: pairs)
+  const pageRows = [...new Set(cards.map((c) => c.closest('.team__row')))];
+  const rowOf = (k: number) => (isTablet() ? pageRows.indexOf(cards[k].closest('.team__row')) : Math.floor(k / 2));
+
+  /*
+    A description that closes ABOVE the tapped portrait. Its room goes at once and the page scrolls back by the same
+    amount, once, so the portrait and all below it stand still; what is above is drawn where it was and slides
+    down into place with transforms, while the description (a ghost with no height of its own) folds away.
+  */
+  interface Ghost {
+    /** how far above its place the content over this description still is, in px */
+    rest: number;
+    draw(): void;
+    end(): void;
+  }
+  const ghosts = new Map<number, Ghost>();
+  const header = root.querySelector<HTMLElement>('.team__header');
+  /** the distance still to go for something in `row`, from every ghost under it */
+  const restUnder = (row: number, own = true) => {
+    let sum = 0;
+    ghosts.forEach((g, j) => {
+      if (rowOf(j) > row || (own && rowOf(j) === row)) sum += g.rest;
+    });
+    return sum;
+  };
+  const drawGhosts = () => {
+    const put = (el: HTMLElement | null, y: number) => {
+      if (el) el.style.transform = y ? `translateY(${-y}px)` : '';
+    };
+    put(header, restUnder(-1));
+    cards.forEach((c, j) => put(c, restUnder(rowOf(j))));
+    ghosts.forEach((g) => g.draw());
+  };
+  /** returns how much room the description gave up */
+  const ghost = (j: number, card: HTMLElement) => {
+    const el = bios[j];
+    const inner = el.firstElementChild as HTMLElement;
+    const h = el.offsetHeight;
+    const innerTop = inner.getBoundingClientRect().top;
+    const cardTop = card.getBoundingClientRect().top;
+    open[j] = 0;
+    el.classList.add('is-on', 'is-ghost');
+    el.style.height = el.style.marginTop = el.style.marginBottom = '0px';
+    const full = inner.offsetHeight;
+    const room = cardTop - card.getBoundingClientRect().top;
+    const y0 = innerTop - (inner.getBoundingClientRect().top + room);
+    const s0 = lineS[j];
+    const e0 = lineE[j];
+    const at = { x: 0 };
+    let k = 0;
+    const g: Ghost = {
+      rest: room,
+      draw() {
+        inner.style.transform = `translateY(${y0 * (1 - k) - restUnder(rowOf(j), false)}px)`;
+        inner.style.clipPath = `inset(0 0 ${full - h * (1 - k)}px 0)`;
+      },
+      end() {
+        tween.kill();
+        ghosts.delete(j);
+        el.classList.remove('is-ghost');
+        el.classList.toggle('is-on', j === picked);
+        el.style.height = el.style.marginTop = el.style.marginBottom = '';
+        inner.style.transform = inner.style.clipPath = '';
+        drawGhosts();
+      },
+    };
+    ghosts.set(j, g);
+    const tween = gsap.to(at, {
+      x: 1,
+      duration: LINE,
+      ease: 'none',
+      onUpdate() {
+        k = ease(clamp((at.x * LINE - (LINE - FOLD)) / FOLD, 0, 1));
+        g.rest = room * (1 - k);
+        const kLine = ease(at.x);
+        line(j, s0 + (1 - s0) * kLine, e0 + (1 - e0) * kLine);
+        drawGhosts();
+      },
+      onComplete: () => g.end(),
+    });
+    return room;
+  };
+
   const choose = (i: number) => {
     // the picked person again closes: their description folds away and every face is clear (-1 = nobody)
     const was = picked;
     const next = i === picked ? -1 : i;
+    if (next >= 0) ghosts.get(next)?.end(); // picked again while it was folding away
     // another person of the same row takes over the open description, so only the words change
-    // (tablet: the rows of the page; phone: pairs)
-    const rowOf = (k: number) => (isTablet() ? cards[k].closest('.team__row') : Math.floor(k / 2));
     const swap = was >= 0 && next >= 0 && rowOf(was) === rowOf(next);
     pixels.show(next < 0 ? null : next);
     const card = cards[i];
-    const top = card.getBoundingClientRect().top;
+    let top = card.getBoundingClientRect().top;
+    let y = window.scrollY;
     fold?.kill();
     stopTyping();
     picked = next;
@@ -480,6 +569,27 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
       const v = open[was];
       set(was, 0);
       open[next] = v;
+    }
+
+    const page = document.documentElement;
+    page.style.overflowAnchor = 'none'; // the browser must not correct the scroll on its own
+    /* descriptions above the tapped person go away (see ghost) */
+    let held = 0;
+    open.forEach((v, j) => {
+      if (v <= 0 || rowOf(j) >= rowOf(i)) return;
+      const css = getComputedStyle(bios[j]);
+      const room = bios[j].offsetHeight + parseFloat(css.marginTop) + parseFloat(css.marginBottom);
+      // the top of the section is on screen: no hold, the rows just move up with the fold
+      if (reduced.matches || root.getBoundingClientRect().top + room <= 0) {
+        if (reduced.matches) {
+          set(j, 0);
+          held += room;
+        } else held += ghost(j, card);
+      } else top -= room;
+    });
+    if (held) {
+      y -= held;
+      window.scrollTo({ top: y, behavior: 'instant' });
     }
 
     let p: HTMLElement | null = null;
@@ -507,8 +617,6 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
       gsap.ticker.add(type);
     }
 
-    const root = document.documentElement;
-    root.style.overflowAnchor = 'none'; // the browser must not correct the scroll a second time
     // x runs from 0 to 1 over the LINE seconds of the whole change
     const step = (x: number) => {
       // a box that opens moves first and a box that closes moves last, so the line has time to get out
@@ -524,15 +632,20 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
         if (from[j] !== end) set(j, from[j] + (end - from[j]) * (end ? kIn : kOut));
       });
       if (swap) bios[next].style.height = kIn < 1 ? `${startH + (full - startH) * kIn}px` : '';
-      const off = card.getBoundingClientRect().top - (top - shift * kIn);
-      if (Math.abs(off) >= 0.5) window.scrollBy({ top: off, behavior: 'instant' });
     };
     if (reduced.matches) {
       step(1);
-      root.style.overflowAnchor = '';
+      if (shift) window.scrollTo({ top: y + shift, behavior: 'instant' });
+      page.style.overflowAnchor = '';
       return;
     }
     step(0);
+    // one scroll, run by the browser itself; a finger on the page stops it
+    if (shift) {
+      const to = y + shift;
+      if (held) requestAnimationFrame(() => requestAnimationFrame(() => picked === next && window.scrollTo({ top: to, behavior: 'smooth' })));
+      else window.scrollTo({ top: to, behavior: 'smooth' });
+    }
     const at = { x: 0 };
     fold = gsap.to(at, {
       x: 1,
@@ -540,7 +653,7 @@ function initFold(cards: HTMLElement[], bios: HTMLElement[]) {
       ease: 'none',
       onUpdate: () => step(at.x),
       onComplete: () => {
-        root.style.overflowAnchor = '';
+        page.style.overflowAnchor = '';
       },
     });
   };
@@ -556,6 +669,6 @@ export function initTeamPeople(root: HTMLElement) {
   const cards = [...root.querySelectorAll<HTMLElement>('[data-person]')];
   const bios = [...root.querySelectorAll<HTMLElement>('[data-bio]')];
   if (!cards.length || cards.length !== bios.length) return;
-  if (isPhone() || isTablet()) initFold(cards, bios);
+  if (isPhone() || isTablet()) initFold(root, cards, bios);
   else initHover(root, cards, bios);
 }

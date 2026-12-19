@@ -32,6 +32,7 @@ import { gsap } from 'gsap';
 import { SplitText } from './split-text';
 import { cursorReveal, dotReveal, PHONE_SPEED, type Fx } from './text-fx';
 import { labelFlip } from './nav-fx';
+import { wipeButton } from './button-wipe';
 import { createHeroGraphic, type HeroGraphic } from './hero-graphic';
 import { isPhone } from './viewport';
 
@@ -245,8 +246,13 @@ async function runIntro(hero: HTMLElement, gfx: HeroGraphic) {
   /* "Specs:" and the spec rows wipe in left to right */
   tl.fromTo([specHead, ...rows], { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.4, stagger: 0.05 }, at(5.1));
 
-  /* CTA wipes in from its left edge, like the spec rows above it */
-  tl.fromTo(cta, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.5 }, at(5.2));
+  /* CTA wipes in from its left edge, like the spec rows above it; the phone has its own way (button-wipe.ts) */
+  if (isPhone()) {
+    tl.call(() => {
+      cta.style.clipPath = 'none';
+      wipeButton(cta, '--orange');
+    }, [], at(5.2));
+  } else tl.fromTo(cta, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.5 }, at(5.2));
 
   /* 5.8: hover and click go live (hero-graphic.ts reads the clock). Scroll is released a little later. */
   tl.call(finish, [], at(UNLOCK_AT));

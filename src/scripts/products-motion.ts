@@ -131,7 +131,7 @@ export function initProducts(root: HTMLElement) {
 
   const setV = (i: number, value: number) => {
     v[i] = value;
-    items[i].style.setProperty('--v', value.toFixed(4));
+    items[i].style.setProperty('--v', value.toFixed(6));
     panels[i].hidden = value <= 0.0005;
   };
   v.forEach((value, i) => setV(i, value));

@@ -151,9 +151,6 @@ const headline = decisions.headline
     transform: translate3d(-100%, 0, 0);
     will-change: transform;
   }
-  .dec__trigger:active::after {
-    transform: translate3d(0, 0, 0);
-  }
   @media (hover: hover) {
     .dec__trigger:hover::after {
       transform: translate3d(0, 0, 0);
@@ -162,6 +159,21 @@ const headline = decisions.headline
   @media (prefers-reduced-motion: no-preference) {
     .dec__trigger::after {
       transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+  /*
+    A finger has no hover: no strip, the bar runs straight out from the tap (user, 2026-12-19: the strip came out
+    first and the bar after it, in two beats). --v starts very slowly, for the panels; the root gives the bar a
+    start that shows in the first frames. It ends with --v.
+  */
+  @media (hover: none), (max-width: 767px) {
+    .dec__trigger::after {
+      display: none;
+    }
+    @supports (width: calc(1px * pow(0.5, 0.35))) {
+      .dec__trigger::before {
+        transform: scaleX(pow(var(--v, 0), 0.35));
+      }
     }
   }
   .dec__meta {
@@ -226,7 +238,7 @@ const headline = decisions.headline
       padding: 1.2rem 2rem;
     }
   }
-  /* tablet: 80 above and 40 below, 56 over the list, which is boxed left, right and below. A row is 16 around its
+  /* tablet: 80 above and 40 below, 56 over the list, which is boxed all round (user, 2026-12-19). A row is 16 around its
      name; the open one is 24 around the words and the picture, two halves 56 apart, 312 tall */
   @media (min-width: 768px) and (max-width: 1100px) {
     .dec {
@@ -244,7 +256,6 @@ const headline = decisions.headline
     .dec__acc {
       margin: 0;
       border: var(--px) solid var(--ink-20);
-      border-top: 0;
     }
     .dec__item:last-child {
       border-bottom: 0;
@@ -276,7 +287,7 @@ const headline = decisions.headline
     }
   }
   /*
-    Phone: 48 above and below, the header 20 apart and 44 over the list. The list is boxed left, right and below;
+    Phone: 48 above and below, the header 20 apart and 44 over the list. The list is boxed all round (user, 2026-12-19);
     a closed row is 43 with its line, the open one's orange bar 40. Inside: 24 / 20, 32 over the square picture.
   */
   @media (max-width: 767px) {
@@ -299,7 +310,6 @@ const headline = decisions.headline
     .dec__acc {
       margin: 0;
       border: var(--px) solid var(--ink-20);
-      border-top: 0;
       /* the script moves the page while a tab opens; the browser's own scroll anchoring must not add to it */
       overflow-anchor: none;
     }

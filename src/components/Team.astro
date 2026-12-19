@@ -472,6 +472,18 @@ const rows = [0, 1, 2].map((r) => all.filter((p) => p.row === r));
     can draw in from the left and run out to the right (team-people.ts). The clear border keeps its 1px.
   */
   @media (max-width: 1100px) {
+    /* folding away above the person that was tapped: it has no room of its own any more (ghost, team-people.ts) */
+    .person__bio.is-ghost {
+      position: relative;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .person__bio.is-ghost .person__more {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+    }
     .person__more {
       position: relative;
       border-top: var(--px) solid transparent;
